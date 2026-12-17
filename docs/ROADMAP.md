@@ -34,8 +34,8 @@ bibliothèque de stratégies (Playbook). Spécification de départ :
 [specifications/tactical-board-v0.2.md](specifications/tactical-board-v0.2.md).
 
 Critères : éditeur utilisable au clavier et à la souris, sauvegarde/chargement fiables (tests
-d'intégration), undo/redo testé, cartes réelles uniquement avec ressources dont les droits sont
-vérifiés (sinon carte fictive identifiée), permissions d'équipe appliquées aux stratégies.
+d'intégration), undo/redo testé, cartes réelles à partir des fichiers du jeu avec provenance
+enregistrée (ADR 0010), permissions d'équipe appliquées aux stratégies.
 
 ## 0.3.0 — Tactical Engine
 

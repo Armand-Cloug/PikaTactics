@@ -312,7 +312,7 @@
     }
   },
   "footer": {
-    "notAffiliated": "Pika Tactics is not affiliated with Valve Corporation. Counter-Strike is a trademark of Valve Corporation.",
+    "notAffiliated": "Pika Tactics is not affiliated with Valve Corporation. Counter-Strike and its assets are the property of Valve Corporation.",
     "privacy": "Privacy",
     "version": "v{version}"
   }

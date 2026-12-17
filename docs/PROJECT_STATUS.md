@@ -58,7 +58,8 @@ Economy Manager, Analytics Leetify, Training & Match Center, Community & Academy
    `production`) et leurs secrets, exécution du miroir MariaDB.
 3. **Empreinte SSH d'Allitu** à vérifier (Utilla vérifiée).
 4. **Dépôt GitHub** : premier commit et push non effectués (attente de demande explicite).
-5. **Cartes réelles** : aucune ressource dont les droits de diffusion publique sont établis.
+5. **Cartes réelles** : ressources du jeu autorisées par le propriétaire (ADR 0010) ; reste à
+   extraire radars et coordonnées des fichiers du jeu.
 6. **Leetify** : documentation de l'API publique non lisible sans navigateur ; endpoints, quotas et
    conditions à confirmer avant v0.7.
 7. Licence du projet : non choisie.

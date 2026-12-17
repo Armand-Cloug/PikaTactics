@@ -4,9 +4,8 @@ import { mapDefinitionSchema, type MapDefinition } from './schema';
 export * from './schema';
 
 /**
- * Cartes disponibles. Aucune carte officielle n'est incluse tant que les
- * droits de diffusion de son fond n'ont pas été vérifiés (voir
- * docs/specifications/tactical-board-v0.2.md).
+ * Cartes disponibles. Les cartes officielles seront ajoutées en v0.2 à partir
+ * des fichiers du jeu (docs/adr/0010-valve-game-assets.md).
  */
 export const MAPS: readonly MapDefinition[] = [devTrainingGrounds];
 

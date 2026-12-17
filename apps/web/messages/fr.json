@@ -312,7 +312,7 @@
     }
   },
   "footer": {
-    "notAffiliated": "Pika Tactics n’est pas affilié à Valve Corporation. Counter-Strike est une marque de Valve Corporation.",
+    "notAffiliated": "Pika Tactics n’est pas affilié à Valve Corporation. Counter-Strike et ses ressources sont la propriété de Valve Corporation.",
     "privacy": "Confidentialité",
     "version": "v{version}"
   }

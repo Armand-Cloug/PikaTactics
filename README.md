@@ -86,7 +86,8 @@ et des contextes de build. Aucune ressource n'en est redistribuée.
 ## Mentions
 
 Pika Tactics n'est pas affilié à Valve Corporation. Counter-Strike est une marque de Valve
-Corporation. Aucune ressource graphique de Valve n'est distribuée par ce dépôt.
+Corporation ; les ressources du jeu (cartes, armes, icônes) appartiennent à Valve Corporation et
+sont utilisées avec l'accord du propriétaire du projet ([ADR 0010](docs/adr/0010-valve-game-assets.md)).
 
 Licence : aucune licence open source n'a été choisie à ce stade ; tous droits réservés au
 propriétaire du dépôt.

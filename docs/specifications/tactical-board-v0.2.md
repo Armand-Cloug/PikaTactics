@@ -9,9 +9,8 @@ annotations ; organiser en calques ; sauvegarder dans une bibliothèque d'équip
 
 ## Contraintes non négociables
 
-- **Droits sur les cartes** : aucune image radar Valve ni donnée extraite d'une ressource non
-  vérifiée. En l'absence de ressource autorisée, développer et tester avec la carte fictive
-  `dev-training-grounds`, explicitement identifiée comme fictive dans l'interface. L'import de
+- **Cartes** : radars et coordonnées extraits des fichiers officiels du jeu, provenance enregistrée
+  (ADR 0010). Tests avec la carte fictive `dev-training-grounds`. L'import de
   fonds de cartes (administration) exige la saisie de la source et de la licence.
 - Coordonnées dans un repère normalisé indépendant de l'image (ex. 1024 × 1024), pour changer de
   fond sans casser les stratégies.

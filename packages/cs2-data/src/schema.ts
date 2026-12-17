@@ -88,8 +88,8 @@ const fictionalMap = baseMap.extend({
 });
 
 /**
- * Carte sous licence : uniquement si les droits de diffusion publique du fond
- * ont été vérifiés (source, licence, date). Aucune ressource Valve par défaut.
+ * Carte réelle : fond et coordonnées extraits des fichiers du jeu (ADR 0010),
+ * provenance obligatoire. Schéma à adapter aux ressources du jeu en v0.2.
  */
 const licensedMap = baseMap.extend({
   kind: z.literal('licensed'),

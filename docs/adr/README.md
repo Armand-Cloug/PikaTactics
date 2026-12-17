@@ -13,3 +13,4 @@ Format : contexte, décision, conséquences. Une décision remplacée est marqu�
 | 0007 | [Images, migrations explicites et déploiement strict](0007-images-and-deployment.md)            | Acceptée |
 | 0008 | [CSP : scripts par nonce, styles inline tolérés](0008-csp.md)                                   | Acceptée |
 | 0009 | [Périmètre v0.1 et modules reportés](0009-scope-v0-1.md)                                        | Acceptée |
+| 0010 | [Ressources du jeu (Valve) autorisées](0010-valve-game-assets.md)                               | Acceptée |

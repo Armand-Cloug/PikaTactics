@@ -19,7 +19,8 @@ Actions, GHCR, Traefik). `examples/` contient trois projets du même propriétai
   - **Pika-PPT** : direction visuelle (palette, polices OFL, biseaux), modèle de déploiement strict
     (hôtes fixes, `StrictHostKeyChecking=yes`, digest vérifié, `.env` jamais écrasé, verrou,
     restauration d'`IMAGE_TAG`), métadonnées de tags immuables. Sa carte Dust2 de démonstration et
-    les radars Valve **ne sont pas repris** (droits non établis pour une diffusion publique).
+    les radars Valve **ne sont pas repris** (droits non établis pour une diffusion publique ;
+    depuis, les ressources du jeu sont autorisées, extraites du jeu : ADR 0010).
   - **BDE ENSAR** : workflows réutilisables, image de migration dédiée, miroir GHCR de MariaDB. Son
     repli `StrictHostKeyChecking=accept-new` n'est pas reproduit.
   - **Prancing Pika** : migrations au démarrage du conteneur — anti-modèle évité (migrations
@@ -28,6 +29,6 @@ Actions, GHCR, Traefik). `examples/` contient trois projets du même propriétai
 
 ## Conséquences
 
-Le dépôt ne redistribue aucune ressource issue des références. Les cartes réelles (v0.2) exigent
-des ressources dont les droits sont vérifiés ; en attendant, une carte fictive explicitement
+Le dépôt ne redistribue aucune ressource issue des références. Les cartes réelles (v0.2) viennent
+des fichiers du jeu (ADR 0010) ; pour les tests, une carte fictive explicitement
 identifiée servira au développement.

@@ -37,8 +37,8 @@ biseaux, grille tactique discrète. Tokens dans `packages/ui/src/tokens.css`, r�
 
 Archives en lecture seule (ignorées par Git, exclues de Docker) : Pika-PPT (design, déploiement
 strict, carte tactique de démonstration), BDE ENSAR (workflows réutilisables, image de migration),
-Prancing Pika. Elles inspirent, elles ne se copient pas : aucune ressource Valve, aucun secret,
-aucune donnée de carte réelle n'en est reprise. Constats détaillés : [docs/adr/0001-stack-and-references.md](docs/adr/0001-stack-and-references.md).
+Prancing Pika. Elles inspirent, elles ne se copient pas : aucun secret, aucune ressource ni donnée
+de carte n'en est reprise. Constats détaillés : [docs/adr/0001-stack-and-references.md](docs/adr/0001-stack-and-references.md).
 
 ## Environnement
 
@@ -53,7 +53,9 @@ aucune donnée de carte réelle n'en est reprise. Constats détaillés : [docs/a
 ## Interdits
 
 - Modifier ou redistribuer `examples/` (lecture seule, ignoré par Git et Docker). Ne jamais en
-  extraire de secret, ni de ressource Valve (radars, images, sons).
+  extraire de secret ni de ressource. Les ressources du jeu (radars, armes, icônes…) sont
+  autorisées par le propriétaire, extraites des fichiers officiels du jeu avec leur provenance
+  ([ADR 0010](docs/adr/0010-valve-game-assets.md)).
 - Demander, stocker ou transmettre des identifiants Steam. Auth Steam OpenID 2.0 uniquement,
   vérifiée par `check_authentication`. SteamID64 toujours en chaîne.
 - Créer un administrateur implicite, un compte par défaut ou une porte dérobée d'authentification
@@ -62,7 +64,8 @@ aucune donnée de carte réelle n'en est reprise. Constats détaillés : [docs/a
 - Construire des images sur un serveur, écraser le `.env` d'un serveur, déployer sans autorisation
   explicite du propriétaire, pousser ou publier sans demande.
 - Afficher une fonctionnalité non livrée comme disponible, inventer des KPI ou des données de
-  carte réelles (utiliser une carte fictive explicitement identifiée).
+  carte : coordonnées et callouts des vraies cartes viennent des fichiers du jeu ; pour les
+  tests, la carte fictive `dev-training-grounds`, explicitement identifiée.
 - Données Leetify (v0.7) : clé côté serveur, cache Redis ≤ 8 h, jamais en base, logs ou backups,
   attribution obligatoire, métriques non renommées ni recalculées.
 - Relâcher un test, une règle de lint ou une validation pour obtenir un pipeline vert.
