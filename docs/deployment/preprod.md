@@ -48,7 +48,10 @@ Projet Compose : `pika-tactics`. Traefik existant (réseau externe `traefik_prox
 
 1. Un push sur `main` déclenche **Build images** : tags immuables `X.Y.Z-build.N.A` et `sha-<commit>`
    pour `web`, `api`, `collaboration`, `migrate` (Trivy, SBOM, provenance).
-2. Lancer **Deploy preprod** avec le tag `X.Y.Z-build.N.A`.
+2. Lancer **Deploy preprod** : tag vide = `VERSION` (tag flottant, dernier build de `main`), ou un
+   tag immuable `X.Y.Z-build.N.A`. Limite du tag flottant : si deux déploiements successifs
+   utilisent `0.1.0`, la restauration automatique relance la nouvelle image (même tag). Pour un
+   retour arrière fiable, redéployer le tag `-build` précédent.
 3. Le script distant (`.github/scripts/remote_deploy.sh`) : verrou, contrôle du `.env` (format des
    valeurs, permissions), pull, **vérification des digests**, MariaDB/Redis démarrés sans
    recréation inutile, **sauvegarde** `backups/pre-deploy-*.sql.gz` (10 conservées), migrations

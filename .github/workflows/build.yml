@@ -1,6 +1,7 @@
 # Construction des 4 images (web, api, collaboration, migrate), scan Trivy,
 # SBOM, puis publication GHCR (push sur main ou tag de version uniquement).
-# Les serveurs ne construisent jamais d'image : ils tirent ces tags immuables.
+# Tags : X.Y.Z-build.N.A et sha-<commit> immuables, X.Y.Z (VERSION) flottant.
+# Les serveurs ne construisent jamais d'image : ils tirent ces tags.
 name: Build images
 
 on:
@@ -123,12 +124,10 @@ jobs:
         env:
           BUILD_TAG: ${{ needs.meta.outputs.build_tag }}
           SHA_TAG: ${{ needs.meta.outputs.sha_tag }}
-          VERSION: ${{ needs.meta.outputs.version }}
-          RELEASE: ${{ needs.meta.outputs.release }}
+        # Le tag VERSION (ex. 0.1.0) est flottant : il désigne le dernier build
+        # de cette version, comme dans Pika-PPT. Seuls build et sha sont immuables.
         run: |
-          tags=("$BUILD_TAG" "$SHA_TAG")
-          if [ "$RELEASE" = true ]; then tags+=("$VERSION"); fi
-          for tag in "${tags[@]}"; do
+          for tag in "$BUILD_TAG" "$SHA_TAG"; do
             if docker manifest inspect "$IMAGE:$tag" >/dev/null 2>&1; then
               echo "::error::Tag déjà publié : $IMAGE:$tag (tags immuables)."; exit 1
             fi
@@ -147,7 +146,7 @@ jobs:
           tags: |
             ${{ env.IMAGE }}:${{ needs.meta.outputs.build_tag }}
             ${{ env.IMAGE }}:${{ needs.meta.outputs.sha_tag }}
-            ${{ needs.meta.outputs.release == 'true' && format('{0}:{1}', env.IMAGE, needs.meta.outputs.version) || '' }}
+            ${{ env.IMAGE }}:${{ needs.meta.outputs.version }}
           build-args: |
             APP_VERSION=${{ needs.meta.outputs.build_tag }}
             APP_COMMIT=${{ github.sha }}

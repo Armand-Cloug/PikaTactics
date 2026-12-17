@@ -6,9 +6,9 @@ on:
   workflow_dispatch:
     inputs:
       image_tag:
-        description: Tag d'image publié (ex. 0.1.0-build.12.1)
-        required: true
+        description: Tag d'image (vide = VERSION, dernier build de main ; ex. 0.1.0-build.12.1)
         type: string
+        default: ''
       prune_images:
         description: Supprimer les images Pika Tactics inutilisées depuis 7 jours
         type: boolean

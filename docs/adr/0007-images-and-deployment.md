@@ -9,7 +9,9 @@ Date : 2026-12-17 · Statut : acceptée
 - Étape finale : `apt-get upgrade` (correctifs Debian publiés après l'image Node, qui n'est pas
   reconstruite à chaque correctif) et suppression de npm, corepack et yarn (inutiles à l'exécution,
   ils portaient toutes les failles npm relevées par Trivy en CI le 2026-12-17).
-- Tags immuables `X.Y.Z-build.N.A` et `sha-<commit>` ; `X.Y.Z` seulement sur tag git `vX.Y.Z`.
+- Tags immuables `X.Y.Z-build.N.A` et `sha-<commit>` ; `X.Y.Z` (VERSION) flottant, republié à chaque
+  build comme dans Pika-PPT : défaut de Deploy preprod si aucun tag n'est saisi. La production exige
+  un tag immuable.
   Trivy bloquant, SBOM et provenance attestés.
 - Migrations : service `migrate` lancé par le déploiement **après sauvegarde**, jamais au
   démarrage de l'API ; règle expand/contract pour permettre le rollback applicatif.
