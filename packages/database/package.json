@@ -23,7 +23,7 @@
   },
   "devDependencies": {
     "@pika-tactics/eslint-config": "*",
-    "eslint": "9.39.5",
+    "eslint": "10.17.0",
     "prisma": "7.10.1",
     "tsx": "4.23.16"
   }
