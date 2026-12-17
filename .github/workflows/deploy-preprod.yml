@@ -1,6 +1,5 @@
 # Déploiement manuel en préproduction (Utilla). Nécessite l'environnement
-# GitHub « preprod » configuré par le propriétaire (secret SSH_DEPLOY_PRIVATE_KEY,
-# variables DEPLOY_USER et PUBLIC_URL).
+# GitHub « preprod » configuré par le propriétaire (secret SSH_DEPLOY_PRIVATE_KEY).
 name: Deploy preprod
 
 on:

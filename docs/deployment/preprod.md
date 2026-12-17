@@ -9,8 +9,9 @@ Projet Compose : `pika-tactics`. Traefik existant (réseau externe `traefik_prox
 
 ## Mise en place (une fois, par le propriétaire)
 
-1. **Domaine** : choisir le nom (ex. `preprod.pika-tactics.<domaine>`), créer l'enregistrement DNS
-   vers Utilla.
+1. **Domaine** : `preprod.pikatactics.cloug.fr` et `www.preprod.pikatactics.cloug.fr`, enregistrements
+   A vers Utilla (51.75.18.143). `www.` est redirigé de façon permanente vers le domaine nu (routeur
+   Traefik `pika-tactics-www`, certificat dédié). `DOMAIN=preprod.pikatactics.cloug.fr` dans le `.env`.
 2. **Utilisateur de déploiement** sur la VM (sans sudo, membre du groupe `docker`) :
 
    ```bash
@@ -26,9 +27,10 @@ Projet Compose : `pika-tactics`. Traefik existant (réseau externe `traefik_prox
 
 3. **Empreinte SSH** : `.github/known_hosts` contient la clé d'Utilla, vérifiée le 2026-12-17
    (`SHA256:Sp5MjMXGTmHPNdNXtGzjUTeW0l1+7m2NQWHf7oYCZjY`). Toute différence bloque le déploiement.
-4. **GitHub** : environnement `preprod` avec le secret `SSH_DEPLOY_PRIVATE_KEY` (clé privée, sans
-   passphrase), les variables `DEPLOY_USER` (ex. `deploy`) et `PUBLIC_URL`
-   (`https://<domaine>`). Exécuter une fois le workflow **Mirror MariaDB** (image
+4. **GitHub** : environnement `preprod` avec le seul secret `SSH_DEPLOY_PRIVATE_KEY` (clé privée,
+   sans passphrase). Aucune variable : l'utilisateur SSH `deploy` est fixé dans
+   `.github/scripts/deploy.sh`, le domaine servi est `DOMAIN` dans le `.env` du serveur et le lien
+   affiché par GitHub (`https://preprod.pikatactics.cloug.fr`) est écrit dans `_deploy.yml`. Exécuter une fois le workflow **Mirror MariaDB** (image
    `ghcr.io/armand-cloug/pika-tactics/db:11.4`).
 5. **Premier déploiement** (workflow **Deploy preprod**) : il copie `docker-compose.yml` et
    `.env.dist`, crée `/opt/pika-tactics/.env` à partir du modèle puis **s'arrête**. Sur la VM :

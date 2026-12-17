@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Exécuté sur le runner GitHub : transport SSH vers une destination FIXE par
-# environnement, clé d'hôte vérifiée (jamais accept-new), données sur stdin.
+# environnement (utilisateur deploy, comme les autres projets), clé d'hôte
+# vérifiée (jamais accept-new), données sur stdin.
 set +x
 set -euo pipefail
 export LC_ALL=C
@@ -12,8 +13,6 @@ case ${TARGET_ENV:-} in
     production) deploy_host=allitu.cloug.fr ;;
     *) fail 'Environnement invalide : preprod ou production attendu.' ;;
 esac
-deploy_user=${DEPLOY_USER:-deploy}
-[[ $deploy_user =~ ^[a-z_][a-z0-9_-]{0,31}$ ]] || fail 'Utilisateur SSH de déploiement invalide.'
 [[ ${IMAGE_TAG:-} =~ ^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$ ]] || fail 'Tag OCI invalide.'
 for name in WEB API COLLABORATION MIGRATE; do
     var="DIGEST_$name"
@@ -45,7 +44,7 @@ ssh_options=(
     -o "UserKnownHostsFile=$ssh_dir/known_hosts" -o GlobalKnownHostsFile=/dev/null
     -o ConnectTimeout=30 -o ServerAliveInterval=15
 )
-remote="$deploy_user@$deploy_host"
+remote="deploy@$deploy_host"
 ssh "${ssh_options[@]}" "$remote" 'command -v rsync >/dev/null || { echo "Prérequis absent sur la VM : rsync." >&2; exit 1; }; umask 077; mkdir -p /opt/pika-tactics/.deploy'
 rsync_ssh="ssh ${ssh_options[*]}"
 # Seuls le Compose et le modèle .env.dist sont synchronisés : le .env serveur

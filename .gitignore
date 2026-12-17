@@ -17,6 +17,8 @@ packages/database/src/generated/
 .env
 .env.*
 !.env.example
+# Modèle sans secret du .env serveur, copié par le déploiement
+!infra/deploy/.env.dist
 
 # Tests
 playwright-report/

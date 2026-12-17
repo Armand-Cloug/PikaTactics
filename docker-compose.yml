@@ -233,6 +233,16 @@ services:
       traefik.http.routers.pika-tactics-web.middlewares: pika-tactics-hsts
       traefik.http.routers.pika-tactics-web.service: pika-tactics-web
       traefik.http.services.pika-tactics-web.loadbalancer.server.port: '3000'
+      # www.<domaine> → <domaine> (redirection permanente, certificat dédié).
+      traefik.http.routers.pika-tactics-www.rule: Host(`www.${DOMAIN:?DOMAIN requis}`)
+      traefik.http.routers.pika-tactics-www.entrypoints: ${TRAEFIK_ENTRYPOINT:-websecure}
+      traefik.http.routers.pika-tactics-www.tls: 'true'
+      traefik.http.routers.pika-tactics-www.tls.certresolver: ${TRAEFIK_CERTRESOLVER:-letsencrypt}
+      traefik.http.routers.pika-tactics-www.middlewares: pika-tactics-www-redirect
+      traefik.http.routers.pika-tactics-www.service: pika-tactics-web
+      traefik.http.middlewares.pika-tactics-www-redirect.redirectregex.regex: ^https?://www\.([^/]+)(.*)$$
+      traefik.http.middlewares.pika-tactics-www-redirect.redirectregex.replacement: https://$${1}$${2}
+      traefik.http.middlewares.pika-tactics-www-redirect.redirectregex.permanent: 'true'
 
 networks:
   # Base de données et cache : aucun accès sortant ni entrant hors de la stack.

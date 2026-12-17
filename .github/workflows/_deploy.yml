@@ -27,7 +27,8 @@ jobs:
     timeout-minutes: 20
     environment:
       name: ${{ inputs.environment }}
-      url: ${{ vars.PUBLIC_URL }}
+      # Lien affiché par GitHub uniquement : le domaine servi est DOMAIN dans le .env du serveur.
+      url: ${{ inputs.environment == 'production' && 'https://pikatactics.cloug.fr' || 'https://preprod.pikatactics.cloug.fr' }}
     concurrency:
       group: pika-tactics-deploy-${{ inputs.environment }}
       cancel-in-progress: false
@@ -70,7 +71,6 @@ jobs:
           DIGEST_COLLABORATION: ${{ steps.registry.outputs.collaboration }}
           DIGEST_MIGRATE: ${{ steps.registry.outputs.migrate }}
           PRUNE_IMAGES: ${{ inputs.prune_images }}
-          DEPLOY_USER: ${{ vars.DEPLOY_USER }}
           SSH_DEPLOY_PRIVATE_KEY: ${{ secrets.SSH_DEPLOY_PRIVATE_KEY }}
           REGISTRY_USER: ${{ github.actor }}
           REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}

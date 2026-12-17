@@ -16,8 +16,9 @@ Reprendre les étapes de [preprod.md](preprod.md) avec ces différences :
    `SHA256:gG/PnXYCADLEa6P1WkaH2cv1cqHOZHXeCwQ8OXh2TAg`. Sinon, corriger `known_hosts` par une
    revue de code avant tout déploiement.
 2. **Environnement GitHub `production`** : relecteurs requis, branche `main` uniquement, secret
-   `SSH_DEPLOY_PRIVATE_KEY` (clé distincte de la préproduction), variables `DEPLOY_USER`,
-   `PUBLIC_URL`.
+   `SSH_DEPLOY_PRIVATE_KEY` (clé distincte de la préproduction). Utilisateur SSH `deploy` fixé
+   dans `deploy.sh` ; domaine dans le `.env` du serveur (`DOMAIN`), lien GitHub
+   `https://pikatactics.cloug.fr` écrit dans `_deploy.yml`.
 3. **Secrets** distincts de la préproduction (jamais copiés d'un environnement à l'autre).
 4. `API_DOCS_ENABLED` reste `false` (défaut).
 

@@ -50,7 +50,10 @@ Economy Manager, Analytics Leetify, Training & Match Center, Community & Academy
 
 ## Blocages (décisions du propriétaire)
 
-1. **Domaines** préprod/production (configurables via `DOMAIN`).
+1. **DNS** : `preprod.pikatactics` et `www.preprod.pikatactics` (A → Utilla) déclarés par le
+   propriétaire mais **pas encore publiés** par les serveurs faisant autorité (`meridian`/`dns.cloug.fr`,
+   série SOA `2026060904` au 2026-12-17). `pikatactics.cloug.fr` et `www.` pointent à la fois vers
+   Utilla et Allitu : la production (Allitu) exige de retirer l'entrée Utilla.
 2. **Autorisation de déploiement**, utilisateur SSH `deploy`, environnements GitHub (`preprod`,
    `production`) et leurs secrets, exécution du miroir MariaDB.
 3. **Empreinte SSH d'Allitu** à vérifier (Utilla vérifiée).
@@ -87,7 +90,10 @@ Economy Manager, Analytics Leetify, Training & Match Center, Community & Academy
 ADR 0001 à 0009 (`docs/adr/`). Notables : Prisma 7.10 stable plutôt que RC 8 ; sessions serveur
 HMAC ; routage même origine ; contrôle de dérive via `migrate dev --create-only` (faux positifs JSON
 MariaDB) ; `style-src 'unsafe-inline'` ; plugins ESLint hors images ; alias réseau préfixés sur
-`traefik_proxy`.
+`traefik_proxy`. Comme les autres projets : utilisateur SSH `deploy` fixé dans `deploy.sh`, lien
+d'environnement GitHub écrit dans `_deploy.yml`, aucune variable GitHub (seul le secret
+`SSH_DEPLOY_PRIVATE_KEY`). Correctif : `infra/deploy/.env.dist` était exclu par `.env.*` dans
+`.gitignore`, donc absent du commit `INIT` (le déploiement aurait échoué).
 
 ## Environnement local laissé en place
 
