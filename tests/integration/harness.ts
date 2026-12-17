@@ -1,0 +1,87 @@
+import { createDatabaseClient, type Database, type PlatformRole } from '@pika-tactics/database';
+import type { FastifyInstance } from 'fastify';
+import { Redis } from 'ioredis';
+import { vi } from 'vitest';
+import { buildApp } from '../../apps/api/src/app';
+import { loadEnv } from '../../apps/api/src/config/env';
+import type { FetchLike } from '../../apps/api/src/modules/auth/steam-openid';
+import { TEST_DATABASE_URL, TEST_REDIS_URL } from './env';
+
+export const PUBLIC_URL = 'http://pika.test';
+export const INTERNAL_TOKEN = 'integration-internal-token-0123456789abcdef';
+export const CSRF = { 'x-pika-csrf': '1', origin: PUBLIC_URL };
+
+export interface Harness {
+  app: FastifyInstance;
+  db: Database;
+  redis: Redis;
+  steam: ReturnType<typeof vi.fn<FetchLike>>;
+  close(): Promise<void>;
+}
+
+/**
+ * Application complète reliée à la base de test. Steam est simulé au niveau
+ * du transport HTTP (fetch injecté) : la logique de vérification est réelle.
+ * Aucun mécanisme de contournement n'existe dans l'application elle-même.
+ */
+export async function createHarness(): Promise<Harness> {
+  const env = loadEnv({
+    NODE_ENV: 'test',
+    PUBLIC_URL,
+    DATABASE_URL: TEST_DATABASE_URL,
+    REDIS_URL: TEST_REDIS_URL,
+    SESSION_SECRET: 'integration-session-secret-0123456789abcdef',
+    INTERNAL_API_TOKEN: INTERNAL_TOKEN,
+    METRICS_TOKEN: 'integration-metrics-token-0123456789abcdef',
+    LOG_LEVEL: 'silent',
+    RATE_LIMIT_GLOBAL_PER_MINUTE: '10000',
+  });
+  const db = createDatabaseClient({ url: TEST_DATABASE_URL, connectionLimit: 5 });
+  const redis = new Redis(TEST_REDIS_URL, { lazyConnect: true });
+  await redis.connect();
+  const steam = vi.fn<FetchLike>();
+  const app = await buildApp({ env, db, redis, fetchImpl: steam });
+  await app.ready();
+  return {
+    app,
+    db,
+    redis,
+    steam,
+    async close() {
+      await app.close();
+      await db.$disconnect();
+      redis.disconnect();
+    },
+  };
+}
+
+export async function resetData(h: Harness): Promise<void> {
+  await h.db.$transaction([
+    h.db.auditLog.deleteMany(),
+    h.db.teamMember.deleteMany(),
+    h.db.team.deleteMany(),
+    h.db.session.deleteMany(),
+    h.db.userPreference.deleteMany(),
+    h.db.user.deleteMany(),
+  ]);
+  await h.redis.flushdb();
+}
+
+let steamCounter = 1000;
+export async function createUser(
+  h: Harness,
+  options: { role?: PlatformRole; name?: string } = {},
+): Promise<{ id: string; steamId64: string; cookie: string }> {
+  steamCounter += 1;
+  const steamId64 = (76561197960265728n + BigInt(steamCounter)).toString();
+  const user = await h.db.user.create({
+    data: {
+      steamId64,
+      personaName: options.name ?? `Player ${steamCounter}`,
+      platformRole: options.role ?? 'USER',
+      preference: { create: {} },
+    },
+  });
+  const session = await h.app.sessions.create(user.id, 'vitest');
+  return { id: user.id, steamId64, cookie: `pika_session=${session.token}` };
+}

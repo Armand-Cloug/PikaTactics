@@ -1,0 +1,38 @@
+# Dépendances
+node_modules/
+
+# Builds
+.next/
+dist/
+out/
+.turbo/
+coverage/
+*.tsbuildinfo
+next-env.d.ts
+
+# Client Prisma généré
+packages/database/src/generated/
+
+# Environnements locaux (ne jamais committer de secrets)
+.env
+.env.*
+!.env.example
+
+# Tests
+playwright-report/
+test-results/
+tests/e2e/.auth/
+
+# Projets de référence : archives locales (≈ 50 Mo de binaires, ressources
+# Valve non redistribuables, historiques d'autres projets). Lues, jamais
+# modifiées ni versionnées. Voir AGENTS.md.
+examples/
+
+# Divers
+.DS_Store
+*.log
+*.pem
+*.key
+.idea/
+.vscode/*
+!.vscode/extensions.json

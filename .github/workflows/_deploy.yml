@@ -1,0 +1,86 @@
+# Déploiement réutilisable (préproduction / production). Appelé uniquement par
+# deploy-preprod.yml et deploy-prod.yml. Hôtes fixes dans deploy.sh, clés
+# d'hôte vérifiées via .github/known_hosts, secrets dans les GitHub Environments.
+name: Deploy (réutilisable)
+
+on:
+  workflow_call:
+    inputs:
+      environment:
+        required: true
+        type: string
+      image_tag:
+        required: true
+        type: string
+      prune_images:
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  packages: read
+
+jobs:
+  deploy:
+    name: Déploiement ${{ inputs.environment }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    environment:
+      name: ${{ inputs.environment }}
+      url: ${{ vars.PUBLIC_URL }}
+    concurrency:
+      group: pika-tactics-deploy-${{ inputs.environment }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Validation de l'environnement
+        env:
+          TARGET_ENV: ${{ inputs.environment }}
+        run: case "$TARGET_ENV" in preprod|production) ;; *) echo "::error::Environnement invalide"; exit 1 ;; esac
+      - name: Validation du tag
+        id: meta
+        env:
+          INPUT_TAG: ${{ inputs.image_tag }}
+        run: bash .github/scripts/metadata.sh
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Résolution des digests GHCR
+        id: registry
+        env:
+          IMAGE_TAG: ${{ steps.meta.outputs.tag }}
+        run: |
+          set -euo pipefail
+          for name in web api collaboration migrate; do
+            digest=$(docker buildx imagetools inspect "ghcr.io/armand-cloug/pika-tactics/$name:$IMAGE_TAG" --format '{{json .Manifest}}' |
+              jq -er '.digest | select(test("^sha256:[a-f0-9]{64}$"))')
+            printf '%s=%s\n' "$name" "$digest" >> "$GITHUB_OUTPUT"
+          done
+      - name: SSH strict, migrations, recréation, healthchecks
+        env:
+          TARGET_ENV: ${{ inputs.environment }}
+          IMAGE_TAG: ${{ steps.meta.outputs.tag }}
+          DIGEST_WEB: ${{ steps.registry.outputs.web }}
+          DIGEST_API: ${{ steps.registry.outputs.api }}
+          DIGEST_COLLABORATION: ${{ steps.registry.outputs.collaboration }}
+          DIGEST_MIGRATE: ${{ steps.registry.outputs.migrate }}
+          PRUNE_IMAGES: ${{ inputs.prune_images }}
+          DEPLOY_USER: ${{ vars.DEPLOY_USER }}
+          SSH_DEPLOY_PRIVATE_KEY: ${{ secrets.SSH_DEPLOY_PRIVATE_KEY }}
+          REGISTRY_USER: ${{ github.actor }}
+          REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: bash .github/scripts/deploy.sh
+      - name: Résultat
+        if: always()
+        env:
+          TARGET_ENV: ${{ inputs.environment }}
+          IMAGE_TAG: ${{ steps.meta.outputs.tag }}
+          RESULT: ${{ job.status }}
+        run: |
+          # shellcheck disable=SC2016
+          printf '### Pika Tactics — %s\n\nTag : `%s`\n\nRésultat : %s\n' "$TARGET_ENV" "$IMAGE_TAG" "$RESULT" >> "$GITHUB_STEP_SUMMARY"

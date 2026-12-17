@@ -1,0 +1,93 @@
+# Architecture — vue d'ensemble
+
+## Composants
+
+```
+                 Internet (HTTPS)
+                       │
+              ┌────────▼────────┐  Traefik partagé (hors stack, réseau traefik_proxy)
+              │  Host(DOMAIN)   │
+              └─┬──────┬──────┬─┘
+     /collab    │      │ /api │   reste
+        ┌───────▼─┐  ┌─▼──────▼─┐  ┌────────────┐
+        │ collab  │  │   api    │  │    web     │  Next.js (SSR, CSP à nonce)
+        │ :4100   │  │  :4000   │◄─┤   :3000    │  composants serveur → API interne
+        └────┬────┘  └─┬────┬───┘  └────────────┘
+             │ /internal│    │          réseau « app » (interne, alias pika-tactics-api)
+             └──────────┘    │
+                     ┌───────▼─────┬──────────┐  réseau « backend » (interne, sans sortie)
+                     │  MariaDB    │  Redis   │
+                     └─────────────┴──────────┘
+```
+
+- **web** (`apps/web`) — Next.js 16 App Router. Pages sous `/[locale]` (FR/EN). Les composants
+  serveur appellent l'API via `API_INTERNAL_URL` en transmettant uniquement le cookie de session
+  (`src/lib/api-server.ts`). Les composants client appellent `/api/*` en même origine avec l'en-tête
+  anti-CSRF (`src/lib/api-client.ts`). `src/proxy.ts` gère la langue et la CSP par nonce. Aucune
+  logique d'autorisation ne vit uniquement dans le web : il reflète ce que l'API autorise.
+- **api** (`apps/api`) — Fastify 5. Seule autorité pour les données et les permissions. Modules :
+  `auth` (Steam OpenID, sessions), `users`, `teams`, `admin`, `system` (santé, version, métriques),
+  `internal` (appels service à service, jamais routés publiquement). CLI : `src/cli.ts`.
+- **collaboration** (`apps/collaboration`) — Hocuspocus/Yjs. Vérifie `Origin` lors de l'upgrade
+  WebSocket, lit le cookie de session, puis demande à l'API (`POST /internal/collab/authorize`,
+  jeton Bearer interne) si l'utilisateur peut ouvrir le document. Échec fermé. Aucun type de
+  document n'existe en v0.1 : toute ouverture est refusée.
+- **MariaDB 11.4** — données persistantes (Prisma 7, adaptateur `@prisma/adapter-mariadb`).
+- **Redis 8** — état éphémère : état/nonce Steam OpenID, limitation de débit ; plus tard cache
+  Leetify (≤ 8 h). Aucune persistance (pas de RDB/AOF).
+
+## Requête authentifiée
+
+1. Le navigateur envoie le cookie `__Host-pika_session` (HttpOnly, Secure, SameSite=Lax).
+2. L'API hache le jeton (HMAC-SHA256 avec `SESSION_SECRET`) et cherche la session : non révoquée,
+   non expirée (30 j), active (7 j), utilisateur non banni.
+3. Pour une mutation : en-tête `x-pika-csrf: 1`, `Origin` égal à `PUBLIC_URL`, `Sec-Fetch-Site`
+   non `cross-site`. Sinon 403.
+4. Garde de route : `requireAuth`, `requirePlatformPermission(...)`, `requireTeamPermission(...)`
+   (non-membre → 404 pour ne pas révéler l'existence d'une équipe).
+5. Les actions sensibles écrivent un `AuditLog`.
+
+## Connexion Steam (OpenID 2.0)
+
+1. `GET /api/v1/auth/steam/login?returnTo=/fr/...` : état aléatoire stocké dans Redis (10 min) et
+   dans un cookie ; redirection 303 vers `steamcommunity.com/openid/login`.
+2. `GET /api/v1/auth/steam/callback` : vérification de l'état (cookie = Redis, usage unique),
+   contrôle strict de l'assertion (`ns`, `mode`, `op_endpoint`, `return_to` exact, `claimed_id` =
+   `identity` au format Steam, champs signés, âge du nonce ≤ 5 min), anti-rejeu du nonce (Redis),
+   puis **vérification directe** `check_authentication` auprès de Steam.
+3. Profil public facultatif via Steam Web API (`STEAM_WEB_API_KEY`), avatar limité à
+   `*.steamstatic.com`.
+4. Création/mise à jour de l'utilisateur, session, audit `auth.login`, redirection vers `returnTo`
+   (chemin local validé uniquement).
+
+Steam OpenID 2.0 n'est **pas** OAuth 2.0 / OIDC : aucun jeton d'accès, aucune donnée privée,
+aucun mot de passe ne transite par Pika Tactics.
+
+## Organisation du code
+
+| Chemin                      | Contenu                                                                |
+| --------------------------- | ---------------------------------------------------------------------- |
+| `apps/api/src/config`       | Lecture et validation de l'environnement (Zod, échec au démarrage)     |
+| `apps/api/src/plugins`      | Contexte, erreurs, sécurité (session, CSRF, en-têtes), docs, métriques |
+| `apps/api/src/middleware`   | Gardes d'autorisation                                                  |
+| `apps/api/src/modules/*`    | Routes + services par domaine                                          |
+| `apps/web/src/app/[locale]` | Routes publiques, `(app)` = espace connecté                            |
+| `apps/web/src/features/*`   | Composants client par domaine (formulaires, dialogues)                 |
+| `apps/web/src/lib`          | Clients API serveur/client, registre des modules, config               |
+| `packages/types`            | Rôles, matrice de permissions, constantes partagées                    |
+| `packages/validation`       | Schémas Zod partagés                                                   |
+| `packages/ui`               | Tokens et composants du design system                                  |
+
+## Modules et disponibilité
+
+La navigation (`apps/web/src/lib/modules.ts`) liste les douze modules. Un module non livré est
+affiché avec sa version prévue, sans lien ni page : aucune fonctionnalité fictive. Voir
+[ROADMAP](../ROADMAP.md).
+
+## Observabilité
+
+- Journaux JSON (pino) avec `requestId` propagé (`x-request-id`), données sensibles masquées
+  (cookies, en-têtes d'autorisation, jetons, query strings).
+- `GET /api/health/live`, `GET /api/health/ready` (MariaDB + Redis), `GET /api/version`,
+  `GET /api/metrics` (Bearer `METRICS_TOKEN`, sinon 404), `/healthz` (web), `/health/live` (collab).
+- Healthchecks Docker sur chaque image ; `docker compose up --wait` les attend.

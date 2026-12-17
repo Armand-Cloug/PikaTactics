@@ -1,0 +1,148 @@
+import { platformPermissionsFor } from '@pika-tactics/types';
+import type { UpdatePreferencesInput, UpdateProfileInput } from '@pika-tactics/validation';
+import type { Database } from '@pika-tactics/database';
+import { conflict, notFound } from '../../lib/errors';
+import { writeAudit } from '../../lib/audit';
+import { displayNameOf, type CurrentUser } from './users.schemas';
+
+export async function getCurrentUser(db: Database, userId: string): Promise<CurrentUser> {
+  const user = await db.user.findUnique({ where: { id: userId }, include: { preference: true } });
+  if (!user) throw notFound('Utilisateur introuvable');
+  return {
+    id: user.id,
+    steamId64: user.steamId64,
+    name: displayNameOf(user),
+    avatarUrl: user.avatarUrl,
+    displayName: user.displayName,
+    personaName: user.personaName,
+    bio: user.bio,
+    platformRole: user.platformRole,
+    permissions: platformPermissionsFor(user.platformRole),
+    createdAt: user.createdAt.toISOString(),
+    preferences: {
+      locale: user.preference?.locale ?? 'fr',
+      profileVisibility: user.preference?.profileVisibility ?? 'TEAMS',
+      reducedMotion: user.preference?.reducedMotion ?? false,
+    },
+  };
+}
+
+export async function updateProfile(
+  db: Database,
+  userId: string,
+  input: UpdateProfileInput,
+  requestId: string,
+): Promise<void> {
+  await db.$transaction(async (tx) => {
+    await tx.user.update({
+      where: { id: userId },
+      data: {
+        ...(input.displayName !== undefined ? { displayName: input.displayName || null } : {}),
+        ...(input.bio !== undefined ? { bio: input.bio || null } : {}),
+      },
+    });
+    await writeAudit(tx, {
+      actorId: userId,
+      action: 'user.profile.update',
+      targetType: 'user',
+      targetId: userId,
+      metadata: { fields: Object.keys(input) },
+      requestId,
+    });
+  });
+}
+
+export async function updatePreferences(
+  db: Database,
+  userId: string,
+  input: UpdatePreferencesInput,
+): Promise<void> {
+  await db.userPreference.upsert({
+    where: { userId },
+    create: { userId, ...input },
+    update: input,
+  });
+}
+
+/**
+ * Export RGPD : toutes les données propres à l'utilisateur, sans jeton ni
+ * empreinte de session, ni donnée d'autres utilisateurs.
+ */
+export async function exportUserData(db: Database, userId: string) {
+  const user = await db.user.findUnique({
+    where: { id: userId },
+    include: {
+      preference: true,
+      sessions: {
+        select: {
+          id: true,
+          userAgent: true,
+          createdAt: true,
+          lastSeenAt: true,
+          expiresAt: true,
+          revokedAt: true,
+        },
+      },
+      memberships: {
+        select: {
+          role: true,
+          inGameRoles: true,
+          joinedAt: true,
+          team: { select: { slug: true, name: true } },
+        },
+      },
+      auditLogs: {
+        select: { action: true, targetType: true, targetId: true, createdAt: true },
+        orderBy: { createdAt: 'desc' },
+        take: 1000,
+      },
+    },
+  });
+  if (!user) throw notFound('Utilisateur introuvable');
+  return {
+    exportedAt: new Date().toISOString(),
+    format: 'pika-tactics.user-export.v1',
+    note: 'Les données Leetify ne sont pas stockées par Pika Tactics et ne figurent donc pas dans cet export.',
+    user,
+  };
+}
+
+/**
+ * Suppression du compte. Refusée tant que l'utilisateur possède une équipe
+ * comptant d'autres membres (transfert de propriété requis) ; les équipes
+ * dont il est l'unique membre sont supprimées. Les journaux d'audit sont
+ * conservés et anonymisés (actorId → NULL par contrainte SET NULL).
+ */
+export async function deleteAccount(
+  db: Database,
+  userId: string,
+  requestId: string,
+): Promise<void> {
+  await db.$transaction(async (tx) => {
+    const owned = await tx.teamMember.findMany({
+      where: { userId, role: 'OWNER' },
+      select: {
+        teamId: true,
+        team: { select: { slug: true, _count: { select: { members: true } } } },
+      },
+    });
+    const blocking = owned.filter((membership) => membership.team._count.members > 1);
+    if (blocking.length > 0) {
+      throw conflict('Transférez ou supprimez vos équipes avant de supprimer votre compte', {
+        teams: blocking.map((membership) => membership.team.slug),
+      });
+    }
+    await tx.team.deleteMany({
+      where: { id: { in: owned.map((membership) => membership.teamId) } },
+    });
+    await writeAudit(tx, {
+      actorId: userId,
+      action: 'user.delete',
+      targetType: 'user',
+      targetId: userId,
+      metadata: { deletedTeams: owned.length },
+      requestId,
+    });
+    await tx.user.delete({ where: { id: userId } });
+  });
+}

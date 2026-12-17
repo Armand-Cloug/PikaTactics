@@ -1,0 +1,167 @@
+import { randomUUID } from 'node:crypto';
+import fastifyCookie from '@fastify/cookie';
+import fastifyCors from '@fastify/cors';
+import fastifyHelmet from '@fastify/helmet';
+import fastifyRateLimit from '@fastify/rate-limit';
+import Fastify, { type FastifyInstance, type FastifyServerOptions } from 'fastify';
+import {
+  serializerCompiler,
+  validatorCompiler,
+  type ZodTypeProvider,
+} from 'fastify-type-provider-zod';
+import { SessionService } from './modules/auth/sessions.service';
+import { adminRoutes } from './modules/admin/admin.routes';
+import { authRoutes } from './modules/auth/auth.routes';
+import { internalRoutes } from './modules/internal/internal.routes';
+import { systemRoutes } from './modules/system/system.routes';
+import { teamsRoutes } from './modules/teams/teams.routes';
+import { usersRoutes } from './modules/users/users.routes';
+import type { AppDependencies } from './plugins/context';
+import { registerApiDocs } from './plugins/docs';
+import { registerErrorHandling } from './plugins/errors';
+import { Metrics } from './plugins/metrics';
+import { registerRequestSecurity, sessionCookieName } from './plugins/security';
+
+const REQUEST_ID_PATTERN = /^[A-Za-z0-9._-]{8,64}$/;
+
+/** Retire la chaîne de requête des URL journalisées (paramètres OpenID, filtres). */
+function pathOnly(url: string): string {
+  const index = url.indexOf('?');
+  return index === -1 ? url : url.slice(0, index);
+}
+
+export function loggerOptions(level: string): FastifyServerOptions['logger'] {
+  return {
+    level,
+    redact: {
+      paths: [
+        'req.headers.cookie',
+        'req.headers.authorization',
+        'req.headers["x-pika-csrf"]',
+        'res.headers["set-cookie"]',
+        '*.token',
+        '*.sessionToken',
+        '*.password',
+        '*.secret',
+      ],
+      censor: '[redacted]',
+    },
+    serializers: {
+      req(request) {
+        return {
+          method: request.method,
+          url: pathOnly(request.url),
+          requestId: request.id,
+          remoteAddress: request.ip,
+        };
+      },
+      res(reply) {
+        return { statusCode: reply.statusCode };
+      },
+    },
+  };
+}
+
+export async function buildApp(deps: AppDependencies): Promise<FastifyInstance> {
+  const { env } = deps;
+  const app = Fastify({
+    logger: loggerOptions(env.LOG_LEVEL),
+    trustProxy: env.TRUST_PROXY,
+    bodyLimit: 256 * 1024,
+    requestIdHeader: false,
+    genReqId(request) {
+      const incoming = request.headers['x-request-id'];
+      return typeof incoming === 'string' && REQUEST_ID_PATTERN.test(incoming)
+        ? incoming
+        : randomUUID();
+    },
+    routerOptions: { ignoreTrailingSlash: false, maxParamLength: 128 },
+  }).withTypeProvider<ZodTypeProvider>();
+
+  app.setValidatorCompiler(validatorCompiler);
+  app.setSerializerCompiler(serializerCompiler);
+
+  app.decorate('env', env);
+  app.decorate('db', deps.db);
+  app.decorate('redis', deps.redis);
+  app.decorate('fetchImpl', deps.fetchImpl ?? fetch);
+  app.decorate('metrics', new Metrics());
+  app.decorate(
+    'sessions',
+    new SessionService(deps.db, {
+      secret: env.SESSION_SECRET,
+      ttlDays: env.SESSION_TTL_DAYS,
+      idleDays: env.SESSION_IDLE_DAYS,
+    }),
+  );
+  app.decorateRequest('auth', null);
+
+  app.addHook('onRequest', async (request, reply) => {
+    reply.header('x-request-id', request.id);
+  });
+  app.addHook('onResponse', async (request, reply) => {
+    app.metrics.record(reply.statusCode, reply.elapsedTime);
+  });
+
+  registerErrorHandling(app);
+
+  await app.register(fastifyCookie);
+  await app.register(fastifyHelmet, {
+    global: false,
+    contentSecurityPolicy: {
+      directives: {
+        defaultSrc: ["'none'"],
+        frameAncestors: ["'none'"],
+        baseUri: ["'none'"],
+        formAction: ["'none'"],
+      },
+    },
+    crossOriginResourcePolicy: { policy: 'same-origin' },
+    strictTransportSecurity: env.COOKIE_SECURE
+      ? { maxAge: 31536000, includeSubDomains: false }
+      : false,
+  });
+  await app.register(fastifyCors, {
+    origin: [env.PUBLIC_URL],
+    credentials: true,
+    methods: ['GET', 'POST', 'PATCH', 'PUT', 'DELETE'],
+    allowedHeaders: ['content-type', 'x-pika-csrf', 'x-request-id'],
+    maxAge: 600,
+  });
+  await app.register(fastifyRateLimit, {
+    global: true,
+    max: env.RATE_LIMIT_GLOBAL_PER_MINUTE,
+    timeWindow: '1 minute',
+    redis: deps.redis,
+    nameSpace: 'pika:rl:',
+    skipOnError: false,
+    keyGenerator: (request) => request.ip,
+    onExceeded: () => {
+      app.metrics.rateLimited += 1;
+    },
+    errorResponseBuilder: (request, context) => ({
+      statusCode: 429,
+      error: {
+        code: 'RATE_LIMITED',
+        message: 'Trop de requêtes, réessayez plus tard.',
+        requestId: request.id,
+        retryAfterSeconds: Math.ceil(context.ttl / 1000),
+      },
+    }),
+  });
+
+  // Résolution de session + contrôles CSRF/Origin + en-têtes de sécurité.
+  registerRequestSecurity(app, sessionCookieName(env.COOKIE_SECURE));
+
+  if (env.API_DOCS_ENABLED) await registerApiDocs(app);
+
+  await app.register(systemRoutes, { prefix: '/api' });
+  await app.register(authRoutes, { prefix: '/api/v1/auth' });
+  await app.register(usersRoutes, { prefix: '/api/v1/users' });
+  await app.register(teamsRoutes, { prefix: '/api/v1/teams' });
+  await app.register(adminRoutes, { prefix: '/api/v1/admin' });
+  // Routes internes : hors du préfixe /api routé publiquement par Traefik.
+  await app.register(internalRoutes, { prefix: '/internal' });
+
+  return app;
+}

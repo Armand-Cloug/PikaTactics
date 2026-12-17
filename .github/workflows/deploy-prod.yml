@@ -1,0 +1,48 @@
+# Déploiement manuel en production (Allitu), avec confirmation saisie.
+# Protéger l'environnement GitHub « production » par des relecteurs requis.
+# Promouvoir un tag déjà validé en préproduction.
+name: Deploy production
+
+on:
+  workflow_dispatch:
+    inputs:
+      image_tag:
+        description: Tag déjà validé en préproduction (ex. 0.1.0-build.12.1)
+        required: true
+        type: string
+      confirmation:
+        description: Saisir exactement « deploy-prod » pour confirmer
+        required: true
+        type: string
+      prune_images:
+        description: Supprimer les images Pika Tactics inutilisées depuis 7 jours
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  packages: read
+
+jobs:
+  guard:
+    name: Confirmation
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - name: Confirmation explicite et branche principale
+        env:
+          CONFIRMATION: ${{ inputs.confirmation }}
+          REF: ${{ github.ref }}
+        run: |
+          [ "$CONFIRMATION" = deploy-prod ] || { echo "::error::Confirmation invalide : saisir deploy-prod"; exit 1; }
+          [ "$REF" = refs/heads/main ] || { echo "::error::Déploiement production depuis main uniquement"; exit 1; }
+
+  deploy:
+    needs: guard
+    # Pas de secrets transmis : SSH_DEPLOY_PRIVATE_KEY est un secret de
+    # l'environnement GitHub, résolu dans le job appelé (environment:).
+    uses: ./.github/workflows/_deploy.yml
+    with:
+      environment: production
+      image_tag: ${{ inputs.image_tag }}
+      prune_images: ${{ inputs.prune_images }}

@@ -1,0 +1,169 @@
+// Pika Tactics — schéma Prisma (MariaDB 11.4).
+//
+// Conventions :
+// - identifiants internes cuid ; SteamID64 toujours stocké en VARCHAR ;
+// - tables et colonnes en snake_case via @@map / @map ;
+// - createdAt / updatedAt sur toute entité modifiable ;
+// - aucune donnée Leetify persistée (cache Redis temporaire uniquement) ;
+// - invariants documentés dans docs/architecture/data-model.md.
+
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "esm"
+}
+
+datasource db {
+  provider = "mysql"
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Utilisateurs et sessions
+// ─────────────────────────────────────────────────────────────────────────────
+
+enum PlatformRole {
+  USER
+  MODERATOR
+  ADMIN
+}
+
+enum ProfileVisibility {
+  PUBLIC
+  TEAMS
+  PRIVATE
+}
+
+enum Locale {
+  fr
+  en
+}
+
+model User {
+  id           String       @id @default(cuid())
+  /// Identifiant externe unique (Steam OpenID). Chaîne : précision > 2^53.
+  steamId64    String       @unique @map("steam_id64") @db.VarChar(20)
+  /// Nom Steam public au dernier rafraîchissement (Steam Web API, optionnel).
+  personaName  String?      @map("persona_name") @db.VarChar(64)
+  /// URL d'avatar Steam (hôte avatars.steamstatic.com uniquement, validé côté API).
+  avatarUrl    String?      @map("avatar_url") @db.VarChar(255)
+  /// Pseudo choisi dans Pika Tactics ; prioritaire sur personaName.
+  displayName  String?      @map("display_name") @db.VarChar(32)
+  bio          String?      @db.VarChar(280)
+  platformRole PlatformRole @default(USER) @map("platform_role")
+  bannedAt     DateTime?    @map("banned_at")
+  banReason    String?      @map("ban_reason") @db.VarChar(500)
+  lastLoginAt  DateTime?    @map("last_login_at")
+  createdAt    DateTime     @default(now()) @map("created_at")
+  updatedAt    DateTime     @updatedAt @map("updated_at")
+
+  preference  UserPreference?
+  sessions    Session[]
+  memberships TeamMember[]
+  auditLogs   AuditLog[]      @relation("AuditActor")
+
+  @@index([platformRole])
+  @@map("users")
+}
+
+model UserPreference {
+  userId            String            @id @map("user_id")
+  locale            Locale            @default(fr)
+  profileVisibility ProfileVisibility @default(TEAMS) @map("profile_visibility")
+  reducedMotion     Boolean           @default(false) @map("reduced_motion")
+  updatedAt         DateTime          @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("user_preferences")
+}
+
+/// Session serveur révocable. Le cookie porte un jeton aléatoire ; seule son
+/// empreinte SHA-256 est stockée (une fuite de la table ne donne aucun jeton).
+model Session {
+  id          String    @id @default(cuid())
+  tokenHash   String    @unique @map("token_hash") @db.Char(64)
+  userId      String    @map("user_id")
+  /// User-Agent tronqué, affiché à l'utilisateur pour identifier ses sessions.
+  userAgent   String?   @map("user_agent") @db.VarChar(255)
+  createdAt   DateTime  @default(now()) @map("created_at")
+  lastSeenAt  DateTime  @default(now()) @map("last_seen_at")
+  /// Expiration absolue : la session n'est jamais prolongée au-delà.
+  expiresAt   DateTime  @map("expires_at")
+  revokedAt   DateTime? @map("revoked_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, revokedAt])
+  @@index([expiresAt])
+  @@map("sessions")
+}
+
+/// Journal des actions sensibles. Conservé après suppression d'un compte :
+/// l'acteur devient NULL (anonymisation), seule l'action reste tracée.
+model AuditLog {
+  id         String   @id @default(cuid())
+  actorId    String?  @map("actor_id")
+  action     String   @db.VarChar(64)
+  targetType String?  @map("target_type") @db.VarChar(32)
+  targetId   String?  @map("target_id") @db.VarChar(64)
+  /// Métadonnées non sensibles uniquement (jamais de jeton, secret ou réponse Leetify).
+  metadata   Json?
+  requestId  String?  @map("request_id") @db.VarChar(64)
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  actor User? @relation("AuditActor", fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
+  @@index([actorId, createdAt])
+  @@index([action, createdAt])
+  @@index([targetType, targetId])
+  @@map("audit_logs")
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Équipes
+// ─────────────────────────────────────────────────────────────────────────────
+
+enum TeamRole {
+  OWNER
+  MANAGER
+  COACH
+  ANALYST
+  IGL
+  PLAYER
+  SUBSTITUTE
+}
+
+model Team {
+  id          String   @id @default(cuid())
+  slug        String   @unique @db.VarChar(48)
+  name        String   @db.VarChar(48)
+  tag         String?  @db.VarChar(6)
+  description String?  @db.VarChar(500)
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  members TeamMember[]
+
+  @@map("teams")
+}
+
+/// Appartenance à une équipe. Invariant : exactement un OWNER par équipe
+/// (garanti par les services, en transaction).
+model TeamMember {
+  id          String   @id @default(cuid())
+  teamId      String   @map("team_id")
+  userId      String   @map("user_id")
+  role        TeamRole @default(PLAYER)
+  /// Rôles in-game (IGL, ENTRY…) : informatifs, validés par @pika-tactics/validation.
+  inGameRoles Json     @map("in_game_roles")
+  joinedAt    DateTime @default(now()) @map("joined_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  team Team @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([teamId, userId])
+  @@index([userId])
+  @@map("team_members")
+}

@@ -1,0 +1,30 @@
+# Déploiement manuel en préproduction (Utilla). Nécessite l'environnement
+# GitHub « preprod » configuré par le propriétaire (secret SSH_DEPLOY_PRIVATE_KEY,
+# variables DEPLOY_USER et PUBLIC_URL).
+name: Deploy preprod
+
+on:
+  workflow_dispatch:
+    inputs:
+      image_tag:
+        description: Tag d'image publié (ex. 0.1.0-build.12.1)
+        required: true
+        type: string
+      prune_images:
+        description: Supprimer les images Pika Tactics inutilisées depuis 7 jours
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  packages: read
+
+jobs:
+  deploy:
+    # Pas de secrets transmis : SSH_DEPLOY_PRIVATE_KEY est un secret de
+    # l'environnement GitHub, résolu dans le job appelé (environment:).
+    uses: ./.github/workflows/_deploy.yml
+    with:
+      environment: preprod
+      image_tag: ${{ inputs.image_tag }}
+      prune_images: ${{ inputs.prune_images }}

@@ -1,0 +1,319 @@
+{
+  "meta": {
+    "title": "Pika Tactics",
+    "description": "Tactical preparation, practice and progression for Counter-Strike 2 teams."
+  },
+  "common": {
+    "appName": "Pika Tactics",
+    "loading": "Loading…",
+    "save": "Save",
+    "saving": "Saving…",
+    "cancel": "Cancel",
+    "close": "Close",
+    "confirm": "Confirm",
+    "delete": "Delete",
+    "back": "Back",
+    "retry": "Try again",
+    "yes": "Yes",
+    "no": "No",
+    "unknown": "Unknown",
+    "skipToContent": "Skip to content",
+    "plannedFor": "Planned for {version}",
+    "notAvailableYet": "Not available yet",
+    "saved": "Changes saved",
+    "requestId": "Reference: {id}"
+  },
+  "errors": {
+    "generic": "An unexpected error occurred.",
+    "network": "The service cannot be reached right now. Check your connection and try again.",
+    "UNAUTHENTICATED": "Your session has expired. Please sign in again.",
+    "FORBIDDEN": "You are not allowed to perform this action.",
+    "NOT_FOUND": "Resource not found.",
+    "CONFLICT": "This action conflicts with the current state.",
+    "VALIDATION_FAILED": "Some values are invalid.",
+    "RATE_LIMITED": "Too many requests. Please wait a moment.",
+    "PAYLOAD_TOO_LARGE": "The submitted data is too large.",
+    "SERVICE_UNAVAILABLE": "Service unavailable.",
+    "INTERNAL_ERROR": "Internal server error.",
+    "notFoundTitle": "Page not found",
+    "notFoundText": "This page does not exist or you do not have access to it.",
+    "errorTitle": "Something went wrong",
+    "backHome": "Back to home"
+  },
+  "nav": {
+    "primary": "Main navigation",
+    "openMenu": "Open menu",
+    "closeMenu": "Close menu",
+    "groups": {
+      "workspace": "Preparation",
+      "team": "Team",
+      "progress": "Progression",
+      "community": "Community",
+      "platform": "Platform"
+    },
+    "modules": {
+      "dashboard": "Dashboard",
+      "tacticalBoard": "Tactical Board",
+      "playbook": "Playbook",
+      "utilityLab": "Utility Lab",
+      "economy": "Economy Manager",
+      "analytics": "Analytics",
+      "teams": "Teams",
+      "training": "Training Center",
+      "matches": "Match Center",
+      "community": "Community Hub",
+      "academy": "Academy",
+      "admin": "Administration"
+    },
+    "settings": "Settings",
+    "signOut": "Sign out",
+    "signIn": "Sign in",
+    "account": "Account",
+    "language": "Language",
+    "privacy": "Privacy",
+    "soonBadge": "{version}"
+  },
+  "locale": {
+    "fr": "Français",
+    "en": "English",
+    "switchTo": "Change language"
+  },
+  "home": {
+    "eyebrow": "Counter-Strike 2 · Off-match preparation",
+    "title": "Prepare your rounds like a briefing.",
+    "lead": "Pika Tactics brings strategies, utility, economy and team management together in a free working tool, built for amateur groups and structured teams alike.",
+    "cta": "Sign in with Steam",
+    "ctaDashboard": "Open dashboard",
+    "freeNote": "Free, no subscription. Steam sign-in only: no password is ever requested or stored.",
+    "statusTitle": "Platform status",
+    "statusLead": "Version {version}. Modules ship progressively; only finished features are accessible.",
+    "available": "Available",
+    "planned": "Planned",
+    "principlesTitle": "Principles",
+    "principles": {
+      "offline": "Preparation, practice and analysis outside of matches. No interaction with the game client, no in-game advantage.",
+      "private": "Your strategies are private by default. Publishing is always a deliberate choice.",
+      "data": "Statistics from the public Leetify API only, with attribution and temporary caching."
+    },
+    "modules": {
+      "teams": "Teams, roles and permissions",
+      "tacticalBoard": "Tactical editor, layers and saving",
+      "playbook": "Strategy library",
+      "utilityLab": "Utility lineup library",
+      "economy": "Economy engine and simulations",
+      "analytics": "Leetify statistics",
+      "training": "Practice sessions and matches",
+      "community": "Community sharing and academy"
+    }
+  },
+  "login": {
+    "title": "Sign in",
+    "lead": "Pika Tactics only uses Steam sign-in (OpenID). You will be redirected to steamcommunity.com to identify yourself.",
+    "button": "Sign in with Steam",
+    "whatWeGet": "Pika Tactics only receives your public SteamID64, then your public name and avatar if the Steam Web API key is configured.",
+    "never": "Your password and Steam Guard codes never go through Pika Tactics.",
+    "privacyLink": "Privacy policy",
+    "errors": {
+      "state": "The sign-in attempt expired or came from another tab. Please start again.",
+      "steam": "Steam could not confirm your identity. Please try again.",
+      "cancelled": "Sign-in cancelled.",
+      "banned": "This account is suspended on Pika Tactics."
+    }
+  },
+  "dashboard": {
+    "eyebrow": "Personal space",
+    "welcome": "Hello {name}",
+    "lead": "Your starting point: teams, preparation and next steps.",
+    "teamsTitle": "My teams",
+    "teamsEmptyTitle": "No team yet",
+    "teamsEmptyText": "Create a team to share playbooks, practice sessions and match preparation. You can also work on your own.",
+    "createTeam": "Create a team",
+    "viewAllTeams": "All my teams",
+    "members": "{count, plural, =1 {# member} other {# members}}",
+    "strategiesTitle": "Recent strategies",
+    "strategiesUnavailable": "The Tactical Board and strategy library arrive in v0.2. Strategies cannot be saved yet.",
+    "scheduleTitle": "Schedule",
+    "scheduleUnavailable": "Practice sessions and matches: module planned for v0.8.",
+    "performanceTitle": "Performance",
+    "performanceUnavailable": "The Leetify integration is planned for v0.7. No statistics are shown until it is available.",
+    "accountTitle": "Account",
+    "memberSince": "Member since {date}",
+    "role": "Role",
+    "steamId": "SteamID64"
+  },
+  "teams": {
+    "eyebrow": "Team Management",
+    "title": "Teams",
+    "lead": "Each team has its own members, roles and permissions, isolated from other teams.",
+    "create": "Create a team",
+    "createTitle": "New team",
+    "createDescription": "You will become its owner (OWNER).",
+    "name": "Name",
+    "slug": "URL identifier",
+    "slugHint": "Lowercase letters, digits and dashes. Cannot be changed.",
+    "tag": "Tag",
+    "tagHint": "Optional, up to 6 alphanumeric characters.",
+    "description": "Description",
+    "emptyTitle": "You are not part of any team",
+    "emptyText": "Create your team. Member invitations arrive with v0.4.",
+    "yourRole": "Your role",
+    "membersTitle": "Members",
+    "member": "Member",
+    "teamRole": "Role",
+    "inGameRoles": "In-game roles",
+    "joined": "Joined",
+    "identityTitle": "Team identity",
+    "dangerTitle": "Danger zone",
+    "leave": "Leave team",
+    "leaveConfirm": "Permanently leave this team?",
+    "deleteTeam": "Delete team",
+    "deleteConfirm": "Delete the team “{name}” and all its data? This cannot be undone.",
+    "ownerCannotLeave": "As the owner, transfer ownership (v0.4) or delete the team.",
+    "invitationsPlanned": "Invitations, rosters and ownership transfer: planned for v0.4.",
+    "roles": {
+      "OWNER": "Owner",
+      "MANAGER": "Manager",
+      "COACH": "Coach",
+      "ANALYST": "Analyst",
+      "IGL": "IGL",
+      "PLAYER": "Player",
+      "SUBSTITUTE": "Substitute"
+    },
+    "inGame": {
+      "IGL": "IGL",
+      "ENTRY": "Entry",
+      "AWPER": "AWPer",
+      "SUPPORT": "Support",
+      "LURKER": "Lurker",
+      "ANCHOR": "Anchor",
+      "FLEX": "Flex"
+    },
+    "none": "—"
+  },
+  "settings": {
+    "eyebrow": "Account",
+    "title": "Settings",
+    "profileTitle": "Profile",
+    "displayName": "Display name",
+    "displayNameHint": "Shown in Pika Tactics instead of your Steam name. 2 to 32 characters.",
+    "bio": "About",
+    "bioHint": "Up to 280 characters.",
+    "steamName": "Steam name",
+    "preferencesTitle": "Preferences",
+    "language": "Interface language",
+    "visibility": "Profile visibility",
+    "visibilityOptions": {
+      "PUBLIC": "Public",
+      "TEAMS": "Members of my teams",
+      "PRIVATE": "Private"
+    },
+    "visibilityHint": "The public profile (v0.9) will honour this choice.",
+    "reducedMotion": "Reduce motion",
+    "reducedMotionHint": "Applies on top of your system “reduced motion” setting.",
+    "sessionsTitle": "Active sessions",
+    "sessionsLead": "Devices signed in to your account. Revoke any session you do not recognise.",
+    "currentSession": "Current session",
+    "lastSeen": "Last activity: {date}",
+    "created": "Opened on {date}",
+    "expires": "Expires on {date}",
+    "revoke": "Revoke",
+    "revokeOthers": "Revoke other sessions",
+    "unknownDevice": "Unknown device",
+    "dataTitle": "My data",
+    "dataLead": "Download a copy of your personal data as JSON.",
+    "export": "Export my data",
+    "deleteTitle": "Delete my account",
+    "deleteLead": "Permanently deletes your account, your sessions and the teams where you are the only member. Audit entries are kept in anonymised form.",
+    "deleteButton": "Delete my account",
+    "deleteConfirmLabel": "Type {word} to confirm",
+    "deleteBlocked": "Transfer or delete these teams first: {teams}"
+  },
+  "admin": {
+    "eyebrow": "Administration",
+    "title": "Administration",
+    "lead": "Actions are recorded in the audit log.",
+    "tabs": {
+      "overview": "Overview",
+      "users": "Users",
+      "audit": "Audit log"
+    },
+    "services": "Services",
+    "database": "MariaDB",
+    "cache": "Redis",
+    "steamApi": "Steam Web API",
+    "leetify": "Leetify",
+    "status": {
+      "ok": "Operational",
+      "error": "Failing",
+      "configured": "Configured",
+      "not_configured": "Not configured",
+      "not_implemented": "Not implemented (v0.7)"
+    },
+    "counts": {
+      "users": "Users",
+      "activeSessions": "Active sessions",
+      "teams": "Teams"
+    },
+    "uptime": "API uptime",
+    "version": "Version",
+    "search": "Search (SteamID64, name)",
+    "user": "User",
+    "role": "Role",
+    "state": "State",
+    "createdAt": "Signed up",
+    "lastLogin": "Last sign-in",
+    "active": "Active",
+    "banned": "Banned",
+    "ban": "Ban",
+    "unban": "Lift ban",
+    "banReason": "Reason (visible in the audit log)",
+    "banTitle": "Ban {name}",
+    "banDescription": "All of the user’s sessions are revoked immediately.",
+    "changeRole": "Platform role",
+    "platformRoles": {
+      "USER": "User",
+      "MODERATOR": "Moderator",
+      "ADMIN": "Administrator"
+    },
+    "you": "You",
+    "loadMore": "Show more",
+    "noUsers": "No users found.",
+    "action": "Action",
+    "actor": "Actor",
+    "target": "Target",
+    "date": "Date",
+    "system": "System",
+    "noEntries": "No entries."
+  },
+  "privacy": {
+    "title": "Privacy policy",
+    "draftWarning": "Working draft: this text describes the current technical behaviour and has not been legally reviewed yet.",
+    "sections": {
+      "data": {
+        "title": "Data processed",
+        "body": "Public SteamID64, public Steam name and avatar (if the Steam Web API key is configured), display name and bio you enter, preferences, teams and roles, sessions (date, last activity, declared browser) and a log of sensitive actions."
+      },
+      "purposes": {
+        "title": "Purposes",
+        "body": "Authentication, team and permission features, platform security (abuse prevention, audit)."
+      },
+      "notCollected": {
+        "title": "What is not collected",
+        "body": "No passwords, no payment data, no advertising trackers and no external audience analytics. Leetify data is never stored permanently."
+      },
+      "retention": {
+        "title": "Retention",
+        "body": "Sessions expire after 30 days (7 days of inactivity) and are then purged. Deleted accounts are erased; audit entries remain in anonymised form."
+      },
+      "rights": {
+        "title": "Your rights",
+        "body": "From the settings page: export your data, edit your profile, revoke sessions and delete your account."
+      }
+    }
+  },
+  "footer": {
+    "notAffiliated": "Pika Tactics is not affiliated with Valve Corporation. Counter-Strike is a trademark of Valve Corporation.",
+    "privacy": "Privacy",
+    "version": "v{version}"
+  }
+}

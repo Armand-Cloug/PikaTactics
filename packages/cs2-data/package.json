@@ -1,0 +1,25 @@
+{
+  "name": "@pika-tactics/cs2-data",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Référentiel de jeu (cartes, callouts). Chaque entrée déclare sa source, sa licence et sa date de vérification ; les cartes fictives sont explicitement marquées.",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint src",
+    "test": "vitest run",
+    "validate": "tsx src/validate.ts"
+  },
+  "dependencies": {
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@pika-tactics/eslint-config": "*",
+    "eslint": "9.39.5",
+    "tsx": "4.23.16"
+  }
+}

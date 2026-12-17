@@ -1,0 +1,13 @@
+examples
+node_modules
+.next
+dist
+.turbo
+coverage
+package-lock.json
+packages/database/src/generated
+packages/database/prisma/migrations
+docs/api/openapi.json
+test-results
+playwright-report
+apps/web/next-env.d.ts

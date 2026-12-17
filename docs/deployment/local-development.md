@@ -1,0 +1,93 @@
+# Développement local
+
+> La machine de développement actuelle est le serveur Utilla (IP publique). Tous les services de
+> développement écoutent sur **127.0.0.1** ; les ports Docker sont publiés en loopback uniquement.
+> Pour y accéder depuis un poste : `ssh -L 3000:127.0.0.1:3000 -L 4000:127.0.0.1:4000 <hôte>`.
+
+## Prérequis
+
+- Node 22 (`nvm use`, voir `.nvmrc`), npm 11.
+- Docker avec Compose ≥ 2.24.
+
+## Installation
+
+```bash
+npm ci                       # dépendances + génération du client Prisma (postinstall)
+cp .env.example .env && chmod 600 .env
+```
+
+Dans `.env`, générer les secrets (jamais réutilisés ailleurs) :
+
+```bash
+sed -i "s|^SESSION_SECRET=.*|SESSION_SECRET=$(openssl rand -hex 32)|" .env
+sed -i "s|^INTERNAL_API_TOKEN=.*|INTERNAL_API_TOKEN=$(openssl rand -hex 32)|" .env
+```
+
+`STEAM_WEB_API_KEY` est facultative (sans elle, le nom affiché est le SteamID64 jusqu'à saisie d'un
+pseudo).
+
+## Services de données
+
+```bash
+docker compose -f docker-compose.dev.yml up -d --wait      # MariaDB 127.0.0.1:3307, Redis 127.0.0.1:6380
+npm run db:migrate:dev                                      # applique les migrations (base pika_tactics)
+```
+
+Au premier démarrage, `infra/docker/mariadb/dev-init` crée aussi `pika_tactics_test`,
+`pika_tactics_e2e` et `pika_tactics_shadow` (bases jetables) et donne à l'utilisateur `pika` les
+droits nécessaires à Prisma — **développement uniquement**.
+
+Ports déjà pris ? `PIKA_DB_PORT=3317 PIKA_REDIS_PORT=6390 docker compose -f docker-compose.dev.yml up -d`
+puis adapter `DATABASE_URL`/`REDIS_URL` dans `.env`.
+
+## Lancer l'application
+
+```bash
+npm run dev        # web http://localhost:3000 · API :4000 (docs : /api/docs) · collaboration :4100
+```
+
+L'API et la collaboration lisent le `.env` racine ; le web n'en reprend que `API_INTERNAL_URL`,
+`PUBLIC_URL` et `COLLAB_PUBLIC_URL` (`next.config.ts`, développement uniquement). Le web réécrit `/api/*` vers `API_INTERNAL_URL`
+(`http://127.0.0.1:4000`). `PUBLIC_URL` doit correspondre à l'URL ouverte dans le navigateur
+(contrôle `Origin` des mutations et `return_to` Steam).
+
+Premier administrateur : se connecter via Steam, puis
+`npm run cli -w @pika-tactics/api -- grant-role <steamId64> ADMIN`.
+
+## Pile complète en conteneurs (images de production)
+
+```bash
+docker compose -f docker-compose.dev.yml --profile stack up -d --build --wait
+```
+
+Construit les 4 images (`web`, `api`, `collaboration`, `migrate`), applique les migrations via
+l'image `migrate`, puis démarre les services (ports loopback 3000/4000/4100, modifiables via
+`PIKA_WEB_PORT`, `PIKA_API_PORT`, `PIKA_COLLAB_PORT`, `PIKA_PUBLIC_URL`). Les secrets sont lus dans
+`.env` ; vides, l'API refuse de démarrer. Arrêt : `docker compose -f docker-compose.dev.yml --profile stack stop`.
+
+## Tests
+
+```bash
+npm run format:check && npx turbo run lint typecheck test build   # qualité + unitaires + build
+npm run test:integration       # API (Fastify inject) + MariaDB/Redis réels, base pika_tactics_test
+npm run test:e2e               # Playwright contre web + API démarrés (PUBLIC_URL)
+E2E_VISUAL=1 npx playwright test --config tests/e2e/playwright.config.ts visual --project desktop
+                               # captures 1440/820/390 px dans test-results/e2e/
+npx playwright install chromium   # une fois, si le navigateur manque
+```
+
+Les E2E créent leurs sessions directement dans la base de test (fixture
+`tests/e2e/support/sessions.ts`, refus si `DATABASE_URL` n'est pas une base locale de dev/test) :
+aucune porte dérobée n'existe dans l'application. `E2E_BASE_URL` permet de cibler une autre pile
+(ex. `http://localhost:3001`).
+
+## Base de données
+
+| Action             | Commande                                                                                                                     |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------------- |
+| Nouvelle migration | modifier `schema.prisma` puis `npm run db:migrate:dev -- --name <nom>`                                                       |
+| Contrôle de dérive | `DATABASE_URL=…/pika_tactics_test SHADOW_DATABASE_URL=…/pika_tactics_shadow npm run migrate:check -w @pika-tactics/database` |
+| Client Prisma      | `npm run db:generate`                                                                                                        |
+| Contrat OpenAPI    | `npm run openapi -w @pika-tactics/api` → `docs/api/openapi.json`                                                             |
+
+Ne jamais utiliser `prisma db push` sur une base partagée.

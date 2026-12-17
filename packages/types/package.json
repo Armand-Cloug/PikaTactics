@@ -1,0 +1,19 @@
+{
+  "name": "@pika-tactics/types",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint src",
+    "test": "vitest run --passWithNoTests"
+  },
+  "devDependencies": {
+    "@pika-tactics/eslint-config": "*",
+    "eslint": "9.39.5"
+  }
+}

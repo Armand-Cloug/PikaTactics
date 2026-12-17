@@ -1,0 +1,44 @@
+# API
+
+Contrat généré : [`openapi.json`](openapi.json) (OpenAPI 3.1, issu des schémas Zod des routes —
+`npm run openapi -w @pika-tactics/api` ; la CI échoue s'il n'est pas à jour). Documentation
+interactive : `/api/docs` (activée par défaut hors production, `API_DOCS_ENABLED`).
+
+## Conventions
+
+- Préfixe public `/api`, ressources versionnées `/api/v1/...`. `/internal/*` : service à service,
+  jamais routé publiquement, Bearer `INTERNAL_API_TOKEN`.
+- Authentification : cookie de session HttpOnly (`__Host-pika_session` en HTTPS). Aucun jeton dans
+  les URL ou le stockage du navigateur.
+- Mutations (`POST`, `PUT`, `PATCH`, `DELETE`) : en-tête `x-pika-csrf: 1` obligatoire, `Origin`
+  égal à `PUBLIC_URL`.
+- Corps JSON ≤ 256 Ko ; schémas stricts (champ inconnu → 400).
+- Erreurs : `{ "error": { "code", "message", "requestId", "details?" } }`. Codes :
+  `BAD_REQUEST`, `VALIDATION_FAILED`, `UNAUTHENTICATED`, `FORBIDDEN`, `NOT_FOUND`, `CONFLICT`,
+  `PAYLOAD_TOO_LARGE`, `RATE_LIMITED`, `ACCOUNT_BANNED`, `AUTH_FAILED`, `SERVICE_UNAVAILABLE`,
+  `INTERNAL_ERROR`. Le `requestId` (en-tête `x-request-id`) permet de retrouver la requête dans
+  les journaux.
+- Pagination par curseur : `?cursor=<id>&limit=1..100` → `{ items…, nextCursor }`.
+- Ressource d'équipe inaccessible (non-membre) : 404, jamais 403.
+
+## Points d'accès (v0.1.0)
+
+| Méthode et chemin                                                                      | Accès                                  | Rôle                                              |
+| -------------------------------------------------------------------------------------- | -------------------------------------- | ------------------------------------------------- |
+| `GET /api/health/live`, `/api/health/ready`, `/api/version`                            | public                                 | Santé, version                                    |
+| `GET /api/metrics`                                                                     | Bearer `METRICS_TOKEN`                 | Métriques (404 sans jeton configuré)              |
+| `GET /api/v1/auth/steam/login` · `/steam/callback`                                     | public                                 | Connexion Steam OpenID 2.0                        |
+| `GET /api/v1/auth/session`                                                             | public                                 | Utilisateur courant ou `null`                     |
+| `POST /api/v1/auth/logout`                                                             | connecté                               | Déconnexion                                       |
+| `GET /api/v1/auth/sessions` · `DELETE /sessions/:id` · `POST /sessions/revoke-others`  | connecté                               | Sessions actives                                  |
+| `GET/PATCH /api/v1/users/me` · `PATCH /me/preferences`                                 | connecté                               | Profil, préférences                               |
+| `GET /api/v1/users/me/export` · `DELETE /api/v1/users/me`                              | connecté                               | Export, suppression (`{"confirmation":"DELETE"}`) |
+| `GET/POST /api/v1/teams`                                                               | connecté                               | Mes équipes, création                             |
+| `GET/PATCH/DELETE /api/v1/teams/:slug`                                                 | membre (`team.view`/`update`/`delete`) | Équipe                                            |
+| `GET /api/v1/teams/:slug/members` · `DELETE /members/me`                               | membre                                 | Membres, quitter                                  |
+| `GET /api/v1/admin/users` · `POST /users/:id/ban` · `/unban` · `PATCH /users/:id/role` | permissions admin                      | Utilisateurs                                      |
+| `GET /api/v1/admin/audit` · `GET /api/v1/admin/system`                                 | permissions admin                      | Audit, état                                       |
+| `POST /internal/collab/authorize`                                                      | Bearer interne                         | Autorisation d'un document collaboratif           |
+
+Leetify (v0.7) : endpoints et limites de l'API publique **non vérifiés** à ce jour (documentation
+Swagger non lisible sans navigateur) ; à confirmer avant implémentation.

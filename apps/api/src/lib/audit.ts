@@ -1,0 +1,45 @@
+import type { Database, Prisma } from '@pika-tactics/database';
+
+export type AuditAction =
+  | 'auth.login'
+  | 'auth.logout'
+  | 'auth.session.revoke'
+  | 'auth.session.revoke_others'
+  | 'auth.login.denied_banned'
+  | 'user.profile.update'
+  | 'user.preferences.update'
+  | 'user.export'
+  | 'user.delete'
+  | 'team.create'
+  | 'team.update'
+  | 'team.delete'
+  | 'team.member.leave'
+  | 'admin.user.ban'
+  | 'admin.user.unban'
+  | 'admin.user.role'
+  | 'admin.role.bootstrap';
+
+export interface AuditEntry {
+  actorId: string | null;
+  action: AuditAction;
+  targetType?: string;
+  targetId?: string;
+  /** Métadonnées non sensibles uniquement. */
+  metadata?: Prisma.InputJsonValue;
+  requestId?: string;
+}
+
+type AuditWriter = Pick<Database, 'auditLog'>;
+
+export async function writeAudit(db: AuditWriter, entry: AuditEntry): Promise<void> {
+  await db.auditLog.create({
+    data: {
+      actorId: entry.actorId,
+      action: entry.action,
+      targetType: entry.targetType ?? null,
+      targetId: entry.targetId ?? null,
+      ...(entry.metadata === undefined ? {} : { metadata: entry.metadata }),
+      requestId: entry.requestId ?? null,
+    },
+  });
+}

@@ -1,0 +1,13 @@
+# Clés d'hôte SSH des serveurs de déploiement Pika Tactics.
+#
+# PROVENANCE : clés publiques reprises du dépôt Pika-PPT (même propriétaire).
+#  - utilla.cloug.fr : VÉRIFIÉE le 2026-12-17 depuis l'hôte lui-même
+#    (/etc/ssh/ssh_host_ed25519_key.pub) :
+#    SHA256:Sp5MjMXGTmHPNdNXtGzjUTeW0l1+7m2NQWHf7oYCZjY
+#  - allitu.cloug.fr : NON VÉRIFIÉE pour ce dépôt. Avant le premier déploiement
+#    en production, le propriétaire compare l'empreinte, par un canal sûr
+#    (console de l'hébergeur ou session déjà authentifiée), à la sortie de :
+#      ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub
+# Une clé absente ou différente BLOQUE le déploiement (StrictHostKeyChecking=yes).
+utilla.cloug.fr ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMyQA1izDNVftUiwjmcZ+aiZzdxxYgeZYf6gk+FZiJq7
+allitu.cloug.fr ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMxRaYdTRDewoqHeyACbMHqq2algQc/yzYJUHIPQNIb1

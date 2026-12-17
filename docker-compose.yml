@@ -1,0 +1,252 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# Pika Tactics — Compose de DÉPLOIEMENT (préproduction Utilla, production Allitu)
+#
+# Installé dans /opt/pika-tactics par la CI (.github/scripts/deploy.sh).
+# Le .env du serveur est créé et rempli par le propriétaire sur la VM, à partir
+# de .env.dist : il n'est JAMAIS écrasé par la CI (seul IMAGE_TAG est mis à jour).
+#
+# Règles :
+#   - images uniquement (aucun build sur le serveur) ;
+#   - aucun port publié : Traefik (déjà présent, réseau externe traefik_proxy)
+#     est le seul point d'entrée ; aucune instance Traefik dans cette stack ;
+#   - MariaDB et Redis sur un réseau interne sans accès extérieur ;
+#   - alias réseau préfixés « pika-tactics- » : traefik_proxy est partagé avec
+#     d'autres projets, un nom court (api, db) pourrait y être ambigu ;
+#   - migrations exécutées explicitement (service « migrate », profil migrate),
+#     jamais au démarrage de l'API, jamais via `prisma db push`.
+# Voir docs/deployment/.
+# ─────────────────────────────────────────────────────────────────────────────
+name: pika-tactics
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: '10m'
+    max-file: '5'
+
+x-node-service: &node-service
+  restart: unless-stopped
+  init: true
+  read_only: true
+  user: node
+  cap_drop: [ALL]
+  security_opt: ['no-new-privileges:true']
+  pids_limit: 256
+  tmpfs:
+    - /tmp:rw,noexec,nosuid,nodev,size=64m
+  logging: *logging
+
+x-app-env: &app-env
+  NODE_ENV: production
+  PUBLIC_URL: https://${DOMAIN:?DOMAIN requis}
+  LOG_LEVEL: ${LOG_LEVEL:-info}
+  APP_VERSION: ${IMAGE_TAG:?IMAGE_TAG requis}
+
+services:
+  db:
+    image: ghcr.io/armand-cloug/pika-tactics/db:${DB_IMAGE_TAG:-11.4}
+    restart: unless-stopped
+    environment:
+      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?DB_ROOT_PASSWORD requis}
+      MARIADB_DATABASE: pika_tactics
+      MARIADB_USER: pika
+      MARIADB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD requis}
+      # Mise à niveau des tables système après une montée de version mineure.
+      MARIADB_AUTO_UPGRADE: '1'
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+      - --skip-name-resolve
+      - --max-connections=${DB_MAX_CONNECTIONS:-100}
+      - --innodb-buffer-pool-size=${DB_BUFFER_POOL:-256M}
+    healthcheck:
+      test: ['CMD', 'healthcheck.sh', '--connect', '--innodb_initialized']
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
+    volumes:
+      - dbdata:/var/lib/mysql
+    networks:
+      backend:
+        aliases: [pika-tactics-db]
+    cap_drop: [ALL]
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETGID, SETUID]
+    security_opt: ['no-new-privileges:true']
+    mem_limit: ${DB_MEM_LIMIT:-768m}
+    pids_limit: 512
+    stop_grace_period: 60s
+    logging: *logging
+    labels:
+      fr.cloug.project: pika-tactics
+
+  redis:
+    image: redis:8.4-alpine@sha256:0c0e8ac24792a847348f32f0f319315f450ce05b497cc5ca73aaaa60021e3b45
+    restart: unless-stopped
+    # Cache et état éphémère uniquement (sessions en base) : aucune persistance.
+    # Les données Leetify (v0.7) n'y resteront jamais plus de 8 h.
+    command:
+      [
+        'redis-server',
+        '--save',
+        '',
+        '--appendonly',
+        'no',
+        '--maxmemory',
+        '${REDIS_MAXMEMORY:-128mb}',
+        '--maxmemory-policy',
+        'volatile-lru',
+      ]
+    user: redis
+    read_only: true
+    tmpfs:
+      - /data:rw,noexec,nosuid,nodev,size=16m,uid=999,gid=1000
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 10s
+      timeout: 3s
+      retries: 10
+    networks:
+      backend:
+        aliases: [pika-tactics-redis]
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+    mem_limit: ${REDIS_MEM_LIMIT:-192m}
+    pids_limit: 64
+    logging: *logging
+    labels:
+      fr.cloug.project: pika-tactics
+
+  migrate:
+    profiles: [migrate]
+    image: ghcr.io/armand-cloug/pika-tactics/migrate:${IMAGE_TAG:?IMAGE_TAG requis}
+    restart: 'no'
+    environment:
+      DATABASE_URL: mysql://pika:${DB_PASSWORD:?DB_PASSWORD requis}@pika-tactics-db:3306/pika_tactics
+      HOME: /tmp
+    read_only: true
+    user: node
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=64m
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+    networks: [backend]
+    mem_limit: 512m
+    logging: *logging
+
+  api:
+    <<: *node-service
+    image: ghcr.io/armand-cloug/pika-tactics/api:${IMAGE_TAG:?IMAGE_TAG requis}
+    environment:
+      <<: *app-env
+      DATABASE_URL: mysql://pika:${DB_PASSWORD:?DB_PASSWORD requis}@pika-tactics-db:3306/pika_tactics
+      DATABASE_POOL_SIZE: ${DATABASE_POOL_SIZE:-10}
+      REDIS_URL: redis://pika-tactics-redis:6379/0
+      SESSION_SECRET: ${SESSION_SECRET:?SESSION_SECRET requis}
+      SESSION_TTL_DAYS: ${SESSION_TTL_DAYS:-30}
+      SESSION_IDLE_DAYS: ${SESSION_IDLE_DAYS:-7}
+      INTERNAL_API_TOKEN: ${INTERNAL_API_TOKEN:?INTERNAL_API_TOKEN requis}
+      METRICS_TOKEN: ${METRICS_TOKEN:-}
+      STEAM_WEB_API_KEY: ${STEAM_WEB_API_KEY:-}
+      API_DOCS_ENABLED: ${API_DOCS_ENABLED:-false}
+      RATE_LIMIT_GLOBAL_PER_MINUTE: ${RATE_LIMIT_GLOBAL_PER_MINUTE:-300}
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      backend: {}
+      app:
+        aliases: [pika-tactics-api]
+      traefik_proxy: {}
+    mem_limit: ${API_MEM_LIMIT:-512m}
+    labels:
+      fr.cloug.project: pika-tactics
+      traefik.enable: 'true'
+      traefik.docker.network: traefik_proxy
+      traefik.http.routers.pika-tactics-api.rule: Host(`${DOMAIN:?DOMAIN requis}`) && PathPrefix(`/api`)
+      traefik.http.routers.pika-tactics-api.entrypoints: ${TRAEFIK_ENTRYPOINT:-websecure}
+      traefik.http.routers.pika-tactics-api.tls: 'true'
+      traefik.http.routers.pika-tactics-api.tls.certresolver: ${TRAEFIK_CERTRESOLVER:-letsencrypt}
+      traefik.http.routers.pika-tactics-api.priority: '100'
+      traefik.http.routers.pika-tactics-api.middlewares: pika-tactics-hsts
+      traefik.http.routers.pika-tactics-api.service: pika-tactics-api
+      traefik.http.services.pika-tactics-api.loadbalancer.server.port: '4000'
+      traefik.http.middlewares.pika-tactics-hsts.headers.stsSeconds: '31536000'
+      traefik.http.middlewares.pika-tactics-hsts.headers.stsIncludeSubdomains: 'false'
+
+  collaboration:
+    <<: *node-service
+    image: ghcr.io/armand-cloug/pika-tactics/collaboration:${IMAGE_TAG:?IMAGE_TAG requis}
+    environment:
+      <<: *app-env
+      API_INTERNAL_URL: http://pika-tactics-api:4000
+      INTERNAL_API_TOKEN: ${INTERNAL_API_TOKEN:?INTERNAL_API_TOKEN requis}
+      COLLAB_MAX_CONNECTIONS: ${COLLAB_MAX_CONNECTIONS:-500}
+      COLLAB_MAX_MESSAGE_BYTES: ${COLLAB_MAX_MESSAGE_BYTES:-262144}
+    depends_on:
+      api:
+        condition: service_healthy
+    networks:
+      app: {}
+      traefik_proxy: {}
+    mem_limit: ${COLLAB_MEM_LIMIT:-384m}
+    labels:
+      fr.cloug.project: pika-tactics
+      traefik.enable: 'true'
+      traefik.docker.network: traefik_proxy
+      traefik.http.routers.pika-tactics-collab.rule: Host(`${DOMAIN:?DOMAIN requis}`) && PathPrefix(`/collab`)
+      traefik.http.routers.pika-tactics-collab.entrypoints: ${TRAEFIK_ENTRYPOINT:-websecure}
+      traefik.http.routers.pika-tactics-collab.tls: 'true'
+      traefik.http.routers.pika-tactics-collab.tls.certresolver: ${TRAEFIK_CERTRESOLVER:-letsencrypt}
+      traefik.http.routers.pika-tactics-collab.priority: '100'
+      traefik.http.routers.pika-tactics-collab.service: pika-tactics-collab
+      traefik.http.services.pika-tactics-collab.loadbalancer.server.port: '4100'
+
+  web:
+    <<: *node-service
+    image: ghcr.io/armand-cloug/pika-tactics/web:${IMAGE_TAG:?IMAGE_TAG requis}
+    environment:
+      <<: *app-env
+      API_INTERNAL_URL: http://pika-tactics-api:4000
+      COLLAB_PUBLIC_URL: wss://${DOMAIN:?DOMAIN requis}/collab
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=64m
+      - /app/apps/web/.next/cache:rw,noexec,nosuid,nodev,size=128m,uid=1000,gid=1000
+    depends_on:
+      api:
+        condition: service_healthy
+    networks:
+      app: {}
+      traefik_proxy: {}
+    mem_limit: ${WEB_MEM_LIMIT:-512m}
+    labels:
+      fr.cloug.project: pika-tactics
+      traefik.enable: 'true'
+      traefik.docker.network: traefik_proxy
+      traefik.http.routers.pika-tactics-web.rule: Host(`${DOMAIN:?DOMAIN requis}`)
+      traefik.http.routers.pika-tactics-web.entrypoints: ${TRAEFIK_ENTRYPOINT:-websecure}
+      traefik.http.routers.pika-tactics-web.tls: 'true'
+      traefik.http.routers.pika-tactics-web.tls.certresolver: ${TRAEFIK_CERTRESOLVER:-letsencrypt}
+      traefik.http.routers.pika-tactics-web.priority: '10'
+      traefik.http.routers.pika-tactics-web.middlewares: pika-tactics-hsts
+      traefik.http.routers.pika-tactics-web.service: pika-tactics-web
+      traefik.http.services.pika-tactics-web.loadbalancer.server.port: '3000'
+
+networks:
+  # Base de données et cache : aucun accès sortant ni entrant hors de la stack.
+  backend:
+    internal: true
+  # Trafic interne web/collaboration → API (alias pika-tactics-api).
+  app:
+    internal: true
+  traefik_proxy:
+    external: true
+    name: traefik_proxy
+
+volumes:
+  dbdata:
+    name: pika-tactics_dbdata
+    labels:
+      fr.cloug.project: pika-tactics

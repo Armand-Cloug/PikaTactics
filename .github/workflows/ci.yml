@@ -1,0 +1,213 @@
+# Intégration continue : qualité, tests unitaires/intégration/E2E, sécurité.
+# Actions tierces épinglées par SHA ; GITHUB_TOKEN en lecture seule.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  TURBO_TELEMETRY_DISABLED: '1'
+  NEXT_TELEMETRY_DISABLED: '1'
+  CHECKPOINT_DISABLE: '1'
+
+jobs:
+  quality:
+    name: Lint, types, tests unitaires, build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Installation (sans scripts tiers)
+        run: npm ci --ignore-scripts
+      - name: Client Prisma
+        run: npm run db:generate
+      - name: Formatage
+        run: npm run format:check
+      - name: Lint, types, tests unitaires
+        run: npx turbo run lint typecheck test
+      - name: Référentiel de données (cartes)
+        run: npm run data:validate
+      - name: Build
+        run: npx turbo run build
+      - name: Contrat OpenAPI à jour
+        run: |
+          npm run openapi -w @pika-tactics/api
+          git diff --exit-code -- docs/api/openapi.json
+
+  integration:
+    name: Intégration (API + MariaDB + Redis) et dérive des migrations
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    services:
+      mariadb:
+        image: mariadb:11.4@sha256:a106fece95d9c406df814614fb6c7922df0687a04b38810c794223e12758eca0
+        env:
+          MARIADB_ROOT_PASSWORD: ci-root-password
+          MARIADB_DATABASE: pika_tactics_test
+          MARIADB_USER: pika
+          MARIADB_PASSWORD: ci-password
+        ports: ['3306:3306']
+        options: >-
+          --health-cmd "healthcheck.sh --connect --innodb_initialized"
+          --health-interval 5s --health-timeout 3s --health-retries 30
+      redis:
+        image: redis:8.4-alpine@sha256:0c0e8ac24792a847348f32f0f319315f450ce05b497cc5ca73aaaa60021e3b45
+        ports: ['6379:6379']
+        options: >-
+          --health-cmd "redis-cli ping" --health-interval 5s --health-timeout 3s --health-retries 20
+    env:
+      TEST_DATABASE_URL: mysql://root:ci-root-password@127.0.0.1:3306/pika_tactics_test
+      TEST_REDIS_URL: redis://127.0.0.1:6379/1
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm run db:generate
+      - name: Bases jetables (CI, base fantôme)
+        env:
+          SERVICE_ID: ${{ job.services.mariadb.id }}
+        run: |
+          docker exec -e MYSQL_PWD=ci-root-password "$SERVICE_ID" mariadb -uroot -e \
+            "CREATE DATABASE pika_tactics_ci; CREATE DATABASE pika_tactics_shadow;"
+      - name: Dérive schéma ↔ migrations
+        env:
+          DATABASE_URL: mysql://root:ci-root-password@127.0.0.1:3306/pika_tactics_ci
+          SHADOW_DATABASE_URL: mysql://root:ci-root-password@127.0.0.1:3306/pika_tactics_shadow
+        run: npm run migrate:check -w @pika-tactics/database
+      - name: Tests d'intégration
+        run: npm run test:integration
+
+  e2e:
+    name: E2E Playwright (pile réelle)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    services:
+      mariadb:
+        image: mariadb:11.4@sha256:a106fece95d9c406df814614fb6c7922df0687a04b38810c794223e12758eca0
+        env:
+          MARIADB_ROOT_PASSWORD: ci-root-password
+          MARIADB_DATABASE: pika_tactics_e2e
+          MARIADB_USER: pika
+          MARIADB_PASSWORD: ci-password
+        ports: ['3306:3306']
+        options: >-
+          --health-cmd "healthcheck.sh --connect --innodb_initialized"
+          --health-interval 5s --health-timeout 3s --health-retries 30
+      redis:
+        image: redis:8.4-alpine@sha256:0c0e8ac24792a847348f32f0f319315f450ce05b497cc5ca73aaaa60021e3b45
+        ports: ['6379:6379']
+        options: >-
+          --health-cmd "redis-cli ping" --health-interval 5s --health-timeout 3s --health-retries 20
+    env:
+      PUBLIC_URL: http://localhost:3000
+      DATABASE_URL: mysql://pika:ci-password@127.0.0.1:3306/pika_tactics_e2e
+      REDIS_URL: redis://127.0.0.1:6379/0
+      API_INTERNAL_URL: http://127.0.0.1:4000
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm run db:generate
+      - name: Secrets éphémères du job
+        run: |
+          {
+            printf 'SESSION_SECRET=%s\n' "$(openssl rand -hex 32)"
+            printf 'INTERNAL_API_TOKEN=%s\n' "$(openssl rand -hex 32)"
+          } >> "$GITHUB_ENV"
+      - name: Migrations (base E2E jetable)
+        run: npm run migrate:deploy -w @pika-tactics/database
+      - name: Build API et web
+        run: npx turbo run build --filter=@pika-tactics/api --filter=@pika-tactics/web
+      - name: Démarrage de l'API et du web
+        run: |
+          (cd apps/api && NODE_ENV='test' nohup node dist/server.js > "$RUNNER_TEMP/api.log" 2>&1 &)
+          cp -r apps/web/.next/static apps/web/.next/standalone/apps/web/.next/static
+          cp -r apps/web/public apps/web/.next/standalone/apps/web/public
+          (cd apps/web/.next/standalone && HOSTNAME=127.0.0.1 PORT=3000 NODE_ENV=production nohup node apps/web/server.js > "$RUNNER_TEMP/web.log" 2>&1 &)
+          for url in http://127.0.0.1:4000/api/health/ready http://127.0.0.1:3000/healthz; do
+            for _ in $(seq 1 60); do curl -fsS "$url" >/dev/null 2>&1 && break; sleep 1; done
+            curl -fsS "$url" >/dev/null
+          done
+      - name: Navigateur Playwright
+        run: npx playwright install --with-deps chromium
+      - name: Tests E2E
+        run: npm run test:e2e
+      - name: Journaux des serveurs
+        if: failure()
+        run: tail -n 100 "$RUNNER_TEMP/api.log" "$RUNNER_TEMP/web.log"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: playwright-report
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 7
+
+  security:
+    name: Secrets, dépendances, scripts, Compose
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Gitleaks (historique complet)
+        run: |
+          docker run --rm -v "$PWD:/repo:ro" \
+            ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f \
+            git /repo --redact --no-banner --exit-code 1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      - name: npm audit (dépendances de production, bloquant)
+        run: npm audit --omit=dev --audit-level=high
+      - name: npm audit (toutes dépendances, informatif)
+        run: npm audit --audit-level=high || echo "::warning::Vulnérabilités dans les dépendances de développement"
+      - name: ShellCheck
+        run: |
+          docker run --rm -v "$PWD:/mnt:ro" \
+            koalaman/shellcheck:v0.11.0@sha256:61862eba1fcf09a484ebcc6feea46f1782532571a34ed51fedf90dd25f925a8d \
+            -S warning /mnt/.github/scripts/deploy.sh /mnt/.github/scripts/remote_deploy.sh \
+            /mnt/.github/scripts/metadata.sh /mnt/packages/database/scripts/check-migrations.sh
+      - name: Compose de développement et de déploiement
+        env:
+          DOMAIN: ci.example.org
+          IMAGE_TAG: validation
+          DB_PASSWORD: validation
+          DB_ROOT_PASSWORD: validation
+          SESSION_SECRET: validation
+          INTERNAL_API_TOKEN: validation
+        run: |
+          docker compose --env-file /dev/null -f docker-compose.yml --profile migrate config --quiet
+          docker compose --env-file /dev/null -f docker-compose.dev.yml --profile stack config --quiet
+          if grep -nE '^\s+(build|ports):' docker-compose.yml; then
+            echo "::error::docker-compose.yml (déploiement) ne doit contenir ni build ni ports"; exit 1
+          fi

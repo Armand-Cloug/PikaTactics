@@ -1,0 +1,153 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# Pika Tactics — Compose de DÉVELOPPEMENT LOCAL (aucun Traefik requis).
+#
+#   docker compose -f docker-compose.dev.yml up -d --wait            # MariaDB + Redis
+#   docker compose -f docker-compose.dev.yml --profile stack up -d --build --wait
+#                                                                     # + api, collaboration, web
+#
+# Les ports sont publiés sur 127.0.0.1 uniquement. Les valeurs ci-dessous sont
+# des identifiants de DÉVELOPPEMENT, jamais utilisés ailleurs.
+# Voir docs/deployment/local-development.md.
+# ─────────────────────────────────────────────────────────────────────────────
+name: pika-tactics-dev
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: '10m'
+    max-file: '3'
+
+# Images de production exécutées en HTTP local : NODE_ENV=development est
+# requis par l'API (elle refuse un PUBLIC_URL http en production).
+# Secrets lus depuis .env (jamais de valeur par défaut) : vide → l'API refuse
+# de démarrer.
+x-app-env: &app-env
+  NODE_ENV: development
+  DATABASE_URL: mysql://pika:pika-dev-password@db:3306/pika_tactics
+  REDIS_URL: redis://redis:6379/0
+  PUBLIC_URL: ${PIKA_PUBLIC_URL:-http://localhost:3000}
+  SESSION_SECRET: ${SESSION_SECRET:-}
+  INTERNAL_API_TOKEN: ${INTERNAL_API_TOKEN:-}
+  STEAM_WEB_API_KEY: ${STEAM_WEB_API_KEY:-}
+  LOG_LEVEL: info
+
+services:
+  db:
+    image: mariadb:11.4
+    restart: unless-stopped
+    environment:
+      MARIADB_ROOT_PASSWORD: pika-dev-root-password
+      MARIADB_DATABASE: pika_tactics
+      MARIADB_USER: pika
+      MARIADB_PASSWORD: pika-dev-password
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+    healthcheck:
+      test: ['CMD', 'healthcheck.sh', '--connect', '--innodb_initialized']
+      interval: 5s
+      timeout: 3s
+      retries: 30
+      start_period: 20s
+    ports:
+      - '127.0.0.1:${PIKA_DB_PORT:-3307}:3306'
+    volumes:
+      - dbdata:/var/lib/mysql
+      - ./infra/docker/mariadb/dev-init:/docker-entrypoint-initdb.d:ro
+    logging: *default-logging
+
+  redis:
+    image: redis:8.4-alpine
+    restart: unless-stopped
+    command:
+      [
+        'redis-server',
+        '--save',
+        '',
+        '--appendonly',
+        'no',
+        '--maxmemory',
+        '128mb',
+        '--maxmemory-policy',
+        'allkeys-lru',
+      ]
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    ports:
+      - '127.0.0.1:${PIKA_REDIS_PORT:-6380}:6379'
+    logging: *default-logging
+
+  migrate:
+    profiles: [stack]
+    build:
+      context: .
+      dockerfile: packages/database/Dockerfile
+    environment:
+      DATABASE_URL: mysql://pika:pika-dev-password@db:3306/pika_tactics
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: 'no'
+    logging: *default-logging
+
+  api:
+    profiles: [stack]
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    init: true
+    security_opt: ['no-new-privileges:true']
+    environment:
+      <<: *app-env
+      PORT: '4000'
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    ports:
+      - '127.0.0.1:${PIKA_API_PORT:-4000}:4000'
+    logging: *default-logging
+
+  collaboration:
+    profiles: [stack]
+    build:
+      context: .
+      dockerfile: apps/collaboration/Dockerfile
+    init: true
+    security_opt: ['no-new-privileges:true']
+    environment:
+      <<: *app-env
+      PORT: '4100'
+      API_INTERNAL_URL: http://api:4000
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - '127.0.0.1:${PIKA_COLLAB_PORT:-4100}:4100'
+    logging: *default-logging
+
+  web:
+    profiles: [stack]
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    init: true
+    security_opt: ['no-new-privileges:true']
+    environment:
+      PUBLIC_URL: ${PIKA_PUBLIC_URL:-http://localhost:3000}
+      API_INTERNAL_URL: http://api:4000
+      COLLAB_PUBLIC_URL: ws://localhost:${PIKA_COLLAB_PORT:-4100}/collab
+      APP_VERSION: dev
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - '127.0.0.1:${PIKA_WEB_PORT:-3000}:3000'
+    logging: *default-logging
+
+volumes:
+  dbdata:

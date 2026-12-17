@@ -1,0 +1,17 @@
+@import 'tailwindcss';
+@import '@pika-tactics/ui/tokens.css';
+
+/* Composants partagés (packages/ui) analysés par Tailwind. */
+@source '../../../../packages/ui/src';
+
+@layer base {
+  body {
+    min-height: 100dvh;
+    background: var(--color-bg);
+  }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+}
