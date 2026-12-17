@@ -1,9 +1,24 @@
 # État du projet
 
-Dernière mise à jour : 2026-12-17 (session 2). Version : **0.2.0** (`VERSION`) : Tactical Board
-implémenté, en cours de validation ([ROADMAP](ROADMAP.md)). Dépôt poussé sur GitHub, CI verte et
-images 0.1.0 publiées (selon le propriétaire). Les changements v0.2 ne sont **pas encore
-commités**.
+Dernière mise à jour : 2026-12-17 (session 2, suite). Version : **0.2.1** (`VERSION`). Préproduction
+en 0.2.0 (conteneurs sains). La 0.2.1 ajoute l'**extraction automatique des radars** (service
+`map-extractor`, [ADR 0012](adr/0012-map-extraction-service.md)) : **non commitée, non déployée**.
+
+## 0.2.1 — extraction des radars (vérifié le 17/12/2026)
+
+- Extraction réelle depuis Steam, 3 passages en dev (conteneur durci, `/tmp` noexec) : 18 cartes,
+  20,3 Mo téléchargés, 25–34 s, 2,8 Mo stockés ; 2e passage « inchangé », noms en double départagés.
+- Tests : unitaires 103/103 (dont map-extractor 21), intégration 38/38, E2E 17/17 (+1 visuel)
+  contre le build de production, turbo 35/35, Prettier, `migrate:check`, ShellCheck, Compose.
+- `npm audit` : 0 vulnérabilité après surcharges (`adm-zip` 0.6.1 sous steam-user,
+  `protobufjs` 7.6.6 sous steam-appticket). Trivy image map-extractor : 0 HIGH/CRITICAL corrigeable.
+- Non exécuté : workflows GitHub (build 5 images, déploiement), script de déploiement sur serveur.
+- Dette : npm 11 n'applique pas la surcharge `adm-zip` lors d'une installation incrémentale
+  (bug workspaces) ; entrée ajoutée au lockfile depuis une installation neuve. Après un
+  `npm install`, vérifier `npm ls adm-zip` (0.6.1). Retirer les surcharges quand steam-user
+  corrigera ses dépendances. `npm ls` affiche « invalid » (affichage, sans effet sur `npm ci`).
+- À faire par le propriétaire : `MAP_EXTRACTOR_TOKEN` dans le `.env` serveur avant de déployer
+  ([preprod.md](deployment/preprod.md#passer-en-021-extraction-des-radars)).
 
 ## Terminé et vérifié
 
@@ -65,7 +80,7 @@ Leetify, Training & Match Center, Community & Academy. Voir [ROADMAP.md](ROADMAP
 2. **Empreinte SSH d'Allitu** à vérifier (Utilla vérifiée).
 3. **Préproduction** : relancer « Deploy preprod » (tag vide = `VERSION`), puis première connexion
    Steam et attribution du rôle administrateur par la CLI (`grant-role`).
-4. **Radars réels** : extraire les fichiers du jeu et les importer (`/admin/maps`).
+4. **Radars réels** : après déploiement 0.2.1, bouton « Lancer l'extraction » (`/admin/maps`).
 5. **Leetify** : endpoints, quotas et conditions à confirmer avant v0.7.
 6. Licence du projet : non choisie.
 7. Fichier d'échange `..env.swp` à supprimer dans `/opt/pika-tactics` (sur le serveur).

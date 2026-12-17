@@ -2,7 +2,7 @@
 # ─────────────────────────────────────────────────────────────────────────────
 # Exécuté sur la VM (/opt/pika-tactics). Script fixe, paramètres sur stdin.
 #
-# Séquence : verrou → contrôles du .env (jamais écrasé) → pull des 4 images
+# Séquence : verrou → contrôles du .env (jamais écrasé) → pull des 5 images
 # → vérification des digests validés en CI → sauvegarde MariaDB → migrations
 # (image migrate) → recréation des seuls services applicatifs avec attente des
 # healthchecks → restauration automatique d'IMAGE_TAG en cas d'échec.
@@ -23,12 +23,13 @@ IFS= read -r digest_web || fail 'Digest web requis.'
 IFS= read -r digest_api || fail 'Digest api requis.'
 IFS= read -r digest_collaboration || fail 'Digest collaboration requis.'
 IFS= read -r digest_migrate || fail 'Digest migrate requis.'
+IFS= read -r digest_map_extractor || fail 'Digest map-extractor requis.'
 IFS= read -r registry_user || fail 'Utilisateur GHCR requis.'
 IFS= read -r prune_images || fail 'Option de nettoyage requise.'
 IFS= read -r registry_token || fail 'Token GHCR requis.'
 case $target_env in preprod|production) ;; *) fail 'Environnement de déploiement invalide.' ;; esac
 [[ $image_tag =~ ^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$ ]] || fail 'Tag OCI invalide.'
-for digest in "$digest_web" "$digest_api" "$digest_collaboration" "$digest_migrate"; do
+for digest in "$digest_web" "$digest_api" "$digest_collaboration" "$digest_migrate" "$digest_map_extractor"; do
     [[ $digest =~ ^sha256:[a-f0-9]{64}$ ]] || fail 'Digest GHCR invalide.'
 done
 [[ $registry_user =~ ^[A-Za-z0-9][A-Za-z0-9-]*$ ]] || fail 'Utilisateur GHCR invalide.'
@@ -57,7 +58,7 @@ mode=$(stat -c '%a' .env)
 (( (8#$mode & 8#77) == 0 )) || fail "Restreindre les permissions : chmod 600 $base/.env"
 
 # Seul le .env du serveur fait foi : aucune variable héritée de la session SSH.
-unset DOMAIN IMAGE_TAG DB_PASSWORD DB_ROOT_PASSWORD SESSION_SECRET INTERNAL_API_TOKEN METRICS_TOKEN \
+unset DOMAIN IMAGE_TAG DB_PASSWORD DB_ROOT_PASSWORD SESSION_SECRET INTERNAL_API_TOKEN MAP_EXTRACTOR_TOKEN METRICS_TOKEN \
     STEAM_WEB_API_KEY COMPOSE_FILE COMPOSE_PROFILES COMPOSE_PROJECT_NAME DOCKER_HOST
 export IMAGE_TAG=$image_tag
 compose=(docker compose --project-name pika-tactics --env-file .env -f docker-compose.yml)
@@ -70,6 +71,7 @@ if ! compose_error=$("${compose[@]}" --profile migrate config --quiet 2>&1 >/dev
         *'DB_PASSWORD requis'*) fail 'DB_PASSWORD absent ou vide dans .env.' ;;
         *'SESSION_SECRET requis'*) fail 'SESSION_SECRET absent ou vide dans .env.' ;;
         *'INTERNAL_API_TOKEN requis'*) fail 'INTERNAL_API_TOKEN absent ou vide dans .env.' ;;
+        *'MAP_EXTRACTOR_TOKEN requis'*) fail 'MAP_EXTRACTOR_TOKEN absent ou vide dans .env (nouveau en 0.2.1) : ajouter MAP_EXTRACTOR_TOKEN=<openssl rand -hex 32>.' ;;
         *) fail "Configuration Compose/.env invalide. Diagnostic local (sans publier la sortie) : cd $base && docker compose --env-file .env config --quiet" ;;
     esac
 fi
@@ -86,17 +88,21 @@ while IFS= read -r line; do
             [[ $value =~ ^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$ ]] || fail "DOMAIN invalide (nom d'hôte sans schéma attendu)." ;;
         DB_PASSWORD|DB_ROOT_PASSWORD)
             [[ $value =~ ^[A-Za-z0-9_-]{24,128}$ ]] || fail "$key : 24 à 128 caractères [A-Za-z0-9_-] attendus (openssl rand -hex 32)." ;;
-        SESSION_SECRET|INTERNAL_API_TOKEN)
+        SESSION_SECRET|INTERNAL_API_TOKEN|MAP_EXTRACTOR_TOKEN)
             [[ ${#value} -ge 32 && ${#value} -le 256 && $value != *[[:space:][:cntrl:]]* ]] || fail "$key : 32 à 256 caractères sans espace attendus." ;;
         *) continue ;;
     esac
     [[ -z ${seen[$key]:-} ]] || fail "$key défini plusieurs fois ou sur plusieurs lignes."
     seen[$key]=1
 done <<< "$resolved"
-for key in DOMAIN DB_PASSWORD DB_ROOT_PASSWORD SESSION_SECRET INTERNAL_API_TOKEN; do
+for key in DOMAIN DB_PASSWORD DB_ROOT_PASSWORD SESSION_SECRET INTERNAL_API_TOKEN MAP_EXTRACTOR_TOKEN; do
     [[ -n ${seen[$key]:-} ]] || fail "$key requis dans le .env serveur."
 done
-unset resolved line key value seen
+# Jeton de l'extracteur distinct du jeton interne (droits séparés, ADR 0012).
+internal_token=$(printf '%s\n' "$resolved" | sed -n 's/^INTERNAL_API_TOKEN=//p')
+extractor_token=$(printf '%s\n' "$resolved" | sed -n 's/^MAP_EXTRACTOR_TOKEN=//p')
+[[ $internal_token != "$extractor_token" ]] || fail 'MAP_EXTRACTOR_TOKEN doit être différent de INTERNAL_API_TOKEN.'
+unset resolved line key value seen internal_token extractor_token
 
 docker network inspect traefik_proxy >/dev/null 2>&1 || fail 'Réseau externe traefik_proxy introuvable (Traefik partagé requis).'
 
@@ -104,7 +110,7 @@ registry_dir=
 new_env=
 backup_env=
 restore_env=false
-app_services=(api collaboration web)
+app_services=(api collaboration web map-extractor)
 cleanup() {
     local status=$?
     trap - EXIT
@@ -114,7 +120,16 @@ cleanup() {
             printf '%s\n' 'Déploiement non validé : ancien IMAGE_TAG restauré, relance des services précédents.' >&2
             unset IMAGE_TAG
             if grep -Eq '^IMAGE_TAG=.+' .env; then
-                "${compose[@]}" up -d --no-deps --pull never --wait --wait-timeout 180 "${app_services[@]}" >/dev/null 2>&1 ||
+                # Une version antérieure à map-extractor (< 0.2.1) n'a pas cette
+                # image : le service est alors arrêté (conteneur conservé).
+                previous_tag=$(sed -n 's/^IMAGE_TAG=//p' .env | tr -d '\r' | head -n 1)
+                rollback_services=(api collaboration web)
+                if docker image inspect "ghcr.io/armand-cloug/pika-tactics/map-extractor:$previous_tag" >/dev/null 2>&1; then
+                    rollback_services+=(map-extractor)
+                else
+                    "${compose[@]}" stop map-extractor >/dev/null 2>&1 || true
+                fi
+                "${compose[@]}" up -d --no-deps --pull never --wait --wait-timeout 180 "${rollback_services[@]}" >/dev/null 2>&1 ||
                     printf '%s\n' 'Relance de la version précédente échouée : intervention manuelle requise (docker compose ps / logs).' >&2
             fi
         else
@@ -169,7 +184,7 @@ printf '%s\n' "$registry_token" |
 unset registry_token
 
 printf '[Deploy] Pull des images %s\n' "$image_tag"
-"${compose[@]}" --profile migrate pull --quiet api collaboration web migrate >/dev/null 2>&1 || fail 'Pull GHCR échoué.'
+"${compose[@]}" --profile migrate pull --quiet api collaboration web map-extractor migrate >/dev/null 2>&1 || fail 'Pull GHCR échoué.'
 check_digest() {
     local image=$1 expected=$2 refs ref
     refs=$(docker image inspect "$image:$image_tag" --format '{{range .RepoDigests}}{{println .}}{{end}}' 2>/dev/null) ||
@@ -184,6 +199,7 @@ check_digest "$registry/web" "$digest_web"
 check_digest "$registry/api" "$digest_api"
 check_digest "$registry/collaboration" "$digest_collaboration"
 check_digest "$registry/migrate" "$digest_migrate"
+check_digest "$registry/map-extractor" "$digest_map_extractor"
 
 # MariaDB et Redis : démarrés s'ils ne tournent pas ; jamais recréés si leur
 # configuration est inchangée ; image tirée seulement si absente.
@@ -218,7 +234,7 @@ cp -p .env "$backup_env"
 restore_env=true
 mv -f -- "$new_env" .env
 new_env=
-printf '%s\n' '[Deploy] Recréation de api, collaboration, web et attente des healthchecks'
+printf '%s\n' '[Deploy] Recréation de api, collaboration, web, map-extractor et attente des healthchecks'
 "${compose[@]}" up -d --no-deps --pull never --wait --wait-timeout 180 "${app_services[@]}" >/dev/null 2>&1 ||
     fail "Un service applicatif n'a pas démarré correctement ; consulter docker compose logs sur la VM."
 restore_env=false
@@ -231,5 +247,5 @@ if [[ $prune_images == true ]]; then
         printf '%s\n' 'Avertissement : nettoyage des anciennes images échoué.' >&2
 fi
 printf 'Déploiement validé : %s — %s\n' "$target_env" "$image_tag"
-printf '  web           %s\n  api           %s\n  collaboration %s\n  migrate       %s\n' \
-    "$digest_web" "$digest_api" "$digest_collaboration" "$digest_migrate"
+printf '  web           %s\n  api           %s\n  collaboration %s\n  migrate       %s\n  map-extractor %s\n' \
+    "$digest_web" "$digest_api" "$digest_collaboration" "$digest_migrate" "$digest_map_extractor"

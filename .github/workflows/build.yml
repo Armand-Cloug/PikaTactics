@@ -1,4 +1,4 @@
-# Construction des 4 images (web, api, collaboration, migrate), scan Trivy,
+# Construction des 5 images (web, api, collaboration, migrate, map-extractor), scan Trivy,
 # SBOM, puis publication GHCR (push sur main ou tag de version uniquement).
 # Tags : X.Y.Z-build.N.A et sha-<commit> immuables, X.Y.Z (VERSION) flottant.
 # Les serveurs ne construisent jamais d'image : ils tirent ces tags.
@@ -76,6 +76,8 @@ jobs:
             dockerfile: apps/collaboration/Dockerfile
           - name: migrate
             dockerfile: packages/database/Dockerfile
+          - name: map-extractor
+            dockerfile: apps/map-extractor/Dockerfile
     env:
       IMAGE: ghcr.io/armand-cloug/pika-tactics/${{ matrix.name }}
       PUBLISH: ${{ github.event_name != 'pull_request' }}

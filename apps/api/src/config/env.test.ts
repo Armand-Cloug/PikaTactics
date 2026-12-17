@@ -40,4 +40,15 @@ describe('loadEnv', () => {
     expect(() => loadEnv({ ...base, METRICS_TOKEN: 'abc' })).toThrow(/METRICS_TOKEN/);
     expect(loadEnv({ ...base, METRICS_TOKEN: '' }).METRICS_TOKEN).toBeUndefined();
   });
+
+  it('MAP_EXTRACTOR_TOKEN : facultatif, 32 caractères minimum, distinct du jeton interne', () => {
+    expect(loadEnv({ ...base, MAP_EXTRACTOR_TOKEN: '' }).MAP_EXTRACTOR_TOKEN).toBeUndefined();
+    expect(() => loadEnv({ ...base, MAP_EXTRACTOR_TOKEN: 'abc' })).toThrow(/MAP_EXTRACTOR_TOKEN/);
+    expect(() => loadEnv({ ...base, MAP_EXTRACTOR_TOKEN: base.INTERNAL_API_TOKEN })).toThrow(
+      /différent/,
+    );
+    expect(loadEnv({ ...base, MAP_EXTRACTOR_TOKEN: 'm'.repeat(32) }).MAP_EXTRACTOR_TOKEN).toBe(
+      'm'.repeat(32),
+    );
+  });
 });

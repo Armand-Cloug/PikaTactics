@@ -1,0 +1,226 @@
+import { tmpdir } from 'node:os';
+import type {
+  ExtractedMapInput,
+  ExtractorProgress,
+  MapExtractionOutcome,
+} from '@pika-tactics/validation';
+import pino from 'pino';
+import { describe, expect, it } from 'vitest';
+import { ExtractorApiError, type ExtractorApi, type FinishInput } from './api-client';
+import type { TextureDecoder } from './decoder';
+import { STOPPED_ERROR, runExtraction } from './pipeline';
+import type { DepotFile, DepotManifest, DepotSource } from './steam/depot';
+import { buildVpk, type TestVpkFile } from './test-support/vpk-builder';
+import { VPK_DIRECTORY_ARCHIVE, assembleRange, chunksForRange, type DepotChunk } from './vpk';
+
+const logger = pino({ level: 'silent' });
+const RADAR = (name: string) => `panorama/images/overheadmaps/${name}_radar_psd.vtex_c`;
+const CHUNK = 16;
+
+function depotFile(path: string, data: Buffer): DepotFile {
+  const chunks: DepotChunk[] = [];
+  for (let offset = 0; offset < data.length; offset += CHUNK) {
+    const size = Math.min(CHUNK, data.length - offset);
+    chunks.push({ sha: `${path}:${offset}`, offset, size, compressedSize: Math.ceil(size / 2) });
+  }
+  return { path, size: data.length, chunks };
+}
+
+/** Faux dépôt : vraies archives VPK en mémoire, découpées en blocs comme sur Steam. */
+class FakeDepot implements DepotSource {
+  downloadedBytes = 0;
+  closed = false;
+  private readonly data = new Map<string, Buffer>();
+  constructor(private readonly files: TestVpkFile[]) {}
+  async connect() {}
+  async publicManifest(): Promise<DepotManifest> {
+    const { directory, archives } = buildVpk(this.files);
+    const files = new Map<string, DepotFile>();
+    this.data.set('game/csgo/pak01_dir.vpk', directory);
+    files.set('game/csgo/pak01_dir.vpk', depotFile('game/csgo/pak01_dir.vpk', directory));
+    for (const [index, buffer] of archives) {
+      const path = `game/csgo/pak01_${String(index).padStart(3, '0')}.vpk`;
+      this.data.set(path, buffer);
+      files.set(path, depotFile(path, buffer));
+    }
+    return { buildId: '123456', manifestId: '987654321', files };
+  }
+  async readRange(file: DepotFile, offset: number, length: number) {
+    const source = this.data.get(file.path) ?? Buffer.alloc(0);
+    const parts = chunksForRange(file.chunks, offset, length).map((chunk) => {
+      this.downloadedBytes += chunk.compressedSize;
+      return { chunk, data: source.subarray(chunk.offset, chunk.offset + chunk.size) };
+    });
+    return assembleRange(parts, offset, length);
+  }
+  async close() {
+    this.closed = true;
+  }
+}
+
+class FakeApi implements ExtractorApi {
+  progressCalls: ExtractorProgress[] = [];
+  uploads: { slug: string; body: ExtractedMapInput }[] = [];
+  finished: FinishInput | null = null;
+  constructor(
+    private readonly options: {
+      cancelAfterProgress?: number;
+      reject?: string;
+    } = {},
+  ) {}
+  async claim() {
+    return null;
+  }
+  async progress(_jobId: string, body: ExtractorProgress) {
+    this.progressCalls.push(body);
+    return {
+      cancelRequested:
+        this.options.cancelAfterProgress !== undefined &&
+        this.progressCalls.length >= this.options.cancelAfterProgress,
+    };
+  }
+  async uploadMap(
+    _jobId: string,
+    slug: string,
+    body: ExtractedMapInput,
+  ): Promise<MapExtractionOutcome> {
+    if (slug === this.options.reject)
+      throw new ExtractorApiError(400, 'VALIDATION_FAILED', 'refusé');
+    this.uploads.push({ slug, body });
+    return 'created';
+  }
+  async finish(_jobId: string, body: FinishInput) {
+    this.finished = body;
+  }
+}
+
+const decoder = (missing: string[] = []): TextureDecoder => ({
+  async decode(textures) {
+    return new Map(
+      [...textures]
+        .filter(([name]) => !missing.includes(name))
+        .map(([name, data]) => [name, Buffer.from(`png:${data.toString()}`)]),
+    );
+  },
+});
+
+const OVERVIEW =
+  '"de_alpha" { "pos_x" "-100" "pos_y" "200" "scale" "2" "bombA_x" "0.5" "bombA_y" "0.25" }';
+const gameFiles = (): TestVpkFile[] => [
+  { path: RADAR('de_alpha'), data: Buffer.from('texture-alpha-with-some-length') },
+  { path: RADAR('de_alpha_lower'), data: Buffer.from('lower') },
+  { path: RADAR('cs_bravo'), data: Buffer.from('texture-bravo'), archive: 1 },
+  { path: RADAR('workshop_preview'), data: Buffer.from('ignored') },
+  { path: 'resource/overviews/de_alpha.txt', data: Buffer.from(OVERVIEW), preload: 4 },
+  {
+    path: 'resource/csgo_english.txt',
+    data: Buffer.from('"lang" { "Tokens" { "SFUI_Map_de_alpha" "Alpha" } }'),
+    archive: VPK_DIRECTORY_ARCHIVE,
+  },
+  { path: 'materials/unrelated.vmat_c', data: Buffer.alloc(200, 7) },
+];
+
+describe('extraction complète', () => {
+  it('importe chaque radar avec nom, provenance, calibration et repères', async () => {
+    const depot = new FakeDepot(gameFiles());
+    const api = new FakeApi();
+    const status = await runExtraction(
+      { id: 'job1' },
+      { depot, decoder: decoder(), api, logger, workDir: tmpdir() },
+    );
+    expect(status).toBe('SUCCEEDED');
+    expect(api.uploads.map((upload) => upload.slug)).toEqual(['cs_bravo', 'de_alpha']);
+    const alpha = api.uploads.find((upload) => upload.slug === 'de_alpha')?.body;
+    expect(alpha).toMatchObject({
+      name: 'Alpha',
+      gameBuild: '123456',
+      sourcePath: `game/csgo/pak01_dir.vpk:${RADAR('de_alpha')}`,
+      overview: { posX: -100, posY: 200, scale: 2 },
+      markers: [{ kind: 'bomb-a', x: 512, y: 256 }],
+    });
+    expect(Buffer.from(alpha?.image.data ?? '', 'base64').toString()).toBe(
+      'png:texture-alpha-with-some-length',
+    );
+    const bravo = api.uploads.find((upload) => upload.slug === 'cs_bravo')?.body;
+    expect(bravo).toMatchObject({ name: 'Bravo', overview: null, markers: [] });
+    expect(api.finished).toEqual({
+      status: 'SUCCEEDED',
+      skipped: [{ name: 'de_alpha_lower', reason: 'LOWER_LEVEL' }],
+    });
+    const steps = [...new Set(api.progressCalls.map((call) => call.step))];
+    expect(steps).toEqual(['connect', 'manifest', 'index', 'download', 'decode', 'import']);
+    expect(api.progressCalls.some((call) => call.gameBuild === '123456')).toBe(true);
+    // Seuls les blocs utiles ont été lus (pas l'archive « materials » entière).
+    expect(depot.downloadedBytes).toBeGreaterThan(0);
+    expect(depot.closed).toBe(true);
+  });
+
+  it('somme de contrôle invalide : échec explicite, rien n’est importé', async () => {
+    const files = gameFiles().map((file) =>
+      file.path === RADAR('cs_bravo') ? { ...file, corruptCrc: true } : file,
+    );
+    const api = new FakeApi();
+    const status = await runExtraction(
+      { id: 'job2' },
+      { depot: new FakeDepot(files), decoder: decoder(), api, logger, workDir: tmpdir() },
+    );
+    expect(status).toBe('FAILED');
+    expect(api.uploads).toEqual([]);
+    expect(api.finished?.status).toBe('FAILED');
+    expect(api.finished?.error).toContain('Somme de contrôle invalide');
+  });
+
+  it('annulation demandée par l’administrateur : arrêt et clôture « annulée »', async () => {
+    const api = new FakeApi({ cancelAfterProgress: 5 });
+    const status = await runExtraction(
+      { id: 'job3' },
+      { depot: new FakeDepot(gameFiles()), decoder: decoder(), api, logger, workDir: tmpdir() },
+    );
+    expect(status).toBe('CANCELLED');
+    expect(api.uploads).toEqual([]);
+    expect(api.finished).toEqual({ status: 'CANCELLED' });
+  });
+
+  it('radar refusé par l’API ou non décodé : signalé, les autres continuent', async () => {
+    const api = new FakeApi({ reject: 'cs_bravo' });
+    const status = await runExtraction(
+      { id: 'job4' },
+      {
+        depot: new FakeDepot([
+          ...gameFiles(),
+          { path: RADAR('de_charlie'), data: Buffer.from('texture-charlie') },
+        ]),
+        decoder: decoder(['de_charlie']),
+        api,
+        logger,
+        workDir: tmpdir(),
+      },
+    );
+    expect(status).toBe('SUCCEEDED');
+    expect(api.uploads.map((upload) => upload.slug)).toEqual(['de_alpha']);
+    expect(api.finished?.skipped).toEqual([
+      { name: 'de_alpha_lower', reason: 'LOWER_LEVEL' },
+      { name: 'cs_bravo', reason: 'REJECTED' },
+      { name: 'de_charlie', reason: 'DECODE_FAILED' },
+    ]);
+  });
+
+  it('arrêt du service pendant l’extraction : clôture en échec « STOPPED »', async () => {
+    const controller = new AbortController();
+    controller.abort();
+    const api = new FakeApi();
+    const status = await runExtraction(
+      { id: 'job5' },
+      {
+        depot: new FakeDepot(gameFiles()),
+        decoder: decoder(),
+        api,
+        logger,
+        workDir: tmpdir(),
+        signal: controller.signal,
+      },
+    );
+    expect(status).toBe('FAILED');
+    expect(api.finished).toEqual({ status: 'FAILED', error: STOPPED_ERROR });
+  });
+});

@@ -59,10 +59,11 @@ model User {
   preference         UserPreference?
   sessions           Session[]
   memberships        TeamMember[]
-  auditLogs          AuditLog[]      @relation("AuditActor")
-  personalStrategies Strategy[]      @relation("StrategyOwner")
-  authoredStrategies Strategy[]      @relation("StrategyAuthor")
-  editedStrategies   Strategy[]      @relation("StrategyEditor")
+  auditLogs          AuditLog[]         @relation("AuditActor")
+  personalStrategies Strategy[]         @relation("StrategyOwner")
+  authoredStrategies Strategy[]         @relation("StrategyAuthor")
+  editedStrategies   Strategy[]         @relation("StrategyEditor")
+  mapExtractions     MapExtractionJob[] @relation("MapExtractionRequester")
 
   @@index([platformRole])
   @@map("users")
@@ -206,6 +207,46 @@ model GameMap {
 
   @@index([active])
   @@map("game_maps")
+}
+
+enum MapExtractionStatus {
+  QUEUED
+  RUNNING
+  SUCCEEDED
+  FAILED
+  CANCELLED
+}
+
+/// Extraction des radars depuis les fichiers du jeu (service map-extractor,
+/// ADR 0012). Demandée par un administrateur, exécutée par le service dédié.
+model MapExtractionJob {
+  id              String              @id @default(cuid())
+  status          MapExtractionStatus @default(QUEUED)
+  requestedById   String?             @map("requested_by_id")
+  requestedBy     User?               @relation("MapExtractionRequester", fields: [requestedById], references: [id], onDelete: SetNull)
+  /// Activer immédiatement les cartes créées par cette extraction.
+  activateNew     Boolean             @default(false) @map("activate_new")
+  cancelRequested Boolean             @default(false) @map("cancel_requested")
+  /// Étape en cours : connect, manifest, index, download, decode, import.
+  step            String?             @db.VarChar(16)
+  done            Int                 @default(0)
+  total           Int                 @default(0)
+  /// Build public du jeu (buildid Steam) et manifeste du dépôt extrait.
+  gameBuild       String?             @map("game_build") @db.VarChar(32)
+  manifestId      String?             @map("manifest_id") @db.VarChar(32)
+  downloadedBytes Int                 @default(0) @map("downloaded_bytes")
+  /// Résultat par carte [{ slug, name, outcome, message? }] et éléments ignorés.
+  results         Json
+  skipped         Json
+  error           String?             @db.VarChar(500)
+  createdAt       DateTime            @default(now()) @map("created_at")
+  startedAt       DateTime?           @map("started_at")
+  heartbeatAt     DateTime?           @map("heartbeat_at")
+  finishedAt      DateTime?           @map("finished_at")
+
+  @@index([status, createdAt])
+  @@index([createdAt])
+  @@map("map_extraction_jobs")
 }
 
 enum StrategySide {

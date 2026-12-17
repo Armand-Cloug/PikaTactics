@@ -14,7 +14,7 @@ case ${TARGET_ENV:-} in
     *) fail 'Environnement invalide : preprod ou production attendu.' ;;
 esac
 [[ ${IMAGE_TAG:-} =~ ^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$ ]] || fail 'Tag OCI invalide.'
-for name in WEB API COLLABORATION MIGRATE; do
+for name in WEB API COLLABORATION MIGRATE MAP_EXTRACTOR; do
     var="DIGEST_$name"
     [[ ${!var:-} =~ ^sha256:[a-f0-9]{64}$ ]] || fail "Digest GHCR invalide : $var."
 done
@@ -53,7 +53,7 @@ rsync -e "$rsync_ssh" docker-compose.yml "$remote:/opt/pika-tactics/docker-compo
 rsync -e "$rsync_ssh" infra/deploy/.env.dist "$remote:/opt/pika-tactics/.env.dist"
 rsync -e "$rsync_ssh" .github/scripts/remote_deploy.sh "$remote:/opt/pika-tactics/.deploy/remote_deploy.sh"
 # Script distant fixe ; les paramètres (dont le token) transitent par stdin.
-printf '%s\n' "$TARGET_ENV" "$IMAGE_TAG" "$DIGEST_WEB" "$DIGEST_API" "$DIGEST_COLLABORATION" "$DIGEST_MIGRATE" \
+printf '%s\n' "$TARGET_ENV" "$IMAGE_TAG" "$DIGEST_WEB" "$DIGEST_API" "$DIGEST_COLLABORATION" "$DIGEST_MIGRATE" "$DIGEST_MAP_EXTRACTOR" \
     "$REGISTRY_USER" "$prune_images" "$registry_token" |
     ssh "${ssh_options[@]}" "$remote" 'bash /opt/pika-tactics/.deploy/remote_deploy.sh'
 unset registry_token

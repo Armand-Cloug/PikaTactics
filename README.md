@@ -59,6 +59,7 @@ apps/
   web/            Next.js : pages publiques, espace connecté, administration
   api/            Fastify : auth Steam, sessions, utilisateurs, équipes, admin, CLI
   collaboration/  Hocuspocus : WebSocket authentifié (squelette v0.1)
+  map-extractor/  Extraction des radars depuis les fichiers de CS2 (Steam anonyme, ADR 0012)
 packages/
   database/       Schéma Prisma, migrations, client, image de migration
   types/          Rôles, permissions (RBAC), constantes partagées

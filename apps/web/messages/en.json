@@ -553,6 +553,74 @@
     "saveCallouts": "Save callouts",
     "deleteMap": "Delete map",
     "deleteMapConfirm": "Delete “{slug}”? Not possible while strategies use it.",
-    "back": "All maps"
+    "back": "All maps",
+    "extraction": {
+      "title": "Extract from the game",
+      "lead": "Automatically fetches the official Counter-Strike 2 radars: anonymous Steam connection (no account), download of the needed files only (about 20 MB), conversion, then import with provenance (game build) and calibration. Names, availability and existing callouts are kept.",
+      "service": {
+        "online": "Service ready",
+        "offline": "Service unreachable",
+        "notConfigured": "Not configured"
+      },
+      "offlineHint": "The map-extractor service is not responding. Check that it is running and that MAP_EXTRACTOR_TOKEN is the same for the API and the service (docs/architecture/map-extraction.md).",
+      "notConfiguredHint": "MAP_EXTRACTOR_TOKEN is not set for the API: only manual import is available.",
+      "alreadyRunning": "An extraction is already running.",
+      "activateNew": "Activate new maps",
+      "activateNewHint": "Otherwise, created maps stay inactive until reviewed.",
+      "start": "Start extraction",
+      "cancel": "Cancel",
+      "cancelling": "Cancellation requested…",
+      "queued": "Waiting for the service to pick it up…",
+      "steps": {
+        "connect": "Anonymous Steam connection",
+        "manifest": "Game version",
+        "index": "Archive index",
+        "download": "Downloading needed files",
+        "decode": "Converting radars",
+        "import": "Importing maps"
+      },
+      "stepState": {
+        "done": "done",
+        "current": "in progress",
+        "failed": "interrupted",
+        "pending": "pending"
+      },
+      "stepProgress": "{done} / {total}",
+      "downloaded": "{size} MB downloaded",
+      "build": "Build {build}",
+      "history": "Previous extractions",
+      "historyEmpty": "No extraction started yet.",
+      "date": "Date",
+      "status": "Status",
+      "requestedBy": "Requested by",
+      "buildColumn": "Build",
+      "result": "Result",
+      "statusLabel": {
+        "QUEUED": "Queued",
+        "RUNNING": "Running",
+        "SUCCEEDED": "Done",
+        "FAILED": "Failed",
+        "CANCELLED": "Cancelled"
+      },
+      "summary": "{created} created · {updated} updated · {unchanged} unchanged",
+      "outcome": {
+        "created": "Created",
+        "updated": "Updated",
+        "unchanged": "Unchanged",
+        "failed": "Failed"
+      },
+      "skippedTitle": "Not imported",
+      "skipReason": {
+        "LOWER_LEVEL": "lower level (planned for v0.3)",
+        "DECODE_FAILED": "conversion failed",
+        "INVALID_IMAGE": "invalid image",
+        "REJECTED": "rejected by the API"
+      },
+      "errorCode": {
+        "INTERRUPTED": "The service stopped reporting: extraction interrupted.",
+        "STOPPED": "The service stopped during the extraction (restart or deployment). Start it again."
+      },
+      "errorTechnical": "Error: {message}"
+    }
   }
 }

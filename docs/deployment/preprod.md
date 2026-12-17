@@ -1,7 +1,8 @@
 # Préproduction (Utilla)
 
-> **Aucun déploiement n'a encore été effectué.** Il requiert l'autorisation et la configuration
-> explicites du propriétaire (étapes 1 à 4 ci-dessous). Rien n'est installé sur le serveur à ce jour.
+> Préproduction en service : version 0.2.0 constatée le 17/12/2026 (conteneurs sains). Chaque
+> déploiement reste déclenché par le propriétaire. **Passage en 0.2.1 : une variable à ajouter
+> d'abord** ([ci-dessous](#passer-en-021-extraction-des-radars)).
 
 Hôte : `utilla.cloug.fr` (fixe dans `.github/scripts/deploy.sh`). Répertoire : `/opt/pika-tactics`.
 Projet Compose : `pika-tactics`. Traefik existant (réseau externe `traefik_proxy`, entrypoint
@@ -40,14 +41,14 @@ Projet Compose : `pika-tactics`. Traefik existant (réseau externe `traefik_prox
    ```
 
    Relancer le workflow : il démarre MariaDB et Redis, sauvegarde, migre, démarre api,
-   collaboration et web, attend les healthchecks.
+   collaboration, web et map-extractor, attend les healthchecks.
 
 6. **Administrateur initial** : [politique de sécurité](../security/security-policy.md#administrateurs).
 
 ## Déployer une version
 
 1. Un push sur `main` déclenche **Build images** : tags immuables `X.Y.Z-build.N.A` et `sha-<commit>`
-   pour `web`, `api`, `collaboration`, `migrate` (Trivy, SBOM, provenance).
+   pour `web`, `api`, `collaboration`, `migrate`, `map-extractor` (Trivy, SBOM, provenance).
 2. Lancer **Deploy preprod** : tag vide = `VERSION` (tag flottant, dernier build de `main`), ou un
    tag immuable `X.Y.Z-build.N.A`. Limite du tag flottant : si deux déploiements successifs
    utilisent `0.1.0`, la restauration automatique relance la nouvelle image (même tag). Pour un
@@ -59,12 +60,36 @@ Projet Compose : `pika-tactics`. Traefik existant (réseau externe `traefik_prox
 4. Échec après la bascule : l'ancien `IMAGE_TAG` est restauré et les anciens conteneurs relancés.
    Une migration déjà appliquée n'est pas annulée (d'où la règle expand/contract).
 
+## Passer en 0.2.1 (extraction des radars)
+
+La 0.2.1 ajoute le service `map-extractor` ([ADR 0012](../adr/0012-map-extraction-service.md)). Il
+lui faut un jeton partagé avec l'API, **différent d'`INTERNAL_API_TOKEN`**. Sans lui, le
+déploiement s'arrête avant toute modification avec le message « MAP_EXTRACTOR_TOKEN absent ou vide
+dans .env ».
+
+1. Sur la VM, une seule fois (la valeur n'est jamais affichée) :
+
+   ```bash
+   cd /opt/pika-tactics
+   printf '\nMAP_EXTRACTOR_TOKEN=%s\n' "$(openssl rand -hex 32)" >> .env
+   ```
+
+2. Lancer **Build images** (si besoin) puis **Deploy preprod**. La migration
+   `map_extraction_jobs` est appliquée automatiquement (sauvegarde préalable).
+3. Dans **Administration → Cartes**, le panneau « Extraction depuis le jeu » doit afficher
+   « Service prêt ». Cliquer sur **Lancer l'extraction** (environ 30 s, 20 Mo téléchargés). Les
+   nouvelles cartes sont inactives : les vérifier, puis les activer (ou cocher « Activer les
+   nouvelles cartes » avant de lancer).
+
+Le service a besoin d'un accès sortant vers Steam (HTTPS) ; il n'ouvre aucun port.
+
 ## Vérifier
 
 ```bash
 curl -fsS https://<domaine>/api/health/ready
 curl -fsS https://<domaine>/api/version
 cd /opt/pika-tactics && docker compose ps
+docker compose logs --since 10m map-extractor    # « en attente de demandes »
 ```
 
 ## Ce que la CI ne fait jamais

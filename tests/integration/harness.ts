@@ -27,7 +27,11 @@ export interface Harness {
  * du transport HTTP (fetch injecté) : la logique de vérification est réelle.
  * Aucun mécanisme de contournement n'existe dans l'application elle-même.
  */
-export async function createHarness(): Promise<Harness> {
+export const MAP_EXTRACTOR_TOKEN = 'integration-map-extractor-token-0123456789abcdef';
+
+export async function createHarness(
+  options: { mapExtractorToken?: string | null } = {},
+): Promise<Harness> {
   const assetsDir = mkdtempSync(path.join(tmpdir(), 'pika-assets-it-'));
   const env = loadEnv({
     NODE_ENV: 'test',
@@ -36,6 +40,9 @@ export async function createHarness(): Promise<Harness> {
     REDIS_URL: TEST_REDIS_URL,
     SESSION_SECRET: 'integration-session-secret-0123456789abcdef',
     INTERNAL_API_TOKEN: INTERNAL_TOKEN,
+    ...(options.mapExtractorToken === null
+      ? {}
+      : { MAP_EXTRACTOR_TOKEN: options.mapExtractorToken ?? MAP_EXTRACTOR_TOKEN }),
     METRICS_TOKEN: 'integration-metrics-token-0123456789abcdef',
     LOG_LEVEL: 'silent',
     RATE_LIMIT_GLOBAL_PER_MINUTE: '10000',
@@ -64,6 +71,7 @@ export async function createHarness(): Promise<Harness> {
 export async function resetData(h: Harness): Promise<void> {
   await h.db.$transaction([
     h.db.auditLog.deleteMany(),
+    h.db.mapExtractionJob.deleteMany(),
     h.db.strategy.deleteMany(),
     h.db.gameMap.deleteMany(),
     h.db.teamMember.deleteMany(),

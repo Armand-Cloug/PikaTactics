@@ -42,3 +42,6 @@ examples/
 # Fichiers téléversés en développement (ASSETS_DIR)
 var/
 apps/api/var/
+
+# Outils installés en développement (Source2Viewer-CLI, npm run tools:install)
+.tools/

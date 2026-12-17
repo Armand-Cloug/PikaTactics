@@ -28,6 +28,7 @@ x-app-env: &app-env
   PUBLIC_URL: ${PIKA_PUBLIC_URL:-http://localhost:3000}
   SESSION_SECRET: ${SESSION_SECRET:-}
   INTERNAL_API_TOKEN: ${INTERNAL_API_TOKEN:-}
+  MAP_EXTRACTOR_TOKEN: ${MAP_EXTRACTOR_TOKEN:-}
   STEAM_WEB_API_KEY: ${STEAM_WEB_API_KEY:-}
   LOG_LEVEL: info
 
@@ -150,6 +151,29 @@ services:
         condition: service_healthy
     ports:
       - '127.0.0.1:${PIKA_WEB_PORT:-3000}:3000'
+    logging: *default-logging
+
+  # Extraction des radars depuis les fichiers du jeu (ADR 0012) : sortie vers
+  # Steam (réseau par défaut), aucun port publié, système de fichiers en lecture seule.
+  map-extractor:
+    profiles: [stack]
+    build:
+      context: .
+      dockerfile: apps/map-extractor/Dockerfile
+    init: true
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=256m
+    environment:
+      NODE_ENV: development
+      LOG_LEVEL: info
+      API_INTERNAL_URL: http://api:4000
+      MAP_EXTRACTOR_TOKEN: ${MAP_EXTRACTOR_TOKEN:-}
+    depends_on:
+      api:
+        condition: service_healthy
     logging: *default-logging
 
 volumes:

@@ -29,3 +29,6 @@ tests
 
 # Fichiers téléversés en développement
 **/var/
+
+# Outils installés en développement (Source2Viewer-CLI, ~150 Mo, ADR 0012)
+**/.tools/

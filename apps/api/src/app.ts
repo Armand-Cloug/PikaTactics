@@ -17,7 +17,9 @@ import { systemRoutes } from './modules/system/system.routes';
 import { teamsRoutes } from './modules/teams/teams.routes';
 import { usersRoutes } from './modules/users/users.routes';
 import type { AppDependencies } from './plugins/context';
+import { adminExtractionsRoutes } from './modules/maps/admin-extractions.routes';
 import { adminMapsRoutes } from './modules/maps/admin-maps.routes';
+import { extractorInternalRoutes } from './modules/maps/extractor-internal.routes';
 import { mapsRoutes } from './modules/maps/maps.routes';
 import {
   personalStrategiesRoutes,
@@ -172,8 +174,10 @@ export async function buildApp(deps: AppDependencies): Promise<FastifyInstance> 
   await app.register(mapsRoutes, { prefix: '/api/v1/maps' });
   await app.register(adminRoutes, { prefix: '/api/v1/admin' });
   await app.register(adminMapsRoutes, { prefix: '/api/v1/admin/maps' });
+  await app.register(adminExtractionsRoutes, { prefix: '/api/v1/admin/map-extractions' });
   // Routes internes : hors du préfixe /api routé publiquement par Traefik.
   await app.register(internalRoutes, { prefix: '/internal' });
+  await app.register(extractorInternalRoutes, { prefix: '/internal/map-extractor' });
 
   return app;
 }

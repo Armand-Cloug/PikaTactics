@@ -10,15 +10,16 @@ import { z } from 'zod';
 import { AssetStore } from '../../lib/asset-store';
 import { writeAudit } from '../../lib/audit';
 import { ApiError, conflict, notFound } from '../../lib/errors';
-import { inspectImage } from '../../lib/images';
 import { requirePlatformPermission } from '../../middleware/guards';
+import {
+  BACKGROUND_TYPES,
+  MAX_BACKGROUND_BYTES,
+  releaseBackground,
+  validateBackground,
+} from './backgrounds';
 import { backgroundUrl, mapCalloutViewSchema, parseCallouts } from './maps.service';
 
-export const MAX_BACKGROUND_BYTES = 12 * 1024 * 1024;
-export const BACKGROUND_SIZE = { min: 512, max: 4096 } as const;
-const IMAGE_TYPES = ['image/png', 'image/webp', 'image/jpeg'];
-
-const adminMapSchema = z.object({
+export const adminMapSchema = z.object({
   id: z.string(),
   slug: z.string(),
   name: z.string(),
@@ -87,7 +88,7 @@ export async function adminMapsRoutes(fastify: FastifyInstance): Promise<void> {
 
   // Corps binaire limité à ce périmètre (téléversement des fonds de carte).
   app.addContentTypeParser(
-    IMAGE_TYPES,
+    BACKGROUND_TYPES,
     { parseAs: 'buffer', bodyLimit: MAX_BACKGROUND_BYTES },
     (_request, body, done) => done(null, body),
   );
@@ -245,7 +246,7 @@ export async function adminMapsRoutes(fastify: FastifyInstance): Promise<void> {
         tags: ['admin'],
         summary: 'Importer le fond (radar) : corps binaire PNG, WebP ou JPEG, image carrée',
         params: slugParams,
-        consumes: IMAGE_TYPES,
+        consumes: BACKGROUND_TYPES,
         response: { 200: adminMapSchema },
       },
     },
@@ -256,24 +257,10 @@ export async function adminMapsRoutes(fastify: FastifyInstance): Promise<void> {
         throw new ApiError('VALIDATION_FAILED', 'Corps binaire attendu (image/png, webp ou jpeg)');
       }
       const content = request.body;
-      const image = inspectImage(content);
-      if (!image) {
-        throw new ApiError('VALIDATION_FAILED', 'Format non reconnu : PNG, WebP ou JPEG attendu');
-      }
-      if (image.mime !== request.headers['content-type']?.split(';')[0]?.trim()) {
-        throw new ApiError('VALIDATION_FAILED', 'Le type déclaré ne correspond pas au contenu');
-      }
-      if (
-        image.width !== image.height ||
-        image.width < BACKGROUND_SIZE.min ||
-        image.width > BACKGROUND_SIZE.max
-      ) {
-        throw new ApiError(
-          'VALIDATION_FAILED',
-          `Image carrée de ${BACKGROUND_SIZE.min} à ${BACKGROUND_SIZE.max} px attendue`,
-          { width: image.width, height: image.height },
-        );
-      }
+      const image = validateBackground(
+        content,
+        request.headers['content-type']?.split(';')[0]?.trim(),
+      );
       const key = await store.put(content, image.extension);
       const map = await app.db.$transaction(async (tx) => {
         const updated = await tx.gameMap.update({
@@ -301,11 +288,8 @@ export async function adminMapsRoutes(fastify: FastifyInstance): Promise<void> {
         });
         return updated;
       });
-      if (current.backgroundKey && current.backgroundKey !== key) {
-        const stillUsed = await app.db.gameMap.count({
-          where: { backgroundKey: current.backgroundKey },
-        });
-        if (stillUsed === 0) await store.remove(current.backgroundKey);
+      if (current.backgroundKey !== key) {
+        await releaseBackground(app.db, store, current.backgroundKey);
       }
       return toAdminMap(map, await strategyCount(map.slug));
     },
@@ -337,12 +321,7 @@ export async function adminMapsRoutes(fastify: FastifyInstance): Promise<void> {
           requestId: request.id,
         });
       });
-      if (map.backgroundKey) {
-        const stillUsed = await app.db.gameMap.count({
-          where: { backgroundKey: map.backgroundKey },
-        });
-        if (stillUsed === 0) await store.remove(map.backgroundKey);
-      }
+      await releaseBackground(app.db, store, map.backgroundKey);
       return reply.status(204).send();
     },
   );

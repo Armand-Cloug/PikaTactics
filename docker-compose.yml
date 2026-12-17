@@ -146,6 +146,7 @@ services:
       SESSION_TTL_DAYS: ${SESSION_TTL_DAYS:-30}
       SESSION_IDLE_DAYS: ${SESSION_IDLE_DAYS:-7}
       INTERNAL_API_TOKEN: ${INTERNAL_API_TOKEN:?INTERNAL_API_TOKEN requis}
+      MAP_EXTRACTOR_TOKEN: ${MAP_EXTRACTOR_TOKEN:?MAP_EXTRACTOR_TOKEN requis}
       METRICS_TOKEN: ${METRICS_TOKEN:-}
       STEAM_WEB_API_KEY: ${STEAM_WEB_API_KEY:-}
       API_DOCS_ENABLED: ${API_DOCS_ENABLED:-false}
@@ -247,6 +248,33 @@ services:
       traefik.http.middlewares.pika-tactics-www-redirect.redirectregex.replacement: https://$${1}$${2}
       traefik.http.middlewares.pika-tactics-www-redirect.redirectregex.permanent: 'true'
 
+  # Extraction des radars depuis les fichiers officiels de CS2 (ADR 0012,
+  # docs/architecture/map-extraction.md). Déclenchée à la main depuis
+  # l'administration. Aucun port, aucun label Traefik, aucun accès à la base,
+  # à Redis ni au volume assets : il ne parle qu'à l'API (réseau app) et à
+  # Steam (réseau egress). Fichiers de travail en mémoire (tmpfs), effacés.
+  map-extractor:
+    <<: *node-service
+    image: ghcr.io/armand-cloug/pika-tactics/map-extractor:${IMAGE_TAG:?IMAGE_TAG requis}
+    environment:
+      NODE_ENV: production
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      APP_VERSION: ${IMAGE_TAG:?IMAGE_TAG requis}
+      API_INTERNAL_URL: http://pika-tactics-api:4000
+      MAP_EXTRACTOR_TOKEN: ${MAP_EXTRACTOR_TOKEN:?MAP_EXTRACTOR_TOKEN requis}
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=256m
+    depends_on:
+      api:
+        condition: service_healthy
+    networks:
+      app: {}
+      egress: {}
+    mem_limit: ${MAP_EXTRACTOR_MEM_LIMIT:-768m}
+    stop_grace_period: 20s
+    labels:
+      fr.cloug.project: pika-tactics
+
 networks:
   # Base de données et cache : aucun accès sortant ni entrant hors de la stack.
   backend:
@@ -254,6 +282,8 @@ networks:
   # Trafic interne web/collaboration → API (alias pika-tactics-api).
   app:
     internal: true
+  # Sortie vers Internet (Steam) pour map-extractor uniquement.
+  egress: {}
   traefik_proxy:
     external: true
     name: traefik_proxy

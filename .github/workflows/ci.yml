@@ -139,6 +139,7 @@ jobs:
           {
             printf 'SESSION_SECRET=%s\n' "$(openssl rand -hex 32)"
             printf 'INTERNAL_API_TOKEN=%s\n' "$(openssl rand -hex 32)"
+            printf 'MAP_EXTRACTOR_TOKEN=%s\n' "$(openssl rand -hex 32)"
           } >> "$GITHUB_ENV"
       - name: Migrations (base E2E jetable)
         run: npm run migrate:deploy -w @pika-tactics/database
@@ -196,7 +197,8 @@ jobs:
           docker run --rm -v "$PWD:/mnt:ro" \
             koalaman/shellcheck:v0.11.0@sha256:61862eba1fcf09a484ebcc6feea46f1782532571a34ed51fedf90dd25f925a8d \
             -S warning /mnt/.github/scripts/deploy.sh /mnt/.github/scripts/remote_deploy.sh \
-            /mnt/.github/scripts/metadata.sh /mnt/packages/database/scripts/check-migrations.sh
+            /mnt/.github/scripts/metadata.sh /mnt/packages/database/scripts/check-migrations.sh \
+            /mnt/apps/map-extractor/scripts/install-tools.sh
       - name: Compose de développement et de déploiement
         env:
           DOMAIN: ci.example.org
@@ -205,6 +207,7 @@ jobs:
           DB_ROOT_PASSWORD: validation
           SESSION_SECRET: validation
           INTERNAL_API_TOKEN: validation
+          MAP_EXTRACTOR_TOKEN: validation
         run: |
           docker compose --env-file /dev/null -f docker-compose.yml --profile migrate config --quiet
           docker compose --env-file /dev/null -f docker-compose.dev.yml --profile stack config --quiet

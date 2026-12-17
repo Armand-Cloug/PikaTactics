@@ -41,6 +41,7 @@ rôles ni bannissement), `ADMIN` (toutes les permissions de plateforme). Matrice
 | --------------------------------- | ------------------------------------------------------- | ----------------------------------------------------- |
 | `SESSION_SECRET`                  | `.env` serveur                                          | Invalide toutes les sessions (reconnexion)            |
 | `INTERNAL_API_TOKEN`              | `.env` serveur (api + collaboration)                    | Redémarrer api et collaboration ensemble              |
+| `MAP_EXTRACTOR_TOKEN`             | `.env` serveur (api + map-extractor), ≠ jeton interne   | Redémarrer api et map-extractor ensemble              |
 | `METRICS_TOKEN`                   | `.env` serveur (facultatif)                             | Mettre à jour le collecteur                           |
 | `DB_PASSWORD`, `DB_ROOT_PASSWORD` | `.env` serveur                                          | Procédure manuelle MariaDB (`ALTER USER`) puis `.env` |
 | `STEAM_WEB_API_KEY`               | `.env` serveur (facultatif)                             | Régénérer sur steamcommunity.com/dev                  |

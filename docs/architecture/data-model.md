@@ -3,16 +3,17 @@
 Source de vérité : `packages/database/prisma/schema.prisma`. Tables en `snake_case`, identifiants
 `cuid`, dates en UTC, jeu de caractères `utf8mb4`.
 
-| Modèle           | Table              | Rôle                                                             |
-| ---------------- | ------------------ | ---------------------------------------------------------------- |
-| `User`           | `users`            | Compte identifié par `steamId64` (chaîne unique, 17 chiffres)    |
-| `UserPreference` | `user_preferences` | Langue, visibilité du profil, réduction des animations           |
-| `Session`        | `sessions`         | Session serveur : **hachage** HMAC du jeton, jamais le jeton     |
-| `AuditLog`       | `audit_logs`       | Actions sensibles (acteur nullable : anonymisé à la suppression) |
-| `Team`           | `teams`            | Équipe (`slug` unique, nom, tag, description)                    |
-| `TeamMember`     | `team_members`     | Appartenance : rôle d'équipe + rôles in-game (JSON)              |
-| `GameMap`        | `game_maps`        | Carte réelle importée : radar, provenance, calibration, callouts |
-| `Strategy`       | `strategies`       | Stratégie d'équipe ou personnelle : métadonnées + document JSON  |
+| Modèle             | Table                 | Rôle                                                                 |
+| ------------------ | --------------------- | -------------------------------------------------------------------- |
+| `User`             | `users`               | Compte identifié par `steamId64` (chaîne unique, 17 chiffres)        |
+| `UserPreference`   | `user_preferences`    | Langue, visibilité du profil, réduction des animations               |
+| `Session`          | `sessions`            | Session serveur : **hachage** HMAC du jeton, jamais le jeton         |
+| `AuditLog`         | `audit_logs`          | Actions sensibles (acteur nullable : anonymisé à la suppression)     |
+| `Team`             | `teams`               | Équipe (`slug` unique, nom, tag, description)                        |
+| `TeamMember`       | `team_members`        | Appartenance : rôle d'équipe + rôles in-game (JSON)                  |
+| `GameMap`          | `game_maps`           | Carte réelle importée : radar, provenance, calibration, callouts     |
+| `Strategy`         | `strategies`          | Stratégie d'équipe ou personnelle : métadonnées + document JSON      |
+| `MapExtractionJob` | `map_extraction_jobs` | Extraction des radars depuis le jeu : état, étape, résultats (0.2.1) |
 
 ## Points clés
 
@@ -42,6 +43,12 @@ Source de vérité : `packages/database/prisma/schema.prisma`. Tables en `snake_
   `callouts` JSON (≤ 200, libellés FR/EN, coordonnées 1024²). Une carte n'est proposée aux
   utilisateurs qu'**active**, et ne peut être activée qu'avec un radar. Les cartes fictives
   (`packages/cs2-data`) ne sont pas en base.
+- **Extractions** (`map_extraction_jobs`, [ADR 0012](../adr/0012-map-extraction-service.md)) :
+  statut (`QUEUED`, `RUNNING`, `SUCCEEDED`, `FAILED`, `CANCELLED`), demandeur (`NULL` si le compte
+  est supprimé), option `activateNew`, demande d'annulation, étape et progression, build et
+  manifeste Steam, octets téléchargés, `results` JSON (carte, nom, `created`/`updated`/`unchanged`),
+  `skipped` JSON (élément, raison), erreur courte, dates de début, de dernier signal et de fin.
+  Aucune donnée de joueur. L'administration n'affiche que les 10 dernières.
 - **Stratégies** (`strategies`) : soit `teamId` (stratégie d'équipe), soit `ownerId` (personnelle,
   privée) ; supprimées avec l'équipe ou le compte. `authorId`/`updatedById` passent à `NULL` si
   l'auteur supprime son compte. `mapSlug` (carte intégrée ou `game_maps.slug`, sans clé étrangère :
@@ -57,6 +64,7 @@ Source de vérité : `packages/database/prisma/schema.prisma`. Tables en `snake_
 | ------------------------------------------ | ------------------------------------------------------------ |
 | `20261217144555_init_users_sessions_teams` | Utilisateurs, préférences, sessions, audit, équipes, membres |
 | `20261217192454_tactical_board`            | Cartes importées (`game_maps`), stratégies (`strategies`)    |
+| `20261217212827_map_extraction_jobs`       | Extractions des radars (`map_extraction_jobs`), 0.2.1        |
 
 Règles :
 

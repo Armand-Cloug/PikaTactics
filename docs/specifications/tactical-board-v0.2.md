@@ -19,6 +19,11 @@ annotations ; organiser en calques ; sauvegarder dans une bibliothèque d'équip
   chemin du fichier dans le jeu, build, date d'extraction, calibration facultative), téléverser le
   radar (PNG/WebP/JPEG carré, 512–4096 px, 12 Mio), activer, placer les callouts (FR/EN). Une carte
   inactive n'est visible que des administrateurs. Une carte utilisée ne peut pas être supprimée.
+- **Extraction automatique (0.2.1)** : le bouton « Lancer l'extraction » de `/admin/maps` récupère
+  les radars, la provenance, le calibrage, le nom et les repères officiels (spawns, sites) de
+  toutes les cartes `de_`/`cs_`/`ar_` du jeu, sans écraser le nom, la disponibilité ni les
+  callouts saisis ([ADR 0012](../adr/0012-map-extraction-service.md),
+  [fonctionnement](../architecture/map-extraction.md)). Étages inférieurs non importés (v0.3).
 - Repère normalisé 1024 × 1024, indépendant de l'image.
 
 ## Document

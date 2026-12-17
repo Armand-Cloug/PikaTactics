@@ -60,10 +60,18 @@ Premier administrateur : se connecter via Steam, puis
 docker compose -f docker-compose.dev.yml --profile stack up -d --build --wait
 ```
 
-Construit les 4 images (`web`, `api`, `collaboration`, `migrate`), applique les migrations via
+Construit les 5 images (`web`, `api`, `collaboration`, `migrate`, `map-extractor`), applique les migrations via
 l'image `migrate`, puis démarre les services (ports loopback 3000/4000/4100, modifiables via
 `PIKA_WEB_PORT`, `PIKA_API_PORT`, `PIKA_COLLAB_PORT`, `PIKA_PUBLIC_URL`). Les secrets sont lus dans
 `.env` ; vides, l'API refuse de démarrer. Arrêt : `docker compose -f docker-compose.dev.yml --profile stack stop`.
+
+## Extraction des radars du jeu
+
+Le service `map-extractor` télécharge les radars officiels depuis Steam (connexion anonyme,
+environ 20 Mo) quand un administrateur clique sur **Lancer l'extraction** dans Administration →
+Cartes. En local, ajouter `MAP_EXTRACTOR_TOKEN=$(openssl rand -hex 32)` au `.env`, redémarrer
+l'API, puis lancer le service dans Docker ou avec Node : voir
+[map-extraction.md](../architecture/map-extraction.md#développement-local).
 
 ## Tests
 

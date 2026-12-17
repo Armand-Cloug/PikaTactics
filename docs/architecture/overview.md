@@ -3,18 +3,18 @@
 ## Composants
 
 ```
-                 Internet (HTTPS)
-                       │
-              ┌────────▼────────┐  Traefik partagé (hors stack, réseau traefik_proxy)
-              │  Host(DOMAIN)   │
-              └─┬──────┬──────┬─┘
-     /collab    │      │ /api │   reste
-        ┌───────▼─┐  ┌─▼──────▼─┐  ┌────────────┐
+                 Internet (HTTPS)                                 Steam (connexion anonyme)
+                       │                                                    ▲
+              ┌────────▼────────┐  Traefik partagé (hors stack,             │ réseau « egress »
+              │  Host(DOMAIN)   │  réseau traefik_proxy)            ┌───────┴───────┐
+              └─┬──────┬──────┬─┘                                   │ map-extractor │ aucun port
+     /collab    │      │ /api │   reste                             └───────┬───────┘
+        ┌───────▼─┐  ┌─▼──────▼─┐  ┌────────────┐                           │
         │ collab  │  │   api    │  │    web     │  Next.js (SSR, CSP à nonce)
         │ :4100   │  │  :4000   │◄─┤   :3000    │  composants serveur → API interne
-        └────┬────┘  └─┬────┬───┘  └────────────┘
-             │ /internal│    │          réseau « app » (interne, alias pika-tactics-api)
-             └──────────┘    │
+        └────┬────┘  └─┬────┬───┘  └────────────┘                           │
+             │ /internal│    │◄─────────── /internal/map-extractor ─────────┘
+             └──────────┘    │          réseau « app » (interne, alias pika-tactics-api)
                      ┌───────▼─────┬──────────┐  réseau « backend » (interne, sans sortie)
                      │  MariaDB    │  Redis   │
                      └─────────────┴──────────┘
@@ -32,9 +32,15 @@
   WebSocket, lit le cookie de session, puis demande à l'API (`POST /internal/collab/authorize`,
   jeton Bearer interne) si l'utilisateur peut ouvrir le document. Échec fermé. Aucun type de
   document n'existe en v0.1 : toute ouverture est refusée.
+- **map-extractor** (`apps/map-extractor`, 0.2.1) — extraction des radars depuis les fichiers
+  officiels de CS2, déclenchée à la main dans l'administration. Interroge l'API
+  (`/internal/map-extractor/*`, jeton `MAP_EXTRACTOR_TOKEN` dédié), télécharge anonymement les
+  seuls blocs utiles du dépôt Steam, décode les textures (Source2Viewer-CLI) et envoie chaque radar
+  à l'API, qui le revalide et le stocke. Aucun port, aucun accès à la base, à Redis ni au volume des
+  radars. Détails : [map-extraction.md](map-extraction.md), [ADR 0012](../adr/0012-map-extraction-service.md).
 - **MariaDB 11.4** — données persistantes (Prisma 7, adaptateur `@prisma/adapter-mariadb`).
-- **Redis 8** — état éphémère : état/nonce Steam OpenID, limitation de débit ; plus tard cache
-  Leetify (≤ 8 h). Aucune persistance (pas de RDB/AOF).
+- **Redis 8** — état éphémère : état/nonce Steam OpenID, limitation de débit, signal de vie de
+  l'extracteur ; plus tard cache Leetify (≤ 8 h). Aucune persistance (pas de RDB/AOF).
 
 ## Requête authentifiée
 

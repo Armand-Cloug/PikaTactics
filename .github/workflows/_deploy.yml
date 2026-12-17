@@ -58,10 +58,10 @@ jobs:
           IMAGE_TAG: ${{ steps.meta.outputs.tag }}
         run: |
           set -euo pipefail
-          for name in web api collaboration migrate; do
+          for name in web api collaboration migrate map-extractor; do
             digest=$(docker buildx imagetools inspect "ghcr.io/armand-cloug/pika-tactics/$name:$IMAGE_TAG" --format '{{json .Manifest}}' |
               jq -er '.digest | select(test("^sha256:[a-f0-9]{64}$"))')
-            printf '%s=%s\n' "$name" "$digest" >> "$GITHUB_OUTPUT"
+            printf '%s=%s\n' "${name//-/_}" "$digest" >> "$GITHUB_OUTPUT"
           done
       - name: SSH strict, migrations, recréation, healthchecks
         env:
@@ -71,6 +71,7 @@ jobs:
           DIGEST_API: ${{ steps.registry.outputs.api }}
           DIGEST_COLLABORATION: ${{ steps.registry.outputs.collaboration }}
           DIGEST_MIGRATE: ${{ steps.registry.outputs.migrate }}
+          DIGEST_MAP_EXTRACTOR: ${{ steps.registry.outputs.map_extractor }}
           PRUNE_IMAGES: ${{ inputs.prune_images }}
           SSH_DEPLOY_PRIVATE_KEY: ${{ secrets.SSH_DEPLOY_PRIVATE_KEY }}
           REGISTRY_USER: ${{ github.actor }}

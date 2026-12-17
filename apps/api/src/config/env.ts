@@ -36,6 +36,19 @@ const envSchema = z
     /** Jeton partagé API ↔ service collaboratif (routes /internal, non exposées par Traefik). */
     INTERNAL_API_TOKEN: z.string().min(32, 'INTERNAL_API_TOKEN : 32 caractères minimum'),
 
+    /**
+     * Jeton dédié API ↔ service map-extractor (routes /internal/map-extractor).
+     * Vide = extraction automatique désactivée (import manuel uniquement).
+     */
+    MAP_EXTRACTOR_TOKEN: z
+      .string()
+      .optional()
+      .transform((value) => (value ? value : undefined))
+      .refine(
+        (value) => value === undefined || value.length >= 32,
+        'MAP_EXTRACTOR_TOKEN : 32 caractères minimum',
+      ),
+
     /** Clé Steam Web API (optionnelle) : nom et avatar publics. Sans clé, le SteamID est affiché. */
     STEAM_WEB_API_KEY: z
       .string()
@@ -84,6 +97,13 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
   }
   if (parsed.data.NODE_ENV === 'production' && !parsed.data.COOKIE_SECURE) {
     throw new Error('Configuration invalide : PUBLIC_URL doit être en https:// en production.');
+  }
+  // Droits séparés (ADR 0012) : le jeton de l'extracteur n'ouvre pas les routes
+  // du service collaboratif, et inversement.
+  if (parsed.data.MAP_EXTRACTOR_TOKEN === parsed.data.INTERNAL_API_TOKEN) {
+    throw new Error(
+      'Configuration invalide : MAP_EXTRACTOR_TOKEN doit être différent de INTERNAL_API_TOKEN.',
+    );
   }
   return parsed.data;
 }

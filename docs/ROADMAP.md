@@ -24,8 +24,8 @@ Critères de validation :
 - [x] Aucune fausse fonctionnalité présentée comme terminée.
 - [x] CI exécutée sur GitHub (verte selon le propriétaire ; images construites et publiées sur
       GHCR).
-- [ ] Déploiement préproduction : autorisé et configuré par le propriétaire ; premier déploiement
-      réussi non encore confirmé.
+- [x] Déploiement préproduction : autorisé et configuré par le propriétaire ; version 0.2.0 en
+      service sur Utilla, conteneurs sains (constaté le 17/12/2026).
 
 ## 0.2.0 — Tactical Board · _implémentée, en cours de validation_
 
@@ -43,18 +43,25 @@ Critères de validation :
 - [x] Undo/redo testé (unitaires + E2E).
 - [x] Permissions d'équipe appliquées aux stratégies (intégration : non-membre 404, brouillons,
       publication).
-- [ ] Cartes réelles : import avec provenance opérationnel (intégration + E2E sur une image de
-      test) ; **aucun radar réel encore importé** (extraction des fichiers du jeu puis import par
-      l'administrateur sur chaque environnement).
+- [ ] Cartes réelles : import manuel avec provenance (intégration + E2E) et **extraction
+      automatique depuis Steam** (0.2.1, ADR 0012) vérifiée en développement : 18 radars réels
+      importés (build 27459479). Reste à lancer l'extraction en préproduction.
 - [ ] Déployée et vérifiée en préproduction.
 
 Écarts documentés dans la spécification : pas de pincement tactile, pas de brouillon local, pas
 d'alignement ni de lasso (reportés en v0.3).
 
+**0.2.1** — Extraction automatique des radars depuis les fichiers officiels du jeu : service
+`map-extractor` dédié, déclenché par un bouton de l'administration
+([ADR 0012](adr/0012-map-extraction-service.md)). Ajout non prévu dans la mission initiale ; il
+remplace l'extraction manuelle sur un poste, qui bloquait le critère « cartes réelles ». Étages
+inférieurs et callouts nommés du jeu : plus tard (v0.3).
+
 ## 0.3.0 — Tactical Engine
 
 Timeline complète, keyframes, animations, phases, événements, variantes, embranchements,
-versionnement, Briefing Mode. Reportés de la v0.2 : alignement/distribution, sélection au lasso.
+versionnement, Briefing Mode. Reportés de la v0.2 : alignement/distribution, sélection au lasso,
+étages des cartes (`de_nuke_lower`…, déjà repérés par l'extraction).
 
 ## 0.4.0 — Teams & Collaboration
 

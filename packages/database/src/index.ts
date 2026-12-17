@@ -7,10 +7,12 @@ export {
   Locale,
   StrategySide,
   StrategyStatus,
+  MapExtractionStatus,
 } from './generated/prisma/client';
 export type {
   AuditLog,
   GameMap,
+  MapExtractionJob,
   Session,
   Strategy,
   Team,

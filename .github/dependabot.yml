@@ -13,6 +13,7 @@ updates:
     schedule:
       interval: weekly
   - package-ecosystem: docker
-    directories: [/apps/web, /apps/api, /apps/collaboration, /packages/database]
+    directories:
+      [/apps/web, /apps/api, /apps/collaboration, /apps/map-extractor, /packages/database]
     schedule:
       interval: weekly

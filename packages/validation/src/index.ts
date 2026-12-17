@@ -1,4 +1,5 @@
 export * from './common';
+export * from './map-extraction';
 export * from './maps';
 export * from './strategies';
 export * from './teams';

@@ -138,3 +138,39 @@ export interface AdminMap {
   strategyCount: number;
   updatedAt: string;
 }
+
+export type MapExtractionStatus = 'QUEUED' | 'RUNNING' | 'SUCCEEDED' | 'FAILED' | 'CANCELLED';
+export type MapExtractionStep = 'connect' | 'manifest' | 'index' | 'download' | 'decode' | 'import';
+export type MapExtractionOutcome = 'created' | 'updated' | 'unchanged' | 'failed';
+export type MapExtractionSkipReason =
+  'LOWER_LEVEL' | 'DECODE_FAILED' | 'INVALID_IMAGE' | 'REJECTED';
+
+export interface MapExtractionJob {
+  id: string;
+  status: MapExtractionStatus;
+  activateNew: boolean;
+  cancelRequested: boolean;
+  step: MapExtractionStep | null;
+  done: number;
+  total: number;
+  gameBuild: string | null;
+  manifestId: string | null;
+  downloadedBytes: number;
+  results: { slug: string; name: string; outcome: MapExtractionOutcome }[];
+  skipped: { name: string; reason: MapExtractionSkipReason }[];
+  error: string | null;
+  requestedBy: { id: string; name: string } | null;
+  createdAt: string;
+  startedAt: string | null;
+  finishedAt: string | null;
+}
+
+export interface MapExtractionOverview {
+  extractor: {
+    configured: boolean;
+    online: boolean;
+    version: string | null;
+    lastSeenAt: string | null;
+  };
+  jobs: MapExtractionJob[];
+}

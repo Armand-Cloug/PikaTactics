@@ -3,18 +3,20 @@ import { Map as MapIcon } from 'lucide-react';
 import { getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 import { DeclareMapDialog } from '@/features/admin/maps/declare-map-dialog';
+import { ExtractionPanel } from '@/features/admin/maps/extraction-panel';
 import { enterLocale } from '@/i18n/locale';
 import { Link } from '@/i18n/navigation';
 import { apiServerFetch, getCurrentUser } from '@/lib/api-server';
-import type { AdminMap } from '@/lib/api-types';
+import type { AdminMap, MapExtractionOverview } from '@/lib/api-types';
 
 export default async function AdminMapsPage({ params }: { params: Promise<{ locale: string }> }) {
   await enterLocale(params);
   const user = await getCurrentUser();
   if (!user?.permissions.includes('admin.referential.manage')) notFound();
-  const [t, { maps }] = await Promise.all([
+  const [t, { maps }, extraction] = await Promise.all([
     getTranslations('adminMaps'),
     apiServerFetch<{ maps: AdminMap[] }>('/api/v1/admin/maps'),
+    apiServerFetch<MapExtractionOverview>('/api/v1/admin/map-extractions'),
   ]);
 
   return (
@@ -26,6 +28,7 @@ export default async function AdminMapsPage({ params }: { params: Promise<{ loca
         </div>
         <DeclareMapDialog />
       </div>
+      <ExtractionPanel initial={extraction} />
       {maps.length === 0 ? (
         <EmptyState icon={<MapIcon />} title={t('title')} description={t('empty')} />
       ) : (

@@ -553,6 +553,74 @@
     "saveCallouts": "Enregistrer les callouts",
     "deleteMap": "Supprimer la carte",
     "deleteMapConfirm": "Supprimer « {slug} » ? Impossible si des stratégies l’utilisent.",
-    "back": "Toutes les cartes"
+    "back": "Toutes les cartes",
+    "extraction": {
+      "title": "Extraction depuis le jeu",
+      "lead": "Récupère automatiquement les radars officiels de Counter-Strike 2 : connexion anonyme à Steam (aucun compte), téléchargement des seuls fichiers utiles (environ 20 Mo), conversion, puis import avec la provenance (build du jeu) et la calibration. Les noms, la disponibilité et les callouts déjà saisis sont conservés.",
+      "service": {
+        "online": "Service prêt",
+        "offline": "Service injoignable",
+        "notConfigured": "Non configuré"
+      },
+      "offlineHint": "Le service map-extractor ne répond pas. Vérifier qu’il tourne et que MAP_EXTRACTOR_TOKEN est identique pour l’API et le service (docs/architecture/map-extraction.md).",
+      "notConfiguredHint": "MAP_EXTRACTOR_TOKEN n’est pas défini pour l’API : seul l’import manuel est disponible.",
+      "alreadyRunning": "Une extraction est déjà en cours.",
+      "activateNew": "Activer les nouvelles cartes",
+      "activateNewHint": "Sinon, les cartes créées restent inactives jusqu’à leur vérification.",
+      "start": "Lancer l’extraction",
+      "cancel": "Annuler",
+      "cancelling": "Annulation demandée…",
+      "queued": "En attente de prise en charge par le service…",
+      "steps": {
+        "connect": "Connexion anonyme à Steam",
+        "manifest": "Version du jeu",
+        "index": "Index des archives",
+        "download": "Téléchargement des fichiers utiles",
+        "decode": "Conversion des radars",
+        "import": "Import des cartes"
+      },
+      "stepState": {
+        "done": "terminé",
+        "current": "en cours",
+        "failed": "interrompu",
+        "pending": "à venir"
+      },
+      "stepProgress": "{done} / {total}",
+      "downloaded": "{size} Mo téléchargés",
+      "build": "Build {build}",
+      "history": "Extractions précédentes",
+      "historyEmpty": "Aucune extraction lancée pour l’instant.",
+      "date": "Date",
+      "status": "Statut",
+      "requestedBy": "Demandée par",
+      "buildColumn": "Build",
+      "result": "Résultat",
+      "statusLabel": {
+        "QUEUED": "En attente",
+        "RUNNING": "En cours",
+        "SUCCEEDED": "Terminée",
+        "FAILED": "Échec",
+        "CANCELLED": "Annulée"
+      },
+      "summary": "{created, plural, =0 {aucune créée} one {# créée} other {# créées}} · {updated, plural, =0 {aucune mise à jour} one {# mise à jour} other {# mises à jour}} · {unchanged, plural, =0 {aucune inchangée} one {# inchangée} other {# inchangées}}",
+      "outcome": {
+        "created": "Créée",
+        "updated": "Mise à jour",
+        "unchanged": "Inchangée",
+        "failed": "Échec"
+      },
+      "skippedTitle": "Non importés",
+      "skipReason": {
+        "LOWER_LEVEL": "étage inférieur (prévu en v0.3)",
+        "DECODE_FAILED": "conversion impossible",
+        "INVALID_IMAGE": "image invalide",
+        "REJECTED": "refusé par l’API"
+      },
+      "errorCode": {
+        "INTERRUPTED": "Le service ne donnait plus de nouvelles : extraction interrompue.",
+        "STOPPED": "Le service s’est arrêté pendant l’extraction (redémarrage ou déploiement). Relancer l’extraction."
+      },
+      "errorTechnical": "Erreur : {message}"
+    }
   }
 }

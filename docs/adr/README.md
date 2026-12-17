@@ -15,3 +15,4 @@ Format : contexte, décision, conséquences. Une décision remplacée est marqu�
 | 0009 | [Périmètre v0.1 et modules reportés](0009-scope-v0-1.md)                                               | Acceptée |
 | 0010 | [Ressources du jeu (Valve) autorisées](0010-valve-game-assets.md)                                      | Acceptée |
 | 0011 | [Documents tactiques, révisions et fonds de carte importés](0011-tactical-documents-and-map-assets.md) | Acceptée |
+| 0012 | [Extraction automatique des radars : service map-extractor](0012-map-extraction-service.md)            | Acceptée |
