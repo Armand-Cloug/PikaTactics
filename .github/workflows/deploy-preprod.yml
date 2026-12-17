@@ -20,9 +20,11 @@ permissions:
 
 jobs:
   deploy:
-    # Pas de secrets transmis : SSH_DEPLOY_PRIVATE_KEY est un secret de
-    # l'environnement GitHub, résolu dans le job appelé (environment:).
+    # secrets: inherit est requis : sans lui, le workflow réutilisable ne voit
+    # pas les secrets de l'environnement GitHub (SSH_DEPLOY_PRIVATE_KEY), même
+    # avec environment: sur son job. Appel interne au dépôt uniquement.
     uses: ./.github/workflows/_deploy.yml
+    secrets: inherit # zizmor: ignore[secrets-inherit]
     with:
       environment: preprod
       image_tag: ${{ inputs.image_tag }}
