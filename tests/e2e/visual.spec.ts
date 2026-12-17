@@ -36,6 +36,33 @@ test('captures des pages principales', async ({ browser, baseURL }, testInfo) =>
       },
     },
   });
+  // Stratégie de démonstration sur la carte fictive (aucune donnée de carte réelle).
+  await db.strategy.deleteMany({ where: { ownerId: owner.userId } });
+  const strategy = await db.strategy.create({
+    data: {
+      ownerId: owner.userId,
+      authorId: owner.userId,
+      title: 'Exec B — démonstration',
+      mapSlug: 'dev-training-grounds',
+      side: 'T',
+      tags: ['exec'],
+      document: {
+        schemaVersion: 1,
+        layers: [{ id: 'players', name: 'Joueurs', visible: true, locked: false }],
+        elements: [1, 2, 3, 4, 5].map((n) => ({
+          id: `p${n}`,
+          layerId: 'players',
+          type: 'player',
+          side: 'T',
+          label: String(n),
+          x: 440 + n * 25,
+          y: 850,
+          rotation: null,
+        })),
+      },
+    },
+  });
+  const strategyId = strategy.id;
   const url = new URL(baseURL!);
   for (const viewport of VIEWPORTS) {
     const context = await browser.newContext({ viewport, locale: 'fr-FR' });
@@ -64,9 +91,15 @@ test('captures des pages principales', async ({ browser, baseURL }, testInfo) =>
       '/fr/settings',
       '/fr/admin',
       '/fr/admin/users',
+      '/fr/admin/maps',
+      '/fr/board',
+      '/fr/playbook',
+      `/fr/board/${strategyId}`,
       '/en/dashboard',
     ]) {
       await page.goto(path);
+      // Le canvas (Konva) est chargé après la page : attendre son rendu.
+      if (path.startsWith('/fr/board/')) await page.locator('canvas').first().waitFor();
       await page.screenshot({
         path: testInfo.outputPath(`${viewport.name}${path.replace(/[/?=]/g, '_')}.png`),
         fullPage: true,

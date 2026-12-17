@@ -17,6 +17,13 @@ import { systemRoutes } from './modules/system/system.routes';
 import { teamsRoutes } from './modules/teams/teams.routes';
 import { usersRoutes } from './modules/users/users.routes';
 import type { AppDependencies } from './plugins/context';
+import { adminMapsRoutes } from './modules/maps/admin-maps.routes';
+import { mapsRoutes } from './modules/maps/maps.routes';
+import {
+  personalStrategiesRoutes,
+  strategiesRoutes,
+  teamStrategiesRoutes,
+} from './modules/strategies/strategies.routes';
 import { registerApiDocs } from './plugins/docs';
 import { registerErrorHandling } from './plugins/errors';
 import { Metrics } from './plugins/metrics';
@@ -158,8 +165,13 @@ export async function buildApp(deps: AppDependencies): Promise<FastifyInstance> 
   await app.register(systemRoutes, { prefix: '/api' });
   await app.register(authRoutes, { prefix: '/api/v1/auth' });
   await app.register(usersRoutes, { prefix: '/api/v1/users' });
+  await app.register(personalStrategiesRoutes, { prefix: '/api/v1/users/me/strategies' });
   await app.register(teamsRoutes, { prefix: '/api/v1/teams' });
+  await app.register(teamStrategiesRoutes, { prefix: '/api/v1/teams/:slug/strategies' });
+  await app.register(strategiesRoutes, { prefix: '/api/v1/strategies' });
+  await app.register(mapsRoutes, { prefix: '/api/v1/maps' });
   await app.register(adminRoutes, { prefix: '/api/v1/admin' });
+  await app.register(adminMapsRoutes, { prefix: '/api/v1/admin/maps' });
   // Routes internes : hors du préfixe /api routé publiquement par Traefik.
   await app.register(internalRoutes, { prefix: '/internal' });
 

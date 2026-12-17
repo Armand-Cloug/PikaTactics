@@ -1,0 +1,82 @@
+import { mapSlugSchema } from '@pika-tactics/validation';
+import type { FastifyInstance } from 'fastify';
+import type { ZodTypeProvider } from 'fastify-type-provider-zod';
+import { z } from 'zod';
+import { AssetStore } from '../../lib/asset-store';
+import { notFound } from '../../lib/errors';
+import { requireAuth } from '../../middleware/guards';
+import { findUsableMap, listUsableMaps, mapDetailSchema, mapSummarySchema } from './maps.service';
+
+const slugParams = z.object({ slug: mapSlugSchema });
+
+export async function mapsRoutes(fastify: FastifyInstance): Promise<void> {
+  const app = fastify.withTypeProvider<ZodTypeProvider>();
+  const store = new AssetStore(app.env.ASSETS_DIR);
+
+  app.get(
+    '/',
+    {
+      schema: {
+        tags: ['maps'],
+        summary: 'Cartes disponibles pour les stratégies',
+        response: { 200: z.object({ maps: z.array(mapSummarySchema) }) },
+      },
+    },
+    async (request) => {
+      requireAuth(request);
+      return { maps: await listUsableMaps(app.db) };
+    },
+  );
+
+  app.get(
+    '/:slug',
+    {
+      schema: {
+        tags: ['maps'],
+        summary: 'Détail d’une carte (callouts, dessin vectoriel, provenance)',
+        params: slugParams,
+        response: { 200: mapDetailSchema },
+      },
+    },
+    async (request) => {
+      requireAuth(request);
+      const map = await findUsableMap(app.db, request.params.slug);
+      if (!map) throw notFound('Carte introuvable');
+      return map;
+    },
+  );
+
+  /**
+   * Fond de carte. Accessible aux administrateurs même pour une carte
+   * inactive (préparation). Réponse immuable : l'URL porte l'empreinte.
+   */
+  app.get(
+    '/:slug/background',
+    {
+      schema: {
+        tags: ['maps'],
+        summary: 'Image de fond (radar) de la carte',
+        params: slugParams,
+        querystring: z.object({ v: z.string().max(64).optional() }),
+      },
+    },
+    async (request, reply) => {
+      const auth = requireAuth(request);
+      const isAdmin = auth.user.platformRole === 'ADMIN';
+      const map = await app.db.gameMap.findFirst({
+        where: { slug: request.params.slug, ...(isAdmin ? {} : { active: true }) },
+        select: { backgroundKey: true, backgroundMime: true, backgroundBytes: true },
+      });
+      if (!map?.backgroundKey || !map.backgroundMime || !(await store.exists(map.backgroundKey))) {
+        throw notFound('Fond de carte introuvable');
+      }
+      reply
+        .header('content-type', map.backgroundMime)
+        .header('x-content-type-options', 'nosniff')
+        .header('content-disposition', 'inline')
+        .header('cache-control', 'private, max-age=31536000, immutable');
+      if (map.backgroundBytes) reply.header('content-length', String(map.backgroundBytes));
+      return reply.send(store.read(map.backgroundKey));
+    },
+  );
+}

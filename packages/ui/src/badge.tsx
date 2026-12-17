@@ -9,8 +9,8 @@ export const badgeVariants = cva(
       tone: {
         neutral: 'border-line-strong bg-raised text-fg-2',
         accent: 'border-accent/50 bg-accent/10 text-accent',
-        ct: 'border-ct/50 bg-ct/10 text-blue-300',
-        t: 'border-t/50 bg-t/10 text-amber-300',
+        ct: 'border-side-ct/50 bg-side-ct/10 text-blue-300',
+        t: 'border-side-t/50 bg-side-t/10 text-amber-300',
         success: 'border-success/50 bg-success/10 text-green-300',
         danger: 'border-danger/50 bg-danger/10 text-red-300',
         violet: 'border-violet/50 bg-violet/10 text-violet-300',

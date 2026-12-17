@@ -1,3 +1,6 @@
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import { createDatabaseClient, type Database, type PlatformRole } from '@pika-tactics/database';
 import type { FastifyInstance } from 'fastify';
 import { Redis } from 'ioredis';
@@ -25,6 +28,7 @@ export interface Harness {
  * Aucun mécanisme de contournement n'existe dans l'application elle-même.
  */
 export async function createHarness(): Promise<Harness> {
+  const assetsDir = mkdtempSync(path.join(tmpdir(), 'pika-assets-it-'));
   const env = loadEnv({
     NODE_ENV: 'test',
     PUBLIC_URL,
@@ -35,6 +39,7 @@ export async function createHarness(): Promise<Harness> {
     METRICS_TOKEN: 'integration-metrics-token-0123456789abcdef',
     LOG_LEVEL: 'silent',
     RATE_LIMIT_GLOBAL_PER_MINUTE: '10000',
+    ASSETS_DIR: assetsDir,
   });
   const db = createDatabaseClient({ url: TEST_DATABASE_URL, connectionLimit: 5 });
   const redis = new Redis(TEST_REDIS_URL, { lazyConnect: true });
@@ -51,6 +56,7 @@ export async function createHarness(): Promise<Harness> {
       await app.close();
       await db.$disconnect();
       redis.disconnect();
+      rmSync(assetsDir, { recursive: true, force: true });
     },
   };
 }
@@ -58,6 +64,8 @@ export async function createHarness(): Promise<Harness> {
 export async function resetData(h: Harness): Promise<void> {
   await h.db.$transaction([
     h.db.auditLog.deleteMany(),
+    h.db.strategy.deleteMany(),
+    h.db.gameMap.deleteMany(),
     h.db.teamMember.deleteMany(),
     h.db.team.deleteMany(),
     h.db.session.deleteMany(),

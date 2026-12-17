@@ -60,6 +60,9 @@ const envSchema = z
 
     RATE_LIMIT_GLOBAL_PER_MINUTE: z.coerce.number().int().min(10).default(300),
 
+    /** Fichiers téléversés (fonds de carte). Volume persistant en production (/data/assets). */
+    ASSETS_DIR: z.string().min(1).default('var/assets'),
+
     APP_VERSION: z.string().default('0.0.0-dev'),
     APP_COMMIT: z.string().optional(),
   })

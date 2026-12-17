@@ -47,9 +47,11 @@ test.describe('espace connecté', () => {
     if (isMobile) await page.getByRole('button', { name: 'Ouvrir le menu' }).click();
     const nav = page.getByRole('navigation', { name: 'Navigation principale' });
     await expect(nav.getByRole('link', { name: 'Équipes' })).toBeVisible();
-    // Modules non livrés : visibles, sans lien.
-    await expect(nav.getByRole('link', { name: /Tactical Board/ })).toHaveCount(0);
-    await expect(nav.getByText('Tactical Board')).toBeVisible();
+    // Modules livrés : liens. Modules non livrés : visibles, sans lien.
+    await expect(nav.getByRole('link', { name: 'Tactical Board' })).toBeVisible();
+    await expect(nav.getByRole('link', { name: 'Playbook' })).toBeVisible();
+    await expect(nav.getByRole('link', { name: /Utility Lab/ })).toHaveCount(0);
+    await expect(nav.getByText('Utility Lab')).toBeVisible();
     // Pas d'administration pour un utilisateur standard.
     await expect(nav.getByText('Administration')).toHaveCount(0);
   });

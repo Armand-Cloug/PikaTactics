@@ -7,6 +7,7 @@ import {
   Panel,
   PanelBody,
   PanelHeader,
+  SideBadge,
 } from '@pika-tactics/ui';
 import { ArrowRight, BookOpen, CalendarCheck, ChartLine, Plus, Users } from 'lucide-react';
 import type { Metadata } from 'next';
@@ -16,6 +17,7 @@ import { PageContainer, PageHeader } from '@/components/layout/page-header';
 import { Link } from '@/i18n/navigation';
 import { apiServerFetch, getCurrentUser } from '@/lib/api-server';
 import type { TeamSummary } from '@/lib/api-types';
+import { loadLibrary, recentStrategies } from '@/lib/strategies-server';
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('nav.modules');
@@ -23,15 +25,19 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function DashboardPage({ params }: { params: Promise<{ locale: string }> }) {
-  await enterLocale(params);
-  const [t, tTeams, format, user, { teams }] = await Promise.all([
+  const locale = await enterLocale(params);
+  const [t, tTeams, tStrategies, format, user, { teams }, library] = await Promise.all([
     getTranslations('dashboard'),
     getTranslations('teams'),
+    getTranslations('strategies'),
     getFormatter(),
     getCurrentUser(),
     apiServerFetch<{ teams: TeamSummary[] }>('/api/v1/teams'),
+    loadLibrary(),
   ]);
   if (!user) return null;
+  const recent = recentStrategies(library.spaces, 5);
+  const mapNames = new Map(library.maps.map((map) => [map.slug, map.name[locale]]));
 
   return (
     <PageContainer>
@@ -122,13 +128,62 @@ export default async function DashboardPage({ params }: { params: Promise<{ loca
       </div>
 
       <div className="grid gap-5 md:grid-cols-3">
+        <Panel>
+          <PanelHeader
+            title={
+              <span className="inline-flex items-center gap-2">
+                <BookOpen className="size-4 text-fg-3" aria-hidden />
+                {t('strategiesTitle')}
+              </span>
+            }
+            titleAs="h2"
+            actions={
+              <Button asChild variant="ghost" size="icon" className="size-8">
+                <Link href="/playbook" aria-label={t('openPlaybook')} title={t('openPlaybook')}>
+                  <ArrowRight aria-hidden />
+                </Link>
+              </Button>
+            }
+          />
+          <PanelBody>
+            {recent.length === 0 ? (
+              <div className="grid justify-items-start gap-3">
+                <p className="text-sm text-fg-2">{t('strategiesEmpty')}</p>
+                <Button asChild variant="outline" size="sm">
+                  <Link href="/board">
+                    <Plus aria-hidden />
+                    {t('newStrategy')}
+                  </Link>
+                </Button>
+              </div>
+            ) : (
+              <ul className="grid gap-1">
+                {recent.map((strategy) => (
+                  <li key={strategy.id}>
+                    <Link
+                      href={`/board/${strategy.id}`}
+                      className="flex items-center gap-2.5 rounded-sm px-1.5 py-1.5 hover:bg-raised"
+                    >
+                      <SideBadge side={strategy.side} />
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-sm font-medium text-fg">
+                          {strategy.title}
+                        </span>
+                        <span className="block truncate text-xs text-fg-2">
+                          {mapNames.get(strategy.mapSlug) ?? strategy.mapSlug} ·{' '}
+                          {strategy.scope.type === 'team'
+                            ? strategy.scope.name
+                            : tStrategies('personal')}
+                        </span>
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </PanelBody>
+        </Panel>
         {[
-          {
-            key: 'strategies',
-            icon: BookOpen,
-            title: t('strategiesTitle'),
-            text: t('strategiesUnavailable'),
-          },
           {
             key: 'schedule',
             icon: CalendarCheck,

@@ -31,7 +31,13 @@ const config: NextConfig = {
   outputFileTracingRoot: path.join(import.meta.dirname, '../../'),
   poweredByHeader: false,
   reactStrictMode: true,
-  transpilePackages: ['@pika-tactics/ui', '@pika-tactics/types', '@pika-tactics/validation'],
+  transpilePackages: [
+    '@pika-tactics/ui',
+    '@pika-tactics/types',
+    '@pika-tactics/validation',
+    '@pika-tactics/cs2-data',
+    '@pika-tactics/tactical-engine',
+  ],
   typedRoutes: false,
   // Les consignes agents du dépôt sont dans /AGENTS.md (racine), pas générées.
   agentRules: false,

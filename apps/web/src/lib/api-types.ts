@@ -62,3 +62,79 @@ export interface ApiErrorPayload {
   requestId?: string;
   details?: unknown;
 }
+
+export interface Localized {
+  fr: string;
+  en: string;
+}
+
+export interface MapCalloutView {
+  id: string;
+  label: Localized;
+  x: number;
+  y: number;
+}
+
+export interface MapSummary {
+  slug: string;
+  name: Localized;
+  kind: 'fictional' | 'official';
+  background: { url: string; width: number; height: number } | null;
+}
+
+export interface MapDetail extends MapSummary {
+  callouts: MapCalloutView[];
+  vector: {
+    outline: [number, number][];
+    zones: {
+      id: string;
+      type: 'bombsite' | 'ct-spawn' | 't-spawn' | 'area';
+      label: Localized;
+      polygon: [number, number][];
+    }[];
+    areas: { id: string; polygon: [number, number][] }[];
+  } | null;
+  provenance: {
+    sourcePath: string | null;
+    gameBuild: string | null;
+    extractedAt: string | null;
+  } | null;
+}
+
+export interface StrategySummary {
+  id: string;
+  title: string;
+  description: string | null;
+  mapSlug: string;
+  side: 'T' | 'CT';
+  status: 'DRAFT' | 'PUBLISHED';
+  tags: string[];
+  revision: number;
+  scope: { type: 'team'; slug: string; name: string } | { type: 'personal' };
+  author: { id: string; name: string } | null;
+  updatedBy: { id: string; name: string } | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface StrategyDetail extends StrategySummary {
+  document: unknown;
+  permissions: { edit: boolean; publish: boolean; delete: boolean };
+}
+
+export interface AdminMap {
+  id: string;
+  slug: string;
+  name: string;
+  active: boolean;
+  background: { url: string; mime: string; width: number; height: number; bytes: number } | null;
+  sourcePath: string | null;
+  gameBuild: string | null;
+  extractedAt: string | null;
+  overviewPosX: number | null;
+  overviewPosY: number | null;
+  overviewScale: number | null;
+  callouts: MapCalloutView[];
+  strategyCount: number;
+  updatedAt: string;
+}

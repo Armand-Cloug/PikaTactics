@@ -20,7 +20,7 @@
     "test:integration": "vitest run --config tests/integration/vitest.config.ts",
     "test:e2e": "playwright test --config tests/e2e/playwright.config.ts",
     "db:generate": "npm run generate -w @pika-tactics/database",
-    "db:migrate:dev": "npm run migrate:dev -w @pika-tactics/database",
+    "db:migrate:dev": "npm run migrate:dev -w @pika-tactics/database --",
     "db:migrate:deploy": "npm run migrate:deploy -w @pika-tactics/database",
     "db:seed": "npm run seed -w @pika-tactics/database",
     "data:validate": "npm run validate -w @pika-tactics/cs2-data",

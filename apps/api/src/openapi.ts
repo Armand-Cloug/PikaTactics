@@ -2,12 +2,14 @@
  * Génère docs/api/openapi.json à partir des schémas Zod des routes, sans
  * base ni Redis réels (dépendances factices, aucune connexion ouverte).
  */
-import { writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import type { Database } from '@pika-tactics/database';
 import type { Redis } from 'ioredis';
 import { buildApp } from './app';
 import { loadEnv } from './config/env';
 
+// Version du dépôt (fichier VERSION) : sortie identique en local et en CI.
+const version = readFileSync(new URL('../../../VERSION', import.meta.url), 'utf8').trim();
 const env = loadEnv({
   NODE_ENV: 'development',
   PUBLIC_URL: 'https://pika-tactics.example',
@@ -17,7 +19,7 @@ const env = loadEnv({
   INTERNAL_API_TOKEN: 'openapi-generation-only-token-0123456789',
   API_DOCS_ENABLED: 'true',
   LOG_LEVEL: 'silent',
-  APP_VERSION: process.env.APP_VERSION ?? '0.1.0',
+  APP_VERSION: version,
 });
 // Stub minimal : le store Redis du rate-limit déclare un script au démarrage.
 const redisStub = { defineCommand: () => undefined } as unknown as Redis;

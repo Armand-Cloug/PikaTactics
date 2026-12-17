@@ -15,16 +15,21 @@
     "@fontsource/barlow-condensed": "5.3.1",
     "@fontsource/dm-sans": "5.3.1",
     "@fontsource/jetbrains-mono": "5.3.1",
+    "@pika-tactics/cs2-data": "*",
+    "@pika-tactics/tactical-engine": "*",
     "@pika-tactics/types": "*",
     "@pika-tactics/ui": "*",
     "@pika-tactics/validation": "*",
+    "konva": "10.14.0",
     "lucide-react": "1.94.0",
     "next": "16.5.3",
     "next-intl": "4.17.4",
     "react": "19.3.1",
     "react-dom": "19.3.1",
+    "react-konva": "19.3.2",
     "server-only": "0.0.1",
-    "zod": "4.6.7"
+    "zod": "4.6.7",
+    "zustand": "5.1.0"
   },
   "devDependencies": {
     "@pika-tactics/eslint-config": "*",

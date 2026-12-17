@@ -5,10 +5,14 @@ export {
   ProfileVisibility,
   TeamRole,
   Locale,
+  StrategySide,
+  StrategyStatus,
 } from './generated/prisma/client';
 export type {
   AuditLog,
+  GameMap,
   Session,
+  Strategy,
   Team,
   TeamMember,
   User,

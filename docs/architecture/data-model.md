@@ -1,4 +1,4 @@
-# Modèle de données (v0.1.0)
+# Modèle de données (v0.2.0)
 
 Source de vérité : `packages/database/prisma/schema.prisma`. Tables en `snake_case`, identifiants
 `cuid`, dates en UTC, jeu de caractères `utf8mb4`.
@@ -11,6 +11,8 @@ Source de vérité : `packages/database/prisma/schema.prisma`. Tables en `snake_
 | `AuditLog`       | `audit_logs`       | Actions sensibles (acteur nullable : anonymisé à la suppression) |
 | `Team`           | `teams`            | Équipe (`slug` unique, nom, tag, description)                    |
 | `TeamMember`     | `team_members`     | Appartenance : rôle d'équipe + rôles in-game (JSON)              |
+| `GameMap`        | `game_maps`        | Carte réelle importée : radar, provenance, calibration, callouts |
+| `Strategy`       | `strategies`       | Stratégie d'équipe ou personnelle : métadonnées + document JSON  |
 
 ## Points clés
 
@@ -34,11 +36,27 @@ Source de vérité : `packages/database/prisma/schema.prisma`. Tables en `snake_
   dérive utilise `migrate dev --create-only` (voir `packages/database/scripts/check-migrations.sh`)
   car `migrate diff --from-migrations` signale ces colonnes à tort.
 
+- **Cartes** (`game_maps`) : `slug` = nom technique du jeu (`de_mirage`), unique. Radar :
+  `backgroundKey` (`sha256.ext` dans le volume `assets`), type, dimensions, taille. Provenance :
+  `sourcePath`, `gameBuild`, `extractedAt`. Calibration facultative `overviewPosX/PosY/Scale`.
+  `callouts` JSON (≤ 200, libellés FR/EN, coordonnées 1024²). Une carte n'est proposée aux
+  utilisateurs qu'**active**, et ne peut être activée qu'avec un radar. Les cartes fictives
+  (`packages/cs2-data`) ne sont pas en base.
+- **Stratégies** (`strategies`) : soit `teamId` (stratégie d'équipe), soit `ownerId` (personnelle,
+  privée) ; supprimées avec l'équipe ou le compte. `authorId`/`updatedById` passent à `NULL` si
+  l'auteur supprime son compte. `mapSlug` (carte intégrée ou `game_maps.slug`, sans clé étrangère :
+  une carte utilisée ne peut pas être supprimée par l'API), `side` (`T`/`CT`), `status`
+  (`DRAFT`/`PUBLISHED`), `tags` JSON (≤ 8), `document` JSON validé par
+  `@pika-tactics/tactical-engine` à l'écriture et à la lecture, `revision` (concurrence
+  optimiste, [ADR 0011](../adr/0011-tactical-documents-and-map-assets.md)). Index par
+  équipe/propriétaire et date de modification.
+
 ## Migrations
 
 | Migration                                  | Contenu                                                      |
 | ------------------------------------------ | ------------------------------------------------------------ |
 | `20261217144555_init_users_sessions_teams` | Utilisateurs, préférences, sessions, audit, équipes, membres |
+| `20261217192454_tactical_board`            | Cartes importées (`game_maps`), stratégies (`strategies`)    |
 
 Règles :
 
@@ -50,6 +68,6 @@ Règles :
 
 ## Données à venir (non créées)
 
-Stratégies, cartes et callouts (v0.2), timeline/versions (v0.3), invitations et rosters (v0.4),
+Timeline/versions (v0.3), invitations et rosters (v0.4),
 lineups (v0.5), référentiel économique (v0.6), entraînements et matchs (v0.8), publications
 communautaires (v0.9). Les données Leetify (v0.7) **ne seront jamais stockées en base**.

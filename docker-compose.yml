@@ -150,6 +150,9 @@ services:
       STEAM_WEB_API_KEY: ${STEAM_WEB_API_KEY:-}
       API_DOCS_ENABLED: ${API_DOCS_ENABLED:-false}
       RATE_LIMIT_GLOBAL_PER_MINUTE: ${RATE_LIMIT_GLOBAL_PER_MINUTE:-300}
+      ASSETS_DIR: /data/assets
+    volumes:
+      - assets:/data/assets
     depends_on:
       db:
         condition: service_healthy
@@ -258,5 +261,10 @@ networks:
 volumes:
   dbdata:
     name: pika-tactics_dbdata
+    labels:
+      fr.cloug.project: pika-tactics
+  # Fonds de carte importés par l'administration (radars du jeu, ADR 0010).
+  assets:
+    name: pika-tactics_assets
     labels:
       fr.cloug.project: pika-tactics

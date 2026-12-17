@@ -56,10 +56,13 @@ model User {
   createdAt    DateTime     @default(now()) @map("created_at")
   updatedAt    DateTime     @updatedAt @map("updated_at")
 
-  preference  UserPreference?
-  sessions    Session[]
-  memberships TeamMember[]
-  auditLogs   AuditLog[]      @relation("AuditActor")
+  preference         UserPreference?
+  sessions           Session[]
+  memberships        TeamMember[]
+  auditLogs          AuditLog[]      @relation("AuditActor")
+  personalStrategies Strategy[]      @relation("StrategyOwner")
+  authoredStrategies Strategy[]      @relation("StrategyAuthor")
+  editedStrategies   Strategy[]      @relation("StrategyEditor")
 
   @@index([platformRole])
   @@map("users")
@@ -80,16 +83,16 @@ model UserPreference {
 /// Session serveur révocable. Le cookie porte un jeton aléatoire ; seule son
 /// empreinte SHA-256 est stockée (une fuite de la table ne donne aucun jeton).
 model Session {
-  id          String    @id @default(cuid())
-  tokenHash   String    @unique @map("token_hash") @db.Char(64)
-  userId      String    @map("user_id")
+  id         String    @id @default(cuid())
+  tokenHash  String    @unique @map("token_hash") @db.Char(64)
+  userId     String    @map("user_id")
   /// User-Agent tronqué, affiché à l'utilisateur pour identifier ses sessions.
-  userAgent   String?   @map("user_agent") @db.VarChar(255)
-  createdAt   DateTime  @default(now()) @map("created_at")
-  lastSeenAt  DateTime  @default(now()) @map("last_seen_at")
+  userAgent  String?   @map("user_agent") @db.VarChar(255)
+  createdAt  DateTime  @default(now()) @map("created_at")
+  lastSeenAt DateTime  @default(now()) @map("last_seen_at")
   /// Expiration absolue : la session n'est jamais prolongée au-delà.
-  expiresAt   DateTime  @map("expires_at")
-  revokedAt   DateTime? @map("revoked_at")
+  expiresAt  DateTime  @map("expires_at")
+  revokedAt  DateTime? @map("revoked_at")
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -143,7 +146,8 @@ model Team {
   createdAt   DateTime @default(now()) @map("created_at")
   updatedAt   DateTime @updatedAt @map("updated_at")
 
-  members TeamMember[]
+  members    TeamMember[]
+  strategies Strategy[]
 
   @@map("teams")
 }
@@ -166,4 +170,81 @@ model TeamMember {
   @@unique([teamId, userId])
   @@index([userId])
   @@map("team_members")
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Référentiel cartographique et stratégies (Tactical Board, v0.2)
+// ─────────────────────────────────────────────────────────────────────────────
+
+/// Carte importée par l'administration (radar extrait des fichiers du jeu,
+/// ADR 0010). Les cartes intégrées (fictives, packages/cs2-data) ne sont pas en
+/// base. Une carte n'est visible des utilisateurs qu'active, avec un fond.
+model GameMap {
+  id               String    @id @default(cuid())
+  /// Nom technique du jeu (ex. de_mirage) ; référencé par Strategy.mapSlug.
+  slug             String    @unique @db.VarChar(48)
+  name             String    @db.VarChar(48)
+  active           Boolean   @default(false)
+  /// Fond : fichier adressé par son contenu (sha256.ext) dans ASSETS_DIR.
+  backgroundKey    String?   @map("background_key") @db.VarChar(80)
+  backgroundMime   String?   @map("background_mime") @db.VarChar(16)
+  backgroundWidth  Int?      @map("background_width")
+  backgroundHeight Int?      @map("background_height")
+  backgroundBytes  Int?      @map("background_bytes")
+  /// Provenance (ADR 0010) : chemin dans les fichiers du jeu, build, extraction.
+  sourcePath       String?   @map("source_path") @db.VarChar(255)
+  gameBuild        String?   @map("game_build") @db.VarChar(32)
+  extractedAt      DateTime? @map("extracted_at") @db.Date
+  /// Calibration du radar (fichier overview du jeu) : origine et échelle.
+  overviewPosX     Float?    @map("overview_pos_x")
+  overviewPosY     Float?    @map("overview_pos_y")
+  overviewScale    Float?    @map("overview_scale")
+  /// Callouts [{ id, label: { fr, en }, x, y }] validés par l'API.
+  callouts         Json
+  createdAt        DateTime  @default(now()) @map("created_at")
+  updatedAt        DateTime  @updatedAt @map("updated_at")
+
+  @@index([active])
+  @@map("game_maps")
+}
+
+enum StrategySide {
+  T
+  CT
+}
+
+enum StrategyStatus {
+  DRAFT
+  PUBLISHED
+}
+
+/// Stratégie : personnelle (ownerId) ou d'équipe (teamId), jamais les deux
+/// (invariant garanti par l'API). Le document suit le schéma versionné de
+/// @pika-tactics/tactical-engine ; revision sert au contrôle de concurrence.
+model Strategy {
+  id          String         @id @default(cuid())
+  teamId      String?        @map("team_id")
+  ownerId     String?        @map("owner_id")
+  authorId    String?        @map("author_id")
+  updatedById String?        @map("updated_by_id")
+  mapSlug     String         @map("map_slug") @db.VarChar(48)
+  side        StrategySide
+  status      StrategyStatus @default(DRAFT)
+  title       String         @db.VarChar(80)
+  description String?        @db.VarChar(1000)
+  tags        Json
+  document    Json
+  revision    Int            @default(1)
+  createdAt   DateTime       @default(now()) @map("created_at")
+  updatedAt   DateTime       @updatedAt @map("updated_at")
+
+  team      Team? @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  owner     User? @relation("StrategyOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  author    User? @relation("StrategyAuthor", fields: [authorId], references: [id], onDelete: SetNull)
+  updatedBy User? @relation("StrategyEditor", fields: [updatedById], references: [id], onDelete: SetNull)
+
+  @@index([teamId, updatedAt])
+  @@index([ownerId, updatedAt])
+  @@index([mapSlug])
+  @@map("strategies")
 }

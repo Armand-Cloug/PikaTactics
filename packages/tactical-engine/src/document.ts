@@ -1,0 +1,225 @@
+import { COORDINATE_SPACE } from '@pika-tactics/cs2-data';
+import { z } from 'zod';
+
+/**
+ * Document tactique (Tactical Board), version 1.
+ *
+ * Coordonnées dans le repère normalisé du référentiel (1024 × 1024, origine en
+ * haut à gauche) : indépendantes de l'image de fond. Ordre d'affichage : les
+ * calques du premier (dessous) au dernier (dessus), puis les éléments d'un
+ * calque dans l'ordre du tableau.
+ */
+export const BOARD_SIZE = COORDINATE_SPACE.width;
+export const DOCUMENT_SCHEMA_VERSION = 1;
+
+export const DOCUMENT_LIMITS = {
+  layers: 12,
+  elements: 600,
+  pathPoints: 400,
+  text: 160,
+  label: 4,
+} as const;
+
+export const SIDES = ['T', 'CT'] as const;
+export type Side = (typeof SIDES)[number];
+
+export const COLORS = ['amber', 'ct', 't', 'white', 'red', 'green', 'violet'] as const;
+export type BoardColor = (typeof COLORS)[number];
+
+export const OBJECT_KINDS = ['bomb', 'defuse-kit', 'marker'] as const;
+export type ObjectKind = (typeof OBJECT_KINDS)[number];
+
+export const GRENADE_KINDS = ['smoke', 'flash', 'molotov', 'he', 'decoy'] as const;
+export type GrenadeKind = (typeof GRENADE_KINDS)[number];
+
+export const ELEMENT_TYPES = ['player', 'object', 'grenade', 'path', 'text', 'zone'] as const;
+export type ElementType = (typeof ELEMENT_TYPES)[number];
+
+const identifier = z.string().regex(/^[A-Za-z0-9_-]{1,32}$/, 'Identifiant invalide');
+const coordinate = z.number().finite().min(0).max(BOARD_SIZE);
+
+/** Texte court sur une ligne, sans caractères de contrôle. */
+function plainText(min: number, max: number) {
+  return z
+    .string()
+    .max(max * 2)
+    .transform((value) => value.normalize('NFC').trim())
+    .pipe(
+      z
+        .string()
+        .min(min)
+        .max(max)
+        // eslint-disable-next-line no-control-regex
+        .refine((value) => !/[\u0000-\u001F\u007F]/.test(value), {
+          message: 'Caractères de contrôle interdits',
+        }),
+    );
+}
+
+export const layerSchema = z
+  .object({
+    id: identifier,
+    name: plainText(1, 40),
+    visible: z.boolean(),
+    locked: z.boolean(),
+  })
+  .strict();
+
+const base = { id: identifier, layerId: identifier };
+
+export const playerSchema = z
+  .object({
+    ...base,
+    type: z.literal('player'),
+    side: z.enum(SIDES),
+    label: plainText(0, DOCUMENT_LIMITS.label),
+    x: coordinate,
+    y: coordinate,
+    /** Orientation en degrés (0 = vers le haut, sens horaire) ; null = aucune. */
+    rotation: z.number().int().min(0).max(359).nullable(),
+  })
+  .strict();
+
+export const objectSchema = z
+  .object({
+    ...base,
+    type: z.literal('object'),
+    kind: z.enum(OBJECT_KINDS),
+    x: coordinate,
+    y: coordinate,
+  })
+  .strict();
+
+export const grenadeSchema = z
+  .object({
+    ...base,
+    type: z.literal('grenade'),
+    kind: z.enum(GRENADE_KINDS),
+    /** Point d'impact. */
+    x: coordinate,
+    y: coordinate,
+    /** Position du lanceur (trajectoire tracée jusqu'à l'impact) ; null = impact seul. */
+    from: z.object({ x: coordinate, y: coordinate }).strict().nullable(),
+  })
+  .strict();
+
+export const pathSchema = z
+  .object({
+    ...base,
+    type: z.literal('path'),
+    /** Suite x0, y0, x1, y1… (au moins deux points). */
+    points: z
+      .array(coordinate)
+      .min(4)
+      .max(DOCUMENT_LIMITS.pathPoints * 2)
+      .refine((points) => points.length % 2 === 0, 'Nombre de coordonnées impair'),
+    color: z.enum(COLORS),
+    width: z.number().int().min(1).max(12),
+    dashed: z.boolean(),
+    arrow: z.boolean(),
+  })
+  .strict();
+
+export const textSchema = z
+  .object({
+    ...base,
+    type: z.literal('text'),
+    x: coordinate,
+    y: coordinate,
+    text: plainText(1, DOCUMENT_LIMITS.text),
+    color: z.enum(COLORS),
+    size: z.number().int().min(10).max(48),
+  })
+  .strict();
+
+export const zoneSchema = z
+  .object({
+    ...base,
+    type: z.literal('zone'),
+    x: coordinate,
+    y: coordinate,
+    radius: z
+      .number()
+      .finite()
+      .min(4)
+      .max(BOARD_SIZE / 2),
+    color: z.enum(COLORS),
+  })
+  .strict();
+
+export const elementSchema = z.discriminatedUnion('type', [
+  playerSchema,
+  objectSchema,
+  grenadeSchema,
+  pathSchema,
+  textSchema,
+  zoneSchema,
+]);
+
+export const boardDocumentSchema = z
+  .object({
+    schemaVersion: z.literal(DOCUMENT_SCHEMA_VERSION),
+    layers: z.array(layerSchema).min(1).max(DOCUMENT_LIMITS.layers),
+    elements: z.array(elementSchema).max(DOCUMENT_LIMITS.elements),
+  })
+  .strict()
+  .superRefine((document, context) => {
+    const ids = new Set<string>();
+    for (const item of [...document.layers, ...document.elements]) {
+      if (ids.has(item.id)) {
+        context.addIssue({ code: 'custom', message: `Identifiant dupliqué : ${item.id}` });
+      }
+      ids.add(item.id);
+    }
+    const layerIds = new Set(document.layers.map((layer) => layer.id));
+    for (const element of document.elements) {
+      if (!layerIds.has(element.layerId)) {
+        context.addIssue({
+          code: 'custom',
+          message: `Calque inconnu pour l’élément ${element.id}`,
+        });
+      }
+    }
+  });
+
+export type Layer = z.infer<typeof layerSchema>;
+export type PlayerElement = z.infer<typeof playerSchema>;
+export type ObjectElement = z.infer<typeof objectSchema>;
+export type GrenadeElement = z.infer<typeof grenadeSchema>;
+export type PathElement = z.infer<typeof pathSchema>;
+export type TextElement = z.infer<typeof textSchema>;
+export type ZoneElement = z.infer<typeof zoneSchema>;
+export type BoardElement = z.infer<typeof elementSchema>;
+export type BoardDocument = z.infer<typeof boardDocumentSchema>;
+
+/** Identifiant aléatoire court (Web Crypto : navigateur et Node 22). */
+export function createId(): string {
+  const bytes = new Uint8Array(9);
+  globalThis.crypto.getRandomValues(bytes);
+  return Array.from(bytes, (byte) => byte.toString(36).padStart(2, '0'))
+    .join('')
+    .slice(0, 16);
+}
+
+export interface DefaultLayerNames {
+  players: string;
+  utility: string;
+  notes: string;
+}
+
+export function createDefaultDocument(names: DefaultLayerNames): BoardDocument {
+  return {
+    schemaVersion: DOCUMENT_SCHEMA_VERSION,
+    layers: [
+      { id: createId(), name: names.notes, visible: true, locked: false },
+      { id: createId(), name: names.utility, visible: true, locked: false },
+      { id: createId(), name: names.players, visible: true, locked: false },
+    ],
+    elements: [],
+  };
+}
+
+export function clampCoordinate(value: number): number {
+  if (!Number.isFinite(value)) return 0;
+  return Math.min(BOARD_SIZE, Math.max(0, Math.round(value * 10) / 10));
+}

@@ -96,6 +96,26 @@ export async function exportUserData(db: Database, userId: string) {
         orderBy: { createdAt: 'desc' },
         take: 1000,
       },
+      // Stratégies personnelles complètes ; celles d'équipe appartiennent à
+      // l'équipe et ne sont listées que par titre.
+      personalStrategies: {
+        select: {
+          id: true,
+          title: true,
+          description: true,
+          mapSlug: true,
+          side: true,
+          status: true,
+          tags: true,
+          document: true,
+          createdAt: true,
+          updatedAt: true,
+        },
+      },
+      authoredStrategies: {
+        where: { teamId: { not: null } },
+        select: { id: true, title: true, createdAt: true, team: { select: { slug: true } } },
+      },
     },
   });
   if (!user) throw notFound('Utilisateur introuvable');

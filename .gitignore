@@ -38,3 +38,7 @@ examples/
 .idea/
 .vscode/*
 !.vscode/extensions.json
+
+# Fichiers téléversés en développement (ASSETS_DIR)
+var/
+apps/api/var/

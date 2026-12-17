@@ -22,25 +22,39 @@ Critères de validation :
 - [x] Navigation cohérente (desktop, tablette, mobile vérifiés en captures).
 - [x] Deux langues fonctionnelles (FR/EN, changement persistant).
 - [x] Aucune fausse fonctionnalité présentée comme terminée.
-- [ ] CI exécutée sur GitHub (workflows écrits et validés par actionlint/zizmor, jamais lancés :
-      dépôt non poussé).
-- [ ] Déploiement préproduction (en attente d'autorisation et de configuration du propriétaire).
+- [x] CI exécutée sur GitHub (verte selon le propriétaire ; images construites et publiées sur
+      GHCR).
+- [ ] Déploiement préproduction : autorisé et configuré par le propriétaire ; premier déploiement
+      réussi non encore confirmé.
 
-## 0.2.0 — Tactical Board
+## 0.2.0 — Tactical Board · _implémentée, en cours de validation_
 
 Référentiel cartographique, import de fonds de cartes autorisés, callouts, éditeur, joueurs, objets,
 trajectoires, grenades, annotations, zoom, pan, calques, undo/redo, sauvegarde, chargement, première
-bibliothèque de stratégies (Playbook). Spécification de départ :
+bibliothèque de stratégies (Playbook). Spécification et écarts :
 [specifications/tactical-board-v0.2.md](specifications/tactical-board-v0.2.md).
 
-Critères : éditeur utilisable au clavier et à la souris, sauvegarde/chargement fiables (tests
-d'intégration), undo/redo testé, cartes réelles à partir des fichiers du jeu avec provenance
-enregistrée (ADR 0010), permissions d'équipe appliquées aux stratégies.
+Critères de validation :
+
+- [x] Éditeur utilisable au clavier et à la souris (raccourcis, liste textuelle des éléments ;
+      E2E).
+- [x] Sauvegarde/chargement fiables : intégration (révision, conflit 409, documents invalides) et
+      E2E (rechargement après enregistrement et après publication).
+- [x] Undo/redo testé (unitaires + E2E).
+- [x] Permissions d'équipe appliquées aux stratégies (intégration : non-membre 404, brouillons,
+      publication).
+- [ ] Cartes réelles : import avec provenance opérationnel (intégration + E2E sur une image de
+      test) ; **aucun radar réel encore importé** (extraction des fichiers du jeu puis import par
+      l'administrateur sur chaque environnement).
+- [ ] Déployée et vérifiée en préproduction.
+
+Écarts documentés dans la spécification : pas de pincement tactile, pas de brouillon local, pas
+d'alignement ni de lasso (reportés en v0.3).
 
 ## 0.3.0 — Tactical Engine
 
 Timeline complète, keyframes, animations, phases, événements, variantes, embranchements,
-versionnement, Briefing Mode.
+versionnement, Briefing Mode. Reportés de la v0.2 : alignement/distribution, sélection au lasso.
 
 ## 0.4.0 — Teams & Collaboration
 

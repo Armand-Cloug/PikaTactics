@@ -17,7 +17,16 @@ export type AuditAction =
   | 'admin.user.ban'
   | 'admin.user.unban'
   | 'admin.user.role'
-  | 'admin.role.bootstrap';
+  | 'admin.role.bootstrap'
+  | 'admin.map.create'
+  | 'admin.map.update'
+  | 'admin.map.background'
+  | 'admin.map.delete'
+  | 'strategy.create'
+  | 'strategy.duplicate'
+  | 'strategy.publish'
+  | 'strategy.unpublish'
+  | 'strategy.delete';
 
 export interface AuditEntry {
   actorId: string | null;

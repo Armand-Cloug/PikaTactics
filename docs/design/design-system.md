@@ -10,17 +10,17 @@ Tailwind 4 (`@import '@pika-tactics/ui/tokens.css'`, `@source` sur `packages/ui/
 
 ## Tokens
 
-| Token                                    | Valeur                            | Usage                                       |
-| ---------------------------------------- | --------------------------------- | ------------------------------------------- |
-| `bg`                                     | `#0B0F14`                         | Fond de page                                |
-| `bg-2`                                   | `#151C25`                         | Barre latérale, panneaux                    |
-| `raised`                                 | `#1C2632`                         | Survol, éléments surélevés, champs actifs   |
-| `overlay`                                | `#222E3C`                         | Menus, dialogues                            |
-| `line` / `line-strong`                   | `#2A3747` / `#3A4B60`             | Bordures, séparateurs, bordures de champs   |
-| `fg` / `fg-2` / `fg-3`                   | `#F1F5F9` / `#94A3B8` / `#8593A8` | Texte principal, secondaire, tertiaire      |
-| `accent`                                 | `#F59E0B`                         | Action principale, élément actif, surtitres |
-| `ct` / `t`                               | `#3B82F6` / `#D97706`             | Camps Counter-Terrorist / Terrorist         |
-| `success` / `danger` / `info` / `violet` | —                                 | États, rôles in-game                        |
+| Token                                    | Valeur                            | Usage                                                                                |
+| ---------------------------------------- | --------------------------------- | ------------------------------------------------------------------------------------ |
+| `bg`                                     | `#0B0F14`                         | Fond de page                                                                         |
+| `bg-2`                                   | `#151C25`                         | Barre latérale, panneaux                                                             |
+| `raised`                                 | `#1C2632`                         | Survol, éléments surélevés, champs actifs                                            |
+| `overlay`                                | `#222E3C`                         | Menus, dialogues                                                                     |
+| `line` / `line-strong`                   | `#2A3747` / `#3A4B60`             | Bordures, séparateurs, bordures de champs                                            |
+| `fg` / `fg-2` / `fg-3`                   | `#F1F5F9` / `#94A3B8` / `#8593A8` | Texte principal, secondaire, tertiaire                                               |
+| `accent`                                 | `#F59E0B`                         | Action principale, élément actif, surtitres                                          |
+| `side-ct` / `side-t`                     | `#3B82F6` / `#D97706`             | Camps CT / T (préfixe `side-` : un token `t` entrerait en collision avec `border-t`) |
+| `success` / `danger` / `info` / `violet` | —                                 | États, rôles in-game                                                                 |
 
 Contrastes vérifiés (WCAG 2.2) : `fg-2` ≥ 5.9:1 et `fg-3` ≥ 4.9:1 sur `bg`, `bg-2`, `raised` ;
 texte `accent-fg` sur `accent` 8.9:1. Ne pas poser de petit texte `fg-3` sur `overlay` (4.4:1).

@@ -58,6 +58,8 @@ COPY --from=prod-deps /repo/node_modules ./node_modules
 COPY --from=builder /repo/apps/api/package.json ./apps/api/package.json
 COPY --from=builder /repo/apps/api/dist ./apps/api/dist
 WORKDIR /repo/apps/api
+# Fonds de carte téléversés : seul répertoire inscriptible (volume persistant).
+RUN mkdir -p /data/assets && chown node:node /data/assets && chmod 750 /data/assets
 # Code et dépendances appartiennent à root (lecture seule pour le processus).
 USER node
 EXPOSE 4000

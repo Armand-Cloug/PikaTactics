@@ -103,6 +103,9 @@ services:
     environment:
       <<: *app-env
       PORT: '4000'
+      ASSETS_DIR: /data/assets
+    volumes:
+      - assets:/data/assets
     depends_on:
       migrate:
         condition: service_completed_successfully
@@ -151,3 +154,4 @@ services:
 
 volumes:
   dbdata:
+  assets:

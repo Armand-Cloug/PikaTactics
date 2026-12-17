@@ -9,6 +9,7 @@ const TABS = [
   { key: 'overview', href: '/admin', requires: 'admin.access' },
   { key: 'users', href: '/admin/users', requires: 'admin.users.read' },
   { key: 'audit', href: '/admin/audit', requires: 'admin.audit.read' },
+  { key: 'maps', href: '/admin/maps', requires: 'admin.referential.manage' },
 ] as const;
 
 export function AdminTabs({ permissions }: { permissions: PlatformPermission[] }) {
@@ -17,7 +18,8 @@ export function AdminTabs({ permissions }: { permissions: PlatformPermission[] }
   return (
     <nav aria-label={t('overview')} className="flex gap-1 overflow-x-auto border-b border-line">
       {TABS.filter((tab) => permissions.includes(tab.requires)).map((tab) => {
-        const active = pathname === tab.href;
+        const active =
+          pathname === tab.href || (tab.href !== '/admin' && pathname.startsWith(`${tab.href}/`));
         return (
           <Link
             key={tab.key}

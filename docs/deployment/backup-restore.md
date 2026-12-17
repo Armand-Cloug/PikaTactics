@@ -9,6 +9,7 @@
 | Donnée         | Sauvegarde                                                              |
 | -------------- | ----------------------------------------------------------------------- |
 | MariaDB        | Dump logique `mariadb-dump` (volume `pika-tactics_dbdata`)              |
+| Fonds de carte | Archive du volume `pika-tactics_assets` (radars importés, v0.2)         |
 | Redis          | Rien : cache et état éphémère (et données Leetify, jamais sauvegardées) |
 | `.env` serveur | Par le propriétaire, hors du serveur, chiffré (contient les secrets)    |
 | Images         | GHCR (tags immuables)                                                   |
@@ -27,6 +28,15 @@ docker compose exec -T db sh -c 'MYSQL_PWD="$MARIADB_ROOT_PASSWORD" exec mariadb
   --single-transaction --routines --triggers --events --databases pika_tactics' \
   | gzip -9 > "backups/manual-$(date -u +%Y%m%dT%H%M%SZ).sql.gz"
 ```
+
+Fonds de carte (fichiers adressés par contenu, jamais modifiés une fois écrits) :
+
+```bash
+docker run --rm -v pika-tactics_assets:/data:ro -v "$PWD/backups:/backup" \
+  debian:bookworm-slim tar -czf "/backup/assets-$(date -u +%Y%m%dT%H%M%SZ).tar.gz" -C /data .
+```
+
+Ils peuvent aussi être réimportés depuis les fichiers du jeu (provenance enregistrée en base).
 
 Recommandé : tâche cron quotidienne (utilisateur `deploy`) + copie hors serveur chiffrée
 (ex. `age`/`gpg` vers un stockage distinct). Rétention suggérée : 7 quotidiennes, 4 hebdomadaires.

@@ -1,0 +1,237 @@
+'use client';
+
+import {
+  canRedo,
+  canUndo,
+  commit,
+  createHistory,
+  redo,
+  undo,
+  type BoardColor,
+  type BoardDocument,
+  type GrenadeKind,
+  type History,
+  type ObjectKind,
+  type Side,
+} from '@pika-tactics/tactical-engine';
+import { createContext, useContext } from 'react';
+import { createStore, useStore, type StoreApi } from 'zustand';
+
+export const TOOLS = [
+  'select',
+  'pan',
+  'player',
+  'object',
+  'grenade',
+  'draw',
+  'arrow',
+  'text',
+  'zone',
+  'eraser',
+] as const;
+export type Tool = (typeof TOOLS)[number];
+
+export const TOOL_SHORTCUTS: Record<Tool, string> = {
+  select: 'V',
+  pan: 'H',
+  player: 'P',
+  object: 'O',
+  grenade: 'G',
+  draw: 'D',
+  arrow: 'A',
+  text: 'T',
+  zone: 'Z',
+  eraser: 'E',
+};
+
+export const ZOOM = { min: 0.5, max: 8 } as const;
+
+export interface ToolOptions {
+  side: Side;
+  color: BoardColor;
+  objectKind: ObjectKind;
+  grenadeKind: GrenadeKind;
+  width: number;
+  dashed: boolean;
+  arrowHead: boolean;
+  textSize: number;
+}
+
+export interface StrategyMeta {
+  title: string;
+  side: Side;
+  status: 'DRAFT' | 'PUBLISHED';
+  description: string | null;
+  tags: string[];
+}
+
+export type SaveState = 'idle' | 'saving' | 'error' | 'conflict';
+
+export interface BoardState {
+  history: History;
+  /** Dernier document confirmé par l'API (comparaison par référence). */
+  saved: BoardDocument;
+  revision: number;
+  saveState: SaveState;
+  lastSavedAt: number | null;
+  meta: StrategyMeta;
+  readOnly: boolean;
+  tool: Tool;
+  options: ToolOptions;
+  activeLayerId: string;
+  selection: string[];
+  view: { zoom: number; x: number; y: number };
+  showCallouts: boolean;
+
+  apply(next: BoardDocument, selection?: string[]): void;
+  undo(): void;
+  redo(): void;
+  setTool(tool: Tool): void;
+  setOptions(options: Partial<ToolOptions>): void;
+  setActiveLayer(id: string): void;
+  select(ids: string[]): void;
+  toggleSelection(id: string): void;
+  setView(view: Partial<BoardState['view']>): void;
+  toggleCallouts(): void;
+  markSaving(): void;
+  markSaved(document: BoardDocument, revision: number, meta?: Partial<StrategyMeta>): void;
+  markError(state: 'error' | 'conflict'): void;
+}
+
+export interface BoardInit {
+  document: BoardDocument;
+  revision: number;
+  meta: StrategyMeta;
+  readOnly: boolean;
+}
+
+function topLayerId(document: BoardDocument): string {
+  return document.layers.at(-1)?.id ?? '';
+}
+
+export function createBoardStore(init: BoardInit): StoreApi<BoardState> {
+  return createStore<BoardState>()((set, get) => ({
+    history: createHistory(init.document),
+    saved: init.document,
+    revision: init.revision,
+    saveState: 'idle',
+    lastSavedAt: null,
+    meta: init.meta,
+    readOnly: init.readOnly,
+    tool: 'select',
+    options: {
+      side: init.meta.side,
+      color: 'amber',
+      objectKind: 'bomb',
+      grenadeKind: 'smoke',
+      width: 4,
+      dashed: false,
+      arrowHead: true,
+      textSize: 18,
+    },
+    activeLayerId: topLayerId(init.document),
+    selection: [],
+    view: { zoom: 1, x: 0, y: 0 },
+    showCallouts: true,
+
+    apply(next, selection) {
+      const { history, readOnly } = get();
+      if (readOnly || next === history.present) {
+        if (selection) set({ selection });
+        return;
+      }
+      const ids = new Set(next.elements.map((element) => element.id));
+      const layerIds = new Set(next.layers.map((layer) => layer.id));
+      set((state) => ({
+        history: commit(history, next),
+        selection: (selection ?? state.selection).filter((id) => ids.has(id)),
+        activeLayerId: layerIds.has(state.activeLayerId) ? state.activeLayerId : topLayerId(next),
+      }));
+    },
+    undo() {
+      const { history } = get();
+      if (!canUndo(history)) return;
+      const next = undo(history);
+      set((state) => syncAfterTimeTravel(state, next));
+    },
+    redo() {
+      const { history } = get();
+      if (!canRedo(history)) return;
+      const next = redo(history);
+      set((state) => syncAfterTimeTravel(state, next));
+    },
+    setTool(tool) {
+      set({ tool });
+    },
+    setOptions(options) {
+      set((state) => ({ options: { ...state.options, ...options } }));
+    },
+    setActiveLayer(id) {
+      set({ activeLayerId: id });
+    },
+    select(ids) {
+      set({ selection: ids });
+    },
+    toggleSelection(id) {
+      set((state) => ({
+        selection: state.selection.includes(id)
+          ? state.selection.filter((value) => value !== id)
+          : [...state.selection, id],
+      }));
+    },
+    setView(view) {
+      set((state) => {
+        const next = { ...state.view, ...view };
+        next.zoom = Math.min(ZOOM.max, Math.max(ZOOM.min, next.zoom));
+        return { view: next };
+      });
+    },
+    toggleCallouts() {
+      set((state) => ({ showCallouts: !state.showCallouts }));
+    },
+    markSaving() {
+      set({ saveState: 'saving' });
+    },
+    markSaved(document, revision, meta) {
+      set((state) => ({
+        saved: document,
+        revision,
+        saveState: 'idle',
+        lastSavedAt: Date.now(),
+        meta: meta ? { ...state.meta, ...meta } : state.meta,
+      }));
+    },
+    markError(saveState) {
+      set({ saveState });
+    },
+  }));
+}
+
+function syncAfterTimeTravel(state: BoardState, history: History): Partial<BoardState> {
+  const ids = new Set(history.present.elements.map((element) => element.id));
+  const layerIds = new Set(history.present.layers.map((layer) => layer.id));
+  return {
+    history,
+    selection: state.selection.filter((id) => ids.has(id)),
+    activeLayerId: layerIds.has(state.activeLayerId)
+      ? state.activeLayerId
+      : topLayerId(history.present),
+  };
+}
+
+export const BoardStoreContext = createContext<StoreApi<BoardState> | null>(null);
+
+export function useBoard<T>(selector: (state: BoardState) => T): T {
+  const store = useContext(BoardStoreContext);
+  if (!store) throw new Error('BoardStoreContext manquant');
+  return useStore(store, selector);
+}
+
+export function useBoardApi(): StoreApi<BoardState> {
+  const store = useContext(BoardStoreContext);
+  if (!store) throw new Error('BoardStoreContext manquant');
+  return store;
+}
+
+export const selectDocument = (state: BoardState) => state.history.present;
+export const selectDirty = (state: BoardState) => state.history.present !== state.saved;

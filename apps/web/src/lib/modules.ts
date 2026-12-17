@@ -32,8 +32,8 @@ export interface ModuleDefinition {
 
 export const MODULES: readonly ModuleDefinition[] = [
   { key: 'dashboard', group: 'workspace', icon: 'layout-dashboard', href: '/dashboard' },
-  { key: 'tacticalBoard', group: 'workspace', icon: 'map', plannedFor: 'v0.2' },
-  { key: 'playbook', group: 'workspace', icon: 'book-open', plannedFor: 'v0.2' },
+  { key: 'tacticalBoard', group: 'workspace', icon: 'map', href: '/board' },
+  { key: 'playbook', group: 'workspace', icon: 'book-open', href: '/playbook' },
   { key: 'utilityLab', group: 'workspace', icon: 'flame', plannedFor: 'v0.5' },
   { key: 'economy', group: 'workspace', icon: 'coins', plannedFor: 'v0.6' },
   { key: 'teams', group: 'team', icon: 'users', href: '/teams' },
