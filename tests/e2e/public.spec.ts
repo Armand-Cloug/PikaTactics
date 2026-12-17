@@ -28,10 +28,12 @@ test.describe('pages publiques', () => {
   });
 
   test('les codes d’erreur de connexion sont affichés', async ({ page }) => {
+    // Hors de <main> : l'annonceur de route de Next (role="alert", vide).
+    const alerts = page.getByRole('main').getByRole('alert');
     await page.goto('/en/login?error=banned');
-    await expect(page.getByRole('alert')).toContainText('suspended');
+    await expect(alerts).toContainText('suspended');
     await page.goto('/en/login?error=<script>');
-    await expect(page.getByRole('alert')).toHaveCount(0);
+    await expect(alerts).toHaveCount(0);
   });
 
   test('un espace protégé redirige vers la connexion', async ({ page }) => {
