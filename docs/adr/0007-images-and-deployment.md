@@ -6,6 +6,9 @@ Date : 2026-12-17 · Statut : acceptée
   (bundles esbuild + dépendances de production), `migrate` (`prisma migrate deploy`). Base
   `node:22-bookworm-slim` par digest, `turbo prune`, `npm ci --ignore-scripts`, utilisateur `node`,
   `HEALTHCHECK`. MariaDB : miroir GHCR `pika-tactics/db:11.4` ; Redis par digest.
+- Étape finale : `apt-get upgrade` (correctifs Debian publiés après l'image Node, qui n'est pas
+  reconstruite à chaque correctif) et suppression de npm, corepack et yarn (inutiles à l'exécution,
+  ils portaient toutes les failles npm relevées par Trivy en CI le 2026-12-17).
 - Tags immuables `X.Y.Z-build.N.A` et `sha-<commit>` ; `X.Y.Z` seulement sur tag git `vX.Y.Z`.
   Trivy bloquant, SBOM et provenance attestés.
 - Migrations : service `migrate` lancé par le déploiement **après sauvegarde**, jamais au

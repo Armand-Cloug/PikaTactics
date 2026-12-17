@@ -13,8 +13,10 @@ ENV TURBO_TELEMETRY_DISABLED=1 \
     NPM_CONFIG_AUDIT=false \
     CHECKPOINT_DISABLE=1 \
     PRISMA_HIDE_UPDATE_MESSAGE=1
-# openssl : détection de plateforme du moteur de schéma Prisma.
+# openssl : détection de plateforme du moteur de schéma Prisma. upgrade :
+# correctifs de sécurité Debian publiés après l'image Node.
 RUN apt-get update \
+ && DEBIAN_FRONTEND=noninteractive apt-get upgrade -y --no-install-recommends \
  && apt-get install -y --no-install-recommends openssl ca-certificates \
  && rm -rf /var/lib/apt/lists/*
 WORKDIR /repo
@@ -31,6 +33,10 @@ RUN --mount=type=cache,target=/root/.npm npm ci --ignore-scripts \
  && npm rebuild @prisma/engines prisma
 
 FROM base AS runner
+# Retrait des gestionnaires de paquets livrés avec Node (npm, corepack, yarn),
+# inutiles à l'exécution et porteurs de dépendances vulnérables.
+RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack /opt/yarn-* \
+      /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /usr/local/bin/yarn /usr/local/bin/yarnpkg
 ARG APP_VERSION=0.0.0-dev
 ARG APP_COMMIT=unknown
 LABEL fr.cloug.project="pika-tactics" \

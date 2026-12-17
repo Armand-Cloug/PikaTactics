@@ -33,6 +33,14 @@ COPY --from=pruner /repo/out/json/ ./
 RUN --mount=type=cache,target=/root/.npm npm ci --omit=dev --omit=optional --ignore-scripts
 
 FROM ${NODE_IMAGE} AS runner
+# Sécurité : correctifs Debian publiés après l'image Node, puis retrait des
+# gestionnaires de paquets livrés avec Node (npm, corepack, yarn), inutiles à
+# l'exécution et porteurs de dépendances vulnérables.
+RUN apt-get update \
+ && DEBIAN_FRONTEND=noninteractive apt-get upgrade -y --no-install-recommends \
+ && rm -rf /var/lib/apt/lists/* \
+ && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack /opt/yarn-* \
+      /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /usr/local/bin/yarn /usr/local/bin/yarnpkg
 ARG APP_VERSION=0.0.0-dev
 ARG APP_COMMIT=unknown
 LABEL fr.cloug.project="pika-tactics" \
