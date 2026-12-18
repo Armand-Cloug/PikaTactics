@@ -478,10 +478,6 @@
     "details": "Details",
     "publish": "Publish",
     "unpublish": "Back to draft",
-    "conflictTitle": "Edited elsewhere",
-    "conflictText": "Someone saved this strategy since you opened it. Reload to see their version (your unsaved changes will be lost) or overwrite it with yours.",
-    "reload": "Reload",
-    "overwrite": "Overwrite with mine",
     "leaveWarning": "Some changes are not saved.",
     "tools": {
       "label": "Tools",
@@ -694,6 +690,47 @@
         "phases": "Phases",
         "branches": "Variants"
       }
+    },
+    "collab": {
+      "connecting": "Connecting to the session…",
+      "offline": "Offline: reconnecting…",
+      "offlinePending": "Offline: changes kept on this device",
+      "denied": "Access removed: editing disabled",
+      "stale": "Document replaced: reloading…",
+      "notSaved": "Some changes could not be saved yet. They are kept and will be sent as soon as possible.",
+      "peers": "{count, plural, one {# other participant} other {# other participants}}",
+      "peerBriefing": "{name} (Briefing)"
+    },
+    "comments": {
+      "title": "Comments ({count})",
+      "filter": "Filter comments",
+      "scope": {
+        "phase": "This phase",
+        "all": "All"
+      },
+      "showResolved": "Resolved",
+      "loading": "Loading…",
+      "empty": "No comments.",
+      "new": "New comment",
+      "placeholder": "Comment on this phase… (Ctrl+Enter to send)",
+      "replyPlaceholder": "Reply…",
+      "send": "Comment",
+      "sendReply": "Reply",
+      "reply": "Reply",
+      "cancel": "Cancel",
+      "edit": "Edit",
+      "saveEdit": "Save",
+      "resolve": "Resolve",
+      "reopen": "Reopen",
+      "delete": "Delete",
+      "confirmDelete": "Delete this comment and its replies?",
+      "resolvedBy": "Resolved by {name}",
+      "by": "Comment by {name}",
+      "deletedUser": "Deleted account",
+      "element": "element",
+      "anchorPhase": "Phase “{phase}”",
+      "anchorElement": "Phase “{phase}” · {element}",
+      "anchorGone": "Phase deleted since"
     }
   },
   "adminMaps": {
@@ -823,7 +860,14 @@
     "stop": "Stop",
     "fullscreen": "Full screen",
     "exitFullscreen": "Exit full screen",
-    "keyboardHint": "→ / Space: next phase (animated) · ←: previous · K: play all · F: full screen"
+    "keyboardHint": "→ / Space: next phase (animated) · ←: previous · K: play all · F: full screen",
+    "present": "Present",
+    "stopPresenting": "Stop presenting",
+    "presentingNotice": "{count, plural, =0 {You are presenting: participants who open this Briefing follow your phases.} one {You are presenting to # participant.} other {You are presenting to # participants.}}",
+    "followingNotice": "{name} is presenting: you follow their phase.",
+    "presenterNotice": "{name} is presenting.",
+    "unfollow": "Stop following",
+    "follow": "Follow"
   },
   "invite": {
     "eyebrow": "Team invitation",

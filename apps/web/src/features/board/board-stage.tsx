@@ -16,6 +16,7 @@ import {
   translateAtPhase,
   updateElement,
   type BoardElement,
+  type MapLevel,
 } from '@pika-tactics/tactical-engine';
 import type Konva from 'konva';
 import type { KonvaEventObject } from 'konva/lib/Node';
@@ -40,8 +41,9 @@ import {
 } from 'react-konva';
 import type { Locale } from '@pika-tactics/types';
 import type { MapDetail } from '@/lib/api-types';
+import { useSession } from '../collab/session-context';
 import { BOARD_COLORS, GRENADE_STYLE, SIDE_COLORS, SURFACE } from './palette';
-import { selectDocument, useBoard, useBoardApi } from './store';
+import { selectDocument, useBoard, useBoardApi, type Peer } from './store';
 
 type Point = { x: number; y: number };
 type Draft =
@@ -451,6 +453,84 @@ function MapBackground({
   );
 }
 
+/**
+ * Présence des autres participants (éditeur) : sélections et curseurs, dans
+ * la couleur de chacun, sur l'étage affiché.
+ */
+function RemotePresence({
+  peers,
+  scene,
+  level,
+  scale,
+}: {
+  peers: Peer[];
+  scene: BoardElement[];
+  level: MapLevel;
+  scale: number;
+}) {
+  const byId = useMemo(() => new Map(scene.map((element) => [element.id, element])), [scene]);
+  const editors = peers.filter((peer) => peer.mode === 'edit');
+  return (
+    <Layer listening={false}>
+      {editors.flatMap((peer) =>
+        (peer.selection ?? []).flatMap((id) => {
+          const element = byId.get(id);
+          if (!element) return [];
+          return [
+            <Rect
+              key={`${peer.clientId}-${id}`}
+              {...bounds(element)}
+              stroke={peer.user.color}
+              strokeWidth={2 / scale}
+              cornerRadius={2}
+              opacity={0.9}
+            />,
+          ];
+        }),
+      )}
+      {editors.map((peer) =>
+        peer.cursor && peer.cursor.level === level ? (
+          <Group
+            key={peer.clientId}
+            x={peer.cursor.x}
+            y={peer.cursor.y}
+            scaleX={1 / scale}
+            scaleY={1 / scale}
+          >
+            <Line
+              points={[0, 0, 0, 16, 4.5, 12, 7.5, 19, 10, 18, 7, 11, 12.5, 11]}
+              closed
+              fill={peer.user.color}
+              stroke="#0B0F14"
+              strokeWidth={1.2}
+            />
+            <Rect
+              x={12}
+              y={18}
+              width={Math.min(160, peer.user.name.length * 7 + 12)}
+              height={18}
+              fill={peer.user.color}
+              cornerRadius={3}
+            />
+            <Text
+              x={18}
+              y={21}
+              width={Math.min(160, peer.user.name.length * 7 + 12) - 10}
+              text={peer.user.name}
+              fontSize={12}
+              fontFamily={FONT_SANS}
+              fontStyle="600"
+              fill="#0B0F14"
+              ellipsis
+              wrap="none"
+            />
+          </Group>
+        ) : null,
+      )}
+    </Layer>
+  );
+}
+
 export default function BoardStage({
   map,
   locale,
@@ -478,6 +558,8 @@ export default function BoardStage({
   const branchId = useBoard((state) => state.branchId);
   const level = useBoard((state) => state.level);
   const playback = useBoard((state) => state.playback);
+  const peers = useBoard((state) => state.peers);
+  const sessionRef = useSession();
   // État affiché : phase courante, ou transition interpolée pendant la lecture,
   // limité à l'étage affiché.
   const scene = useMemo(
@@ -548,7 +630,7 @@ export default function BoardStage({
 
   function place(element: BoardElement) {
     const state = api.getState();
-    const current = state.history.present;
+    const current = state.document;
     if (current.elements.length >= DOCUMENT_LIMITS.elements) {
       onLimit();
       return;
@@ -589,7 +671,7 @@ export default function BoardStage({
           layerId,
           type: 'player',
           side: state.options.side,
-          label: nextPlayerLabel(state.history.present, state.options.side),
+          label: nextPlayerLabel(state.document, state.options.side),
           x: point.x,
           y: point.y,
           rotation: null,
@@ -626,9 +708,11 @@ export default function BoardStage({
   }
 
   function onPointerMove(event: KonvaEventObject<MouseEvent | TouchEvent>) {
-    if (!draft) return;
     const stage = event.target.getStage();
     if (!stage) return;
+    // Curseur partagé avec les autres participants.
+    if (interactive) sessionRef.current?.cursor(boardPoint(stage));
+    if (!draft) return;
     if (draft.kind === 'pan') {
       const pointer = stage.getPointerPosition();
       if (!pointer) return;
@@ -671,7 +755,7 @@ export default function BoardStage({
     if (draft.kind === 'lasso') {
       // Éléments des calques visibles, sur l'étage et à la phase affichés.
       const visible = new Set(
-        state.history.present.layers.filter((layer) => layer.visible).map((layer) => layer.id),
+        state.document.layers.filter((layer) => layer.visible).map((layer) => layer.id),
       );
       const found = elementsInLasso(
         scene.filter((element) => visible.has(element.layerId)),
@@ -759,8 +843,8 @@ export default function BoardStage({
     const state = api.getState();
     if (tool === 'eraser' && editable) {
       event.cancelBubble = true;
-      if (isEditableLayer(state.history.present, element.layerId)) {
-        state.apply(removeElements(state.history.present, [element.id]));
+      if (isEditableLayer(state.document, element.layerId)) {
+        state.apply(removeElements(state.document, [element.id]));
       }
       return;
     }
@@ -791,7 +875,7 @@ export default function BoardStage({
     const state = api.getState();
     state.apply(
       translateAtPhase(
-        state.history.present,
+        state.document,
         state.phaseIndex,
         ids,
         Math.round(x),
@@ -803,7 +887,7 @@ export default function BoardStage({
 
   function onElementDoubleClick(element: BoardElement) {
     if (element.type !== 'text' || !editable) return;
-    if (!isEditableLayer(api.getState().history.present, element.layerId)) return;
+    if (!isEditableLayer(api.getState().document, element.layerId)) return;
     setTextDraft({ x: element.x, y: element.y, id: element.id, value: element.text });
   }
 
@@ -813,8 +897,8 @@ export default function BoardStage({
     const state = api.getState();
     if (textDraft.id) {
       const next = value
-        ? updateElement(state.history.present, textDraft.id, { text: value })
-        : removeElements(state.history.present, [textDraft.id]);
+        ? updateElement(state.document, textDraft.id, { text: value })
+        : removeElements(state.document, [textDraft.id]);
       state.apply(next);
     } else if (value) {
       place({
@@ -879,7 +963,10 @@ export default function BoardStage({
           onTouchMove={onPointerMove}
           onMouseUp={onPointerUp}
           onTouchEnd={onPointerUp}
-          onMouseLeave={onPointerUp}
+          onMouseLeave={() => {
+            sessionRef.current?.cursor(null);
+            onPointerUp();
+          }}
           onWheel={onWheel}
         >
           <MapBackground map={map} locale={locale} showCallouts={showCallouts} zoom={view.zoom} />
@@ -924,6 +1011,9 @@ export default function BoardStage({
               ) : null,
             )}
           </Layer>
+          {interactive && peers.length > 0 ? (
+            <RemotePresence peers={peers} scene={scene} level={level} scale={scale} />
+          ) : null}
           <Layer listening={false}>
             {!dragging && interactive
               ? scene

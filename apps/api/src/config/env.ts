@@ -49,6 +49,17 @@ const envSchema = z
         'MAP_EXTRACTOR_TOKEN : 32 caractères minimum',
       ),
 
+    /**
+     * URL interne du service collaboratif (réseau Docker interne). L'API l'avertit
+     * quand des droits changent (révocation immédiate). Vide = revérification
+     * périodique seulement (COLLAB_REVALIDATE_SECONDS côté collaboration).
+     */
+    COLLAB_INTERNAL_URL: z
+      .string()
+      .optional()
+      .transform((value) => (value ? value : undefined))
+      .pipe(z.url().optional()),
+
     /** Clé Steam Web API (optionnelle). Sans clé : profil public steamcommunity.com (pseudo, avatar). */
     STEAM_WEB_API_KEY: z
       .string()

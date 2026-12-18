@@ -10,6 +10,8 @@ import {
   strategyTagsSchema,
   updateGameMapSchema,
   updateStrategySchema,
+  createCommentSchema,
+  updateCommentSchema,
 } from './index';
 
 const document = () =>
@@ -74,10 +76,33 @@ describe('stratégies', () => {
     );
   });
 
-  it('mise à jour : révision obligatoire et au moins une modification', () => {
-    expect(updateStrategySchema.safeParse({ title: 'X2' }).success).toBe(false);
+  it('mise à jour : révision obligatoire pour le document, au moins une modification', () => {
+    // v0.4 : le document vit dans la session collaborative ; les métadonnées
+    // (titre, statut…) n'y touchent pas et se modifient sans révision.
+    expect(updateStrategySchema.safeParse({ title: 'X2' }).success).toBe(true);
     expect(updateStrategySchema.safeParse({ revision: 3 }).success).toBe(false);
+    expect(updateStrategySchema.safeParse({}).success).toBe(false);
     expect(updateStrategySchema.safeParse({ revision: 3, status: 'PUBLISHED' }).success).toBe(true);
+    // Remplacer le document exige toujours la révision (contrôle de concurrence).
+    const withoutRevision = updateStrategySchema.safeParse({ document: document() });
+    expect(withoutRevision.success).toBe(false);
+    expect(withoutRevision.error?.issues[0]?.path).toEqual(['revision']);
+    expect(updateStrategySchema.safeParse({ revision: 3, document: document() }).success).toBe(
+      true,
+    );
+  });
+
+  it('commentaires : texte borné, repères valides, au moins une modification', () => {
+    expect(createCommentSchema.safeParse({ body: 'Smoke à 1:40' }).success).toBe(true);
+    expect(
+      createCommentSchema.safeParse({ body: 'Ok', phaseId: 'phase-1', elementId: 'p1' }).success,
+    ).toBe(true);
+    expect(createCommentSchema.safeParse({ body: '' }).success).toBe(false);
+    expect(createCommentSchema.safeParse({ body: 'x'.repeat(1001) }).success).toBe(false);
+    expect(createCommentSchema.safeParse({ body: 'Ok', phaseId: '../x' }).success).toBe(false);
+    expect(createCommentSchema.safeParse({ body: 'Ok', authorId: 'u1' }).success).toBe(false);
+    expect(updateCommentSchema.safeParse({}).success).toBe(false);
+    expect(updateCommentSchema.safeParse({ resolved: true }).success).toBe(true);
   });
 
   it('document : taille sérialisée limitée', () => {

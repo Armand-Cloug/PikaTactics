@@ -20,6 +20,27 @@ const envSchema = z.object({
     .min(1024)
     .max(16 * 1024 * 1024)
     .default(256 * 1024),
+  /** Connexions simultanées sur un même document. */
+  COLLAB_MAX_CONNECTIONS_PER_DOCUMENT: z.coerce.number().int().min(1).max(1000).default(50),
+  /** Enregistrement : après une pause (ms), et au plus tard après (ms) d'édition continue. */
+  COLLAB_STORE_DEBOUNCE_MS: z.coerce.number().int().min(100).max(60_000).default(2000),
+  COLLAB_STORE_MAX_DEBOUNCE_MS: z.coerce.number().int().min(1000).max(300_000).default(10_000),
+  /** Revérification des droits de chaque connexion auprès de l'API (s). */
+  COLLAB_REVALIDATE_SECONDS: z.coerce.number().int().min(5).max(600).default(30),
+  /** Taille maximale de l'état Yjs d'un document (octets) ; au-delà, compaction forcée. */
+  COLLAB_MAX_DOCUMENT_BYTES: z.coerce
+    .number()
+    .int()
+    .min(64 * 1024)
+    .max(4 * 1024 * 1024)
+    .default(2 * 1024 * 1024),
+  /** Compaction à la fermeture du document au-delà de cette taille (octets). */
+  COLLAB_COMPACT_BYTES: z.coerce
+    .number()
+    .int()
+    .min(16 * 1024)
+    .max(4 * 1024 * 1024)
+    .default(512 * 1024),
   APP_VERSION: z.string().default('0.0.0-dev'),
 });
 

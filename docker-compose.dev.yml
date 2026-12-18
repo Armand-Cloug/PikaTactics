@@ -105,6 +105,7 @@ services:
       <<: *app-env
       PORT: '4000'
       ASSETS_DIR: /data/assets
+      COLLAB_INTERNAL_URL: http://collaboration:4100
     volumes:
       - assets:/data/assets
     depends_on:

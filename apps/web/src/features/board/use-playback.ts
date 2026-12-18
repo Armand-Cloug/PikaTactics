@@ -35,7 +35,7 @@ export function usePlayback() {
     (options: { from?: number; until?: number } = {}) => {
       stop();
       const state = api.getState();
-      const phases = getTrack(state.history.present, state.branchId).phases;
+      const phases = getTrack(state.document, state.branchId).phases;
       const last = Math.min(options.until ?? phases.length - 1, phases.length - 1);
       let start = options.from ?? state.phaseIndex;
       if (start >= last) start = 0;
@@ -55,7 +55,7 @@ export function usePlayback() {
         }
         started = true;
         const duration =
-          getTrack(current.history.present, current.branchId).phases[toIndex]?.duration ?? 0;
+          getTrack(current.document, current.branchId).phases[toIndex]?.duration ?? 0;
         const elapsed = now - began;
         const progress = duration === 0 ? 1 : Math.min(1, elapsed / duration);
         current.setPlayback({ toIndex, progress: reduced && progress < 1 ? 0 : progress });

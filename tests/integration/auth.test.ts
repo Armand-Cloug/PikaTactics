@@ -115,8 +115,11 @@ describe('authentification Steam et sessions', () => {
   });
 
   it('un état ne peut servir qu’une fois et un nonce rejoué est refusé', async () => {
+    // Même nonce pour les deux connexions (calculé une seule fois : deux
+    // calculs pourraient tomber de part et d'autre d'une seconde).
+    const nonce = `${new Date().toISOString().slice(0, 19)}Zfixed`;
     const state = await startLogin();
-    const query = steamCallbackQuery(state, `${new Date().toISOString().slice(0, 19)}Zfixed`);
+    const query = steamCallbackQuery(state, nonce);
     const first = await h.app.inject({
       method: 'GET',
       url: `/api/v1/auth/steam/callback?${query}`,
@@ -131,10 +134,7 @@ describe('authentification Steam et sessions', () => {
     expect(replayState.headers.location).toContain('error=state');
 
     const second = await startLogin();
-    const secondQuery = steamCallbackQuery(
-      second,
-      `${new Date().toISOString().slice(0, 19)}Zfixed`,
-    );
+    const secondQuery = steamCallbackQuery(second, nonce);
     const replayNonce = await h.app.inject({
       method: 'GET',
       url: `/api/v1/auth/steam/callback?${secondQuery}`,

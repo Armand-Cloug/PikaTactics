@@ -13,6 +13,7 @@ import type { FastifyInstance, FastifyRequest } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { writeAudit } from '../../lib/audit';
+import { strategyDocumentPrefix } from '../../lib/collab-notifier';
 import { ApiError, conflict, forbidden } from '../../lib/errors';
 import { requireAuth, requireTeamPermission } from '../../middleware/guards';
 import { findUsableMap } from '../maps/maps.service';
@@ -241,9 +242,10 @@ export async function strategiesRoutes(fastify: FastifyInstance): Promise<void> 
         throw forbidden();
       }
 
+      const replacesDocument = changes.document !== undefined;
       await app.db.$transaction(async (tx) => {
         const result = await tx.strategy.updateMany({
-          where: { id: strategy.id, revision },
+          where: { id: strategy.id, ...(revision !== undefined ? { revision } : {}) },
           data: {
             ...(changes.title !== undefined ? { title: changes.title } : {}),
             ...(changes.side !== undefined ? { side: changes.side } : {}),
@@ -255,12 +257,18 @@ export async function strategiesRoutes(fastify: FastifyInstance): Promise<void> 
             ...(changes.document !== undefined ? { document: changes.document } : {}),
             updatedById: auth.user.id,
             revision: { increment: 1 },
+            // Remplacement hors session collaborative (ADR 0016) : nouvelle
+            // époque, les sessions en cours sont rechargées.
+            ...(replacesDocument ? { collabEpoch: { increment: 1 } } : {}),
           },
         });
         if (result.count === 0) {
           throw conflict('La stratégie a été modifiée entre-temps', {
             currentRevision: strategy.revision,
           });
+        }
+        if (replacesDocument) {
+          await tx.strategyCollabState.deleteMany({ where: { strategyId: strategy.id } });
         }
         if (statusChange) {
           await writeAudit(tx, {
@@ -272,6 +280,10 @@ export async function strategiesRoutes(fastify: FastifyInstance): Promise<void> 
           });
         }
       });
+      // Statut changé (droits de lecture ou d'édition) ou document remplacé.
+      if (replacesDocument || statusChange) {
+        app.collab.revalidate(strategyDocumentPrefix(strategy.id));
+      }
       return toDetail(await loadStrategyAccess(app, request, strategy.id));
     },
   );
@@ -366,6 +378,7 @@ export async function strategiesRoutes(fastify: FastifyInstance): Promise<void> 
           requestId: request.id,
         });
       });
+      app.collab.revalidate(strategyDocumentPrefix(access.strategy.id));
       return reply.status(204).send();
     },
   );

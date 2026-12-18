@@ -118,6 +118,7 @@ export async function adminRoutes(fastify: FastifyInstance): Promise<void> {
           requestId: request.id,
         });
       });
+      app.collab.revalidate();
       return reply.status(204).send();
     },
   );

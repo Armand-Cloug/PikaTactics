@@ -169,6 +169,28 @@ export interface StrategySummary {
 export interface StrategyDetail extends StrategySummary {
   document: unknown;
   permissions: { edit: boolean; publish: boolean; delete: boolean; versions: boolean };
+  /** Époque du document collaboratif (`strategy:<id>:<époque>`). */
+  collabEpoch: number;
+}
+
+export interface StrategyComment {
+  id: string;
+  parentId: string | null;
+  body: string;
+  phaseId: string | null;
+  elementId: string | null;
+  author: { id: string; name: string; avatarUrl: string | null } | null;
+  resolved: boolean;
+  resolvedBy: { id: string; name: string } | null;
+  resolvedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+  permissions: { edit: boolean; resolve: boolean; delete: boolean };
+}
+
+export interface StrategyComments {
+  comments: StrategyComment[];
+  permissions: { create: boolean; moderate: boolean };
 }
 
 export interface AdminMap {

@@ -19,3 +19,4 @@ Format : contexte, décision, conséquences. Une décision remplacée est marqu�
 | 0013 | [Timeline : phases et images clés différentielles](0013-timeline-phases-and-keyframes.md)              | Acceptée |
 | 0014 | [Versions nommées des stratégies](0014-strategy-versions.md)                                           | Acceptée |
 | 0015 | [Gestion d'équipe, invitations, rosters et playbooks](0015-team-management-and-playbooks.md)           | Acceptée |
+| 0016 | [Collaboration en temps réel (Yjs / Hocuspocus)](0016-realtime-collaboration.md)                       | Acceptée |

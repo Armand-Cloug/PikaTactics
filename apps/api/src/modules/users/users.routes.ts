@@ -99,6 +99,7 @@ export async function usersRoutes(fastify: FastifyInstance): Promise<void> {
       const auth = requireAuth(request);
       await deleteAccount(app.db, auth.user.id, request.id);
       clearSessionCookie(app, reply);
+      app.collab.revalidate();
       return reply.status(204).send();
     },
   );

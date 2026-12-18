@@ -26,6 +26,7 @@ export type AuditAction =
   | 'playbook.create'
   | 'playbook.update'
   | 'playbook.delete'
+  | 'strategy.comment.delete'
   | 'admin.user.ban'
   | 'admin.user.unban'
   | 'admin.user.role'

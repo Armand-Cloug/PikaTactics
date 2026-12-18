@@ -254,6 +254,7 @@ export async function teamsRoutes(fastify: FastifyInstance): Promise<void> {
           requestId: request.id,
         });
       });
+      app.collab.revalidate();
       return reply.status(204).send();
     },
   );
@@ -352,6 +353,7 @@ export async function teamsRoutes(fastify: FastifyInstance): Promise<void> {
         });
         return row;
       });
+      app.collab.revalidate();
       return toMember(updated);
     },
   );
@@ -391,6 +393,7 @@ export async function teamsRoutes(fastify: FastifyInstance): Promise<void> {
           requestId: request.id,
         });
       });
+      app.collab.revalidate();
       return reply.status(204).send();
     },
   );
@@ -444,6 +447,7 @@ export async function teamsRoutes(fastify: FastifyInstance): Promise<void> {
           include: { _count: { select: { members: true } } },
         });
       });
+      app.collab.revalidate();
       return toTeam(updated, 'MANAGER');
     },
   );
@@ -477,6 +481,7 @@ export async function teamsRoutes(fastify: FastifyInstance): Promise<void> {
           requestId: request.id,
         });
       });
+      app.collab.revalidate();
       return reply.status(204).send();
     },
   );

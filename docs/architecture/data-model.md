@@ -1,25 +1,27 @@
-# Modèle de données (v0.4.0-alpha.1)
+# Modèle de données (v0.4.0)
 
 Source de vérité : `packages/database/prisma/schema.prisma`. Tables en `snake_case`, identifiants
 `cuid`, dates en UTC, jeu de caractères `utf8mb4`.
 
-| Modèle             | Table                 | Rôle                                                                 |
-| ------------------ | --------------------- | -------------------------------------------------------------------- |
-| `User`             | `users`               | Compte identifié par `steamId64` (chaîne unique, 17 chiffres)        |
-| `UserPreference`   | `user_preferences`    | Langue, visibilité du profil, réduction des animations               |
-| `Session`          | `sessions`            | Session serveur : **hachage** HMAC du jeton, jamais le jeton         |
-| `AuditLog`         | `audit_logs`          | Actions sensibles (acteur nullable : anonymisé à la suppression)     |
-| `Team`             | `teams`               | Équipe (`slug` unique, nom, tag, description)                        |
-| `TeamMember`       | `team_members`        | Appartenance : rôle d'équipe + rôles in-game (JSON)                  |
-| `GameMap`          | `game_maps`           | Carte réelle importée : radar, provenance, calibration, callouts     |
-| `Strategy`         | `strategies`          | Stratégie d'équipe ou personnelle : métadonnées + document JSON      |
-| `StrategyVersion`  | `strategy_versions`   | Version nommée d'une stratégie : copie du document (0.3.0)           |
-| `MapExtractionJob` | `map_extraction_jobs` | Extraction des radars depuis le jeu : état, étape, résultats (0.2.1) |
-| `TeamInvitation`   | `team_invitations`    | Lien d'invitation : **empreinte** du jeton, rôle, bornes (0.4)       |
-| `Roster`           | `rosters`             | Lineup nommé d'une équipe (0.4)                                      |
-| `RosterMember`     | `roster_members`      | Place d'un membre dans un roster : titulaire, remplaçant, staff      |
-| `Playbook`         | `playbooks`           | Sélection ordonnée de stratégies d'un espace (0.4)                   |
-| `PlaybookItem`     | `playbook_items`      | Stratégie d'un playbook : position et note                           |
+| Modèle                | Table                    | Rôle                                                                 |
+| --------------------- | ------------------------ | -------------------------------------------------------------------- |
+| `User`                | `users`                  | Compte identifié par `steamId64` (chaîne unique, 17 chiffres)        |
+| `UserPreference`      | `user_preferences`       | Langue, visibilité du profil, réduction des animations               |
+| `Session`             | `sessions`               | Session serveur : **hachage** HMAC du jeton, jamais le jeton         |
+| `AuditLog`            | `audit_logs`             | Actions sensibles (acteur nullable : anonymisé à la suppression)     |
+| `Team`                | `teams`                  | Équipe (`slug` unique, nom, tag, description)                        |
+| `TeamMember`          | `team_members`           | Appartenance : rôle d'équipe + rôles in-game (JSON)                  |
+| `GameMap`             | `game_maps`              | Carte réelle importée : radar, provenance, calibration, callouts     |
+| `Strategy`            | `strategies`             | Stratégie d'équipe ou personnelle : métadonnées + document JSON      |
+| `StrategyVersion`     | `strategy_versions`      | Version nommée d'une stratégie : copie du document (0.3.0)           |
+| `MapExtractionJob`    | `map_extraction_jobs`    | Extraction des radars depuis le jeu : état, étape, résultats (0.2.1) |
+| `TeamInvitation`      | `team_invitations`       | Lien d'invitation : **empreinte** du jeton, rôle, bornes (0.4)       |
+| `Roster`              | `rosters`                | Lineup nommé d'une équipe (0.4)                                      |
+| `RosterMember`        | `roster_members`         | Place d'un membre dans un roster : titulaire, remplaçant, staff      |
+| `Playbook`            | `playbooks`              | Sélection ordonnée de stratégies d'un espace (0.4)                   |
+| `PlaybookItem`        | `playbook_items`         | Stratégie d'un playbook : position et note                           |
+| `StrategyCollabState` | `strategy_collab_states` | État Yjs persisté de la session collaborative (0.4.0)                |
+| `StrategyComment`     | `strategy_comments`      | Commentaire d'une stratégie : phase, élément, réponse (0.4.0)        |
 
 ## Points clés
 
@@ -87,6 +89,17 @@ Source de vérité : `packages/database/prisma/schema.prisma`. Tables en `snake_
   `(playbookId, strategyId)`) : `position`, `note` (≤ 200) ; supprimé avec la stratégie ou le
   playbook. Une stratégie d'un autre espace est refusée par l'API. Export personnel : playbooks
   personnels.
+- **Collaboration** (0.4.0, [ADR 0016](../adr/0016-realtime-collaboration.md)) :
+  `strategies.collab_epoch` (entier, 0) nomme la session (`strategy:<id>:<époque>`) ; toute
+  écriture du document hors session l'incrémente. `strategy_collab_states` (clé `strategyId`,
+  supprimé avec la stratégie) : `epoch`, `state` (`LONGBLOB`, état Yjs ≤ 4 Mio), écrit dans la
+  même transaction que `strategies.document` ; ignoré s'il ne correspond pas à l'époque courante.
+  Le document JSON reste la référence lisible (API, versions, export).
+- **Commentaires** (`strategy_comments`) : `body` (≤ 1000), `phaseId` / `elementId` facultatifs
+  (repères dans le document, sans contrainte : un repère disparu est signalé), `parentId`
+  (réponse, un niveau, supprimée avec son parent), `resolvedAt` / `resolvedById` (`NULL` si le
+  compte est supprimé). Supprimés avec la stratégie et **avec le compte de l'auteur**. Index
+  `(strategyId, createdAt)`. Export personnel : commentaires écrits.
 
 ## Migrations
 
@@ -98,6 +111,7 @@ Source de vérité : `packages/database/prisma/schema.prisma`. Tables en `snake_
 | `20261218133715_strategy_versions`         | Versions nommées (`strategy_versions`), 0.3.0                |
 | `20261218134407_map_lower_level`           | Étage inférieur des cartes (`game_maps.lower_*`), 0.3.0      |
 | `20261218143339_teams_rosters_playbooks`   | Invitations, rosters, playbooks, 0.4.0-alpha.1               |
+| `20261218153850_collaboration`             | Époque, état collaboratif, commentaires, 0.4.0 (additive)    |
 
 Règles :
 
@@ -109,5 +123,5 @@ Règles :
 
 ## Données à venir (non créées)
 
-État collaboratif des stratégies et commentaires (v0.4.0), lineups (v0.5), référentiel économique (v0.6), entraînements et matchs (v0.8), publications
+Lineups (v0.5), référentiel économique (v0.6), entraînements et matchs (v0.8), publications
 communautaires (v0.9). Les données Leetify (v0.7) **ne seront jamais stockées en base**.

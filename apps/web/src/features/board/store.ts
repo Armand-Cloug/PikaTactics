@@ -1,17 +1,10 @@
 'use client';
 
 import {
-  canRedo,
-  canUndo,
-  commit,
-  createHistory,
   getTrack,
-  redo,
-  undo,
   type BoardColor,
   type BoardDocument,
   type GrenadeKind,
-  type History,
   type MapLevel,
   type ObjectKind,
   type Side,
@@ -70,16 +63,61 @@ export interface StrategyMeta {
   tags: string[];
 }
 
-export type SaveState = 'idle' | 'saving' | 'error' | 'conflict';
+/**
+ * Liaison avec le document collaboratif (Yjs) : seule voie d'écriture du
+ * document. L'annulation porte sur les modifications locales uniquement.
+ */
+export interface DocumentBinding {
+  write(next: BoardDocument): void;
+  undo(): void;
+  redo(): void;
+}
 
-export interface BoardState {
-  history: History;
-  /** Dernier document confirmé par l'API (comparaison par référence). */
-  saved: BoardDocument;
+/** État de la connexion au service collaboratif. */
+export type ConnectionState = 'connecting' | 'connected' | 'offline' | 'denied' | 'stale';
+
+export interface PeerView {
+  phase: number;
+  branch: string | null;
+  level: MapLevel;
+}
+
+/** Autre participant (présence, identité imposée par le serveur). */
+export interface Peer {
+  clientId: number;
+  user: { id: string; name: string; color: string };
+  mode: 'edit' | 'briefing';
+  view?: PeerView;
+  cursor?: { x: number; y: number; level: MapLevel };
+  selection?: string[];
+  presenting?: PeerView & { since: number; playing: boolean };
+}
+
+export interface CollabState {
+  connection: ConnectionState;
+  /** Première synchronisation terminée : écriture possible. */
+  synced: boolean;
+  /** Modifications locales pas encore enregistrées en base. */
+  pending: boolean;
+  lastStoredAt: number | null;
+  canUndo: boolean;
+  canRedo: boolean;
+  /** Le serveur n'accepte que la lecture (droits ou mode Briefing). */
+  serverReadOnly: boolean;
+  peers: Peer[];
+  /** Incrémenté quand un participant signale des commentaires modifiés. */
+  commentsVersion: number;
+}
+
+export interface BoardState extends CollabState {
+  /** Document courant (état du document collaboratif). */
+  document: BoardDocument;
+  binding: DocumentBinding | null;
   revision: number;
-  saveState: SaveState;
-  lastSavedAt: number | null;
   meta: StrategyMeta;
+  /** Droit d'édition accordé par l'API. */
+  canEdit: boolean;
+  /** Interface en lecture seule (droit ou décision du serveur). */
   readOnly: boolean;
   tool: Tool;
   options: ToolOptions;
@@ -98,7 +136,13 @@ export interface BoardState {
   /** Lecture en cours : transition vers `toIndex`, avancement 0–1. */
   playback: { toIndex: number; progress: number } | null;
 
+  /** Modification locale (écrite dans le document collaboratif). */
   apply(next: BoardDocument, selection?: string[]): void;
+  /** Document reçu (synchronisation, autre participant, annulation). */
+  receive(next: BoardDocument): void;
+  bind(binding: DocumentBinding | null): void;
+  setCollab(changes: Partial<CollabState> & { revision?: number }): void;
+  setMeta(meta: Partial<StrategyMeta>, canEdit?: boolean): void;
   setPhase(index: number): void;
   setBranch(id: string | null): void;
   setLevel(level: MapLevel): void;
@@ -112,11 +156,6 @@ export interface BoardState {
   toggleSelection(id: string): void;
   setView(view: Partial<BoardState['view']>): void;
   toggleCallouts(): void;
-  markSaving(): void;
-  markSaved(document: BoardDocument, revision: number, meta?: Partial<StrategyMeta>): void;
-  markError(state: 'error' | 'conflict'): void;
-  /** Document remplacé côté serveur (restauration) : historique local repris à zéro. */
-  reset(document: BoardDocument, revision: number): void;
 }
 
 export interface BoardInit {
@@ -133,13 +172,21 @@ function topLayerId(document: BoardDocument): string {
 
 export function createBoardStore(init: BoardInit): StoreApi<BoardState> {
   return createStore<BoardState>()((set, get) => ({
-    history: createHistory(init.document),
-    saved: init.document,
+    document: init.document,
+    binding: null,
     revision: init.revision,
-    saveState: 'idle',
-    lastSavedAt: null,
     meta: init.meta,
+    canEdit: !init.readOnly,
     readOnly: init.readOnly,
+    connection: 'connecting',
+    synced: false,
+    pending: false,
+    lastStoredAt: null,
+    canUndo: false,
+    canRedo: false,
+    serverReadOnly: false,
+    peers: [],
+    commentsVersion: 0,
     tool: 'select',
     options: {
       side: init.meta.side,
@@ -162,13 +209,13 @@ export function createBoardStore(init: BoardInit): StoreApi<BoardState> {
     playback: null,
 
     setPhase(index) {
-      const { history, branchId } = get();
-      const count = getTrack(history.present, branchId).phases.length;
+      const { document, branchId } = get();
+      const count = getTrack(document, branchId).phases.length;
       set({ phaseIndex: Math.min(Math.max(0, index), count - 1), playback: null });
     },
     setBranch(id) {
-      const { history, phaseIndex } = get();
-      const track = getTrack(history.present, id);
+      const { document, phaseIndex } = get();
+      const track = getTrack(document, id);
       set({
         branchId: track.branch?.id ?? null,
         // Dans une variante, on se place sur sa première phase propre.
@@ -185,33 +232,56 @@ export function createBoardStore(init: BoardInit): StoreApi<BoardState> {
       );
     },
     apply(next, selection) {
-      const { history, readOnly } = get();
-      if (readOnly || next === history.present) {
+      const { document, binding } = get();
+      if (!canWrite(get()) || next === document) {
         if (selection) set({ selection });
         return;
       }
-      const ids = new Set(next.elements.map((element) => element.id));
-      const layerIds = new Set(next.layers.map((layer) => layer.id));
+      // Écrit d'abord dans le document collaboratif (sans liaison :
+      // modification purement locale).
+      binding?.write(next);
       set((state) => ({
-        history: commit(history, next),
-        selection: (selection ?? state.selection).filter((id) => ids.has(id)),
-        activeLayerId: layerIds.has(state.activeLayerId) ? state.activeLayerId : topLayerId(next),
-        ...syncTrack(state, next),
+        ...follow(state, next, selection),
         // Toute modification interrompt la lecture.
         playback: null,
       }));
     },
+    receive(next) {
+      if (next === get().document) return;
+      set((state) => {
+        const changes = follow(state, next);
+        // La lecture continue, sauf si sa phase cible a disparu.
+        const phases = getTrack(next, changes.branchId).phases.length;
+        return {
+          ...changes,
+          playback: state.playback && state.playback.toIndex < phases ? state.playback : null,
+        };
+      });
+    },
+    bind(binding) {
+      set({ binding });
+    },
+    setCollab(changes) {
+      set((state) => {
+        const next = { ...state, ...changes };
+        return { ...changes, readOnly: !next.canEdit || next.serverReadOnly };
+      });
+    },
+    setMeta(meta, canEdit) {
+      set((state) => {
+        const allowed = canEdit ?? state.canEdit;
+        return {
+          meta: { ...state.meta, ...meta },
+          canEdit: allowed,
+          readOnly: !allowed || state.serverReadOnly,
+        };
+      });
+    },
     undo() {
-      const { history } = get();
-      if (!canUndo(history)) return;
-      const next = undo(history);
-      set((state) => syncAfterTimeTravel(state, next));
+      if (canWrite(get())) get().binding?.undo();
     },
     redo() {
-      const { history } = get();
-      if (!canRedo(history)) return;
-      const next = redo(history);
-      set((state) => syncAfterTimeTravel(state, next));
+      if (canWrite(get())) get().binding?.redo();
     },
     setTool(tool) {
       set({ tool });
@@ -242,48 +312,25 @@ export function createBoardStore(init: BoardInit): StoreApi<BoardState> {
     toggleCallouts() {
       set((state) => ({ showCallouts: !state.showCallouts }));
     },
-    markSaving() {
-      set({ saveState: 'saving' });
-    },
-    markSaved(document, revision, meta) {
-      set((state) => ({
-        saved: document,
-        revision,
-        saveState: 'idle',
-        lastSavedAt: Date.now(),
-        meta: meta ? { ...state.meta, ...meta } : state.meta,
-      }));
-    },
-    markError(saveState) {
-      set({ saveState });
-    },
-    reset(document, revision) {
-      set({
-        history: createHistory(document),
-        saved: document,
-        revision,
-        saveState: 'idle',
-        lastSavedAt: Date.now(),
-        selection: [],
-        branchId: null,
-        phaseIndex: 0,
-        playback: null,
-      });
-    },
   }));
 }
 
-function syncAfterTimeTravel(state: BoardState, history: History): Partial<BoardState> {
-  const ids = new Set(history.present.elements.map((element) => element.id));
-  const layerIds = new Set(history.present.layers.map((layer) => layer.id));
+/** Écriture possible : droits, synchronisation faite, session valide. */
+export function canWrite(state: BoardState): boolean {
+  if (state.readOnly) return false;
+  if (!state.binding) return true;
+  return state.synced && state.connection !== 'denied' && state.connection !== 'stale';
+}
+
+/** Sélection, calque actif et piste ajustés au nouveau document. */
+function follow(state: BoardState, document: BoardDocument, selection?: string[]) {
+  const ids = new Set(document.elements.map((element) => element.id));
+  const layerIds = new Set(document.layers.map((layer) => layer.id));
   return {
-    history,
-    selection: state.selection.filter((id) => ids.has(id)),
-    activeLayerId: layerIds.has(state.activeLayerId)
-      ? state.activeLayerId
-      : topLayerId(history.present),
-    ...syncTrack(state, history.present),
-    playback: null,
+    document,
+    selection: (selection ?? state.selection).filter((id) => ids.has(id)),
+    activeLayerId: layerIds.has(state.activeLayerId) ? state.activeLayerId : topLayerId(document),
+    ...syncTrack(state, document),
   };
 }
 
@@ -310,7 +357,7 @@ export function useBoardApi(): StoreApi<BoardState> {
   return store;
 }
 
-export const selectDocument = (state: BoardState) => state.history.present;
+export const selectDocument = (state: BoardState) => state.document;
 
 /** Piste affichée (ligne principale ou variante), recalculée si le document change. */
 export function useTrack(): Track {
@@ -318,4 +365,4 @@ export function useTrack(): Track {
   const branchId = useBoard((state) => state.branchId);
   return useMemo(() => getTrack(document, branchId), [document, branchId]);
 }
-export const selectDirty = (state: BoardState) => state.history.present !== state.saved;
+export const selectDirty = (state: BoardState) => state.pending;

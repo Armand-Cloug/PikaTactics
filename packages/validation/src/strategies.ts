@@ -47,9 +47,14 @@ export type CreateStrategyInput = z.infer<typeof createStrategySchema>;
  * Mise à jour avec contrôle de concurrence optimiste : `revision` doit être
  * la révision lue ; sinon l'API répond 409 avec la révision courante.
  */
+/**
+ * Mise à jour d'une stratégie. `revision` (contrôle de concurrence) est
+ * obligatoire pour remplacer le document ; facultative pour les métadonnées
+ * (titre, statut…), qui ne touchent pas au document collaboratif (v0.4).
+ */
 export const updateStrategySchema = z
   .object({
-    revision: z.number().int().min(1),
+    revision: z.number().int().min(1).optional(),
     title: safeText(2, 80).optional(),
     side: z.enum(SIDES).optional(),
     description: safeText(0, 1000).nullable().optional(),
@@ -58,7 +63,13 @@ export const updateStrategySchema = z
     document: strategyDocumentSchema.optional(),
   })
   .strict()
-  .refine((value) => Object.keys(value).length > 1, { message: 'Aucune modification' });
+  .refine((value) => Object.keys(value).some((key) => key !== 'revision'), {
+    message: 'Aucune modification',
+  })
+  .refine((value) => value.document === undefined || value.revision !== undefined, {
+    message: 'Révision requise pour remplacer le document',
+    path: ['revision'],
+  });
 export type UpdateStrategyInput = z.infer<typeof updateStrategySchema>;
 
 export const duplicateStrategySchema = z
@@ -119,3 +130,30 @@ export const updatePlaybookSchema = z
   .strict()
   .refine((value) => Object.keys(value).length > 0, { message: 'Aucune modification' });
 export type UpdatePlaybookInput = z.infer<typeof updatePlaybookSchema>;
+
+/** Commentaires (v0.4) : par stratégie, réponses sur un niveau. */
+export const COMMENT_LIMITS = { perStrategy: 500, body: 1000 } as const;
+
+const boardIdentifier = z.string().regex(/^[A-Za-z0-9_-]{1,32}$/, 'Identifiant invalide');
+
+export const createCommentSchema = z
+  .object({
+    body: safeText(1, COMMENT_LIMITS.body),
+    parentId: idSchema.optional(),
+    /** Phase et élément du document concernés (repères facultatifs). */
+    phaseId: boardIdentifier.optional(),
+    elementId: boardIdentifier.optional(),
+  })
+  .strict();
+export type CreateCommentInput = z.infer<typeof createCommentSchema>;
+
+export const updateCommentSchema = z
+  .object({
+    body: safeText(1, COMMENT_LIMITS.body).optional(),
+    resolved: z.boolean().optional(),
+  })
+  .strict()
+  .refine((value) => value.body !== undefined || value.resolved !== undefined, {
+    message: 'Aucune modification',
+  });
+export type UpdateCommentInput = z.infer<typeof updateCommentSchema>;

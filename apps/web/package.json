@@ -15,6 +15,7 @@
     "@fontsource/barlow-condensed": "5.3.1",
     "@fontsource/dm-sans": "5.3.1",
     "@fontsource/jetbrains-mono": "5.3.1",
+    "@hocuspocus/provider": "4.11.0",
     "@pika-tactics/cs2-data": "*",
     "@pika-tactics/tactical-engine": "*",
     "@pika-tactics/types": "*",
@@ -28,6 +29,8 @@
     "react-dom": "19.3.1",
     "react-konva": "19.3.2",
     "server-only": "0.0.1",
+    "y-protocols": "1.0.7",
+    "yjs": "13.6.33",
     "zod": "4.6.7",
     "zustand": "5.1.0"
   },

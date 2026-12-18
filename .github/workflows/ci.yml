@@ -124,6 +124,8 @@ jobs:
       DATABASE_URL: mysql://pika:ci-password@127.0.0.1:3306/pika_tactics_e2e
       REDIS_URL: redis://127.0.0.1:6379/0
       API_INTERNAL_URL: http://127.0.0.1:4000
+      COLLAB_PUBLIC_URL: ws://localhost:4100/collab
+      COLLAB_INTERNAL_URL: http://127.0.0.1:4100
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -143,15 +145,16 @@ jobs:
           } >> "$GITHUB_ENV"
       - name: Migrations (base E2E jetable)
         run: npm run migrate:deploy -w @pika-tactics/database
-      - name: Build API et web
-        run: npx turbo run build --filter=@pika-tactics/api --filter=@pika-tactics/web
-      - name: Démarrage de l'API et du web
+      - name: Build API, collaboration et web
+        run: npx turbo run build --filter=@pika-tactics/api --filter=@pika-tactics/collaboration --filter=@pika-tactics/web
+      - name: Démarrage de l'API, de la collaboration et du web
         run: |
           (cd apps/api && NODE_ENV='test' nohup node dist/server.js > "$RUNNER_TEMP/api.log" 2>&1 &)
+          (cd apps/collaboration && NODE_ENV='test' nohup node dist/server.js > "$RUNNER_TEMP/collab.log" 2>&1 &)
           cp -r apps/web/.next/static apps/web/.next/standalone/apps/web/.next/static
           cp -r apps/web/public apps/web/.next/standalone/apps/web/public
           (cd apps/web/.next/standalone && HOSTNAME=127.0.0.1 PORT=3000 NODE_ENV=production nohup node apps/web/server.js > "$RUNNER_TEMP/web.log" 2>&1 &)
-          for url in http://127.0.0.1:4000/api/health/ready http://127.0.0.1:3000/healthz; do
+          for url in http://127.0.0.1:4000/api/health/ready http://127.0.0.1:4100/health/ready http://127.0.0.1:3000/healthz; do
             for _ in $(seq 1 60); do curl -fsS "$url" >/dev/null 2>&1 && break; sleep 1; done
             curl -fsS "$url" >/dev/null
           done
@@ -161,7 +164,7 @@ jobs:
         run: npm run test:e2e
       - name: Journaux des serveurs
         if: failure()
-        run: tail -n 100 "$RUNNER_TEMP/api.log" "$RUNNER_TEMP/web.log"
+        run: tail -n 100 "$RUNNER_TEMP/api.log" "$RUNNER_TEMP/collab.log" "$RUNNER_TEMP/web.log"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:

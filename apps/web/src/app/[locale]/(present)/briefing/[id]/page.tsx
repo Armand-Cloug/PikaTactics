@@ -4,6 +4,7 @@ import { getTranslations } from 'next-intl/server';
 import { loadMap, loadStrategy } from '@/features/board/server-loaders';
 import { BriefingView } from '@/features/briefing/briefing-view';
 import { enterLocale } from '@/i18n/locale';
+import { serverConfig } from '@/lib/config';
 
 export async function generateMetadata({
   params,
@@ -32,12 +33,14 @@ export default async function BriefingPage({
   if (!parsed.success) throw new Error('Document de stratégie illisible');
   return (
     <BriefingView
-      key={strategy.id}
+      // Nouvelle époque (document remplacé) : session et état repartent de zéro.
+      key={`${strategy.id}:${strategy.collabEpoch}`}
       strategy={strategy}
       document={parsed.data}
       map={map}
       mapName={map.name[locale]}
       locale={locale}
+      collabUrl={serverConfig.collabPublicUrl}
     />
   );
 }

@@ -146,6 +146,18 @@ export async function exportUserData(db: Database, userId: string) {
           team: { select: { slug: true } },
         },
       },
+      // Commentaires écrits (v0.4) : texte et repères.
+      strategyComments: {
+        select: {
+          strategyId: true,
+          parentId: true,
+          body: true,
+          phaseId: true,
+          elementId: true,
+          createdAt: true,
+          updatedAt: true,
+        },
+      },
     },
   });
   if (!user) throw notFound('Utilisateur introuvable');

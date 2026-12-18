@@ -9,6 +9,7 @@ import type { FastifyInstance, FastifyRequest } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { writeAudit } from '../../lib/audit';
+import { strategyDocumentPrefix } from '../../lib/collab-notifier';
 import { ApiError, conflict, forbidden, notFound } from '../../lib/errors';
 import {
   loadStrategyAccess,
@@ -230,6 +231,8 @@ export async function strategyVersionsRoutes(fastify: FastifyInstance): Promise<
               document: restored,
               updatedById: auth.user.id,
               revision: { increment: 1 },
+              // Remplacement complet : nouvelle époque collaborative (ADR 0016).
+              collabEpoch: { increment: 1 },
             },
           });
           if (result.count === 0) {
@@ -237,6 +240,7 @@ export async function strategyVersionsRoutes(fastify: FastifyInstance): Promise<
               currentRevision: strategy.revision,
             });
           }
+          await tx.strategyCollabState.deleteMany({ where: { strategyId: strategy.id } });
           await writeAudit(tx, {
             actorId: auth.user.id,
             action: 'strategy.version.restore',
@@ -247,6 +251,7 @@ export async function strategyVersionsRoutes(fastify: FastifyInstance): Promise<
           });
         })
         .catch(uniqueConflict);
+      app.collab.revalidate(strategyDocumentPrefix(strategy.id));
       return toDetail(await loadStrategyAccess(app, request, strategy.id));
     },
   );

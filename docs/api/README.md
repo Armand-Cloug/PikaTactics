@@ -21,7 +21,7 @@ interactive : `/api/docs` (activée par défaut hors production, `API_DOCS_ENABL
 - Pagination par curseur : `?cursor=<id>&limit=1..100` → `{ items…, nextCursor }`.
 - Ressource d'équipe inaccessible (non-membre) : 404, jamais 403.
 
-## Points d'accès (v0.4.0-alpha.1)
+## Points d'accès (v0.4.0)
 
 | Méthode et chemin                                                                                                    | Accès                                           | Rôle                                              |
 | -------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- | ------------------------------------------------- |
@@ -46,10 +46,18 @@ interactive : `/api/docs` (activée par défaut hors production, `API_DOCS_ENABL
 | `GET /api/v1/admin/users` · `POST /users/:id/ban` · `/unban` · `PATCH /users/:id/role`                               | permissions admin                               | Utilisateurs                                      |
 | `GET /api/v1/admin/audit` · `GET /api/v1/admin/system`                                                               | permissions admin                               | Audit, état                                       |
 | `GET/POST /api/v1/strategies/:id/versions` · `GET/DELETE /versions/:versionId` · `POST /versions/:versionId/restore` | droit de modification de la stratégie           | Versions nommées (ADR 0014)                       |
+| `GET/POST /api/v1/strategies/:id/comments` · `PATCH/DELETE /comments/:commentId`                                     | lecteur · auteur · modération (ADR 0016)        | Commentaires (phase, élément, réponses)           |
 | `GET /api/v1/maps/:slug/background?level=main\|lower`                                                                | connecté                                        | Radar ou étage inférieur                          |
 | `GET/POST /api/v1/admin/map-extractions` · `GET /:id` · `POST /:id/cancel`                                           | `admin.referential.manage`                      | Extraction des radars (ADR 0012)                  |
 | `POST /internal/map-extractor/claim` · `/jobs/:id/progress` · `PUT /jobs/:id/maps/:slug` · `POST /jobs/:id/finish`   | Bearer `MAP_EXTRACTOR_TOKEN`                    | Service map-extractor (masquées dans OpenAPI)     |
 | `POST /internal/collab/authorize`                                                                                    | Bearer interne                                  | Autorisation d'un document collaboratif           |
+| `GET/PUT /internal/collab/documents/:name`                                                                           | Bearer interne                                  | Chargement / enregistrement (époque, ADR 0016)    |
 
 Leetify (v0.7) : endpoints et limites de l'API publique **non vérifiés** à ce jour (documentation
 Swagger non lisible sans navigateur) ; à confirmer avant implémentation.
+
+Collaboration (0.4.0) : `PATCH /api/v1/strategies/:id` n'exige `revision` que pour remplacer
+`document` (contrôle de concurrence, 409) ; un tel remplacement, comme une restauration de
+version, ouvre une nouvelle époque collaborative (`collabEpoch` dans le détail) et recharge les
+sessions ouvertes. Le service collaboratif expose `POST /internal/revalidate` (Bearer interne,
+réseau interne uniquement) que l'API appelle quand des droits changent.

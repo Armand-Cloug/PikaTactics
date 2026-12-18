@@ -49,12 +49,16 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import dynamic from 'next/dynamic';
-import { useFormatter, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useErrorMessage } from '@/hooks/use-error-message';
 import { Link, useRouter } from '@/i18n/navigation';
-import { ApiClientError, apiFetch } from '@/lib/api-client';
+import { apiFetch } from '@/lib/api-client';
 import type { MapDetail, StrategyDetail } from '@/lib/api-types';
+import { CommentsPanel } from '../comments/comments-panel';
+import { ConnectionStatus, PeersBar } from '../collab/presence-ui';
+import { SessionContext, useSession } from '../collab/session-context';
+import { useBoardSession } from '../collab/use-board-session';
 import { DetailsDialog, type DetailsInput } from './details-dialog';
 import {
   BranchPanel,
@@ -74,7 +78,6 @@ import {
   TOOL_SHORTCUTS,
   ZOOM,
   createBoardStore,
-  selectDirty,
   useBoard,
   useBoardApi,
   type Tool,
@@ -113,13 +116,17 @@ export function BoardEditor({
   map,
   mapName,
   locale,
+  collabUrl,
 }: {
   strategy: StrategyDetail;
   document: BoardDocument;
   map: MapDetail;
   mapName: string;
   locale: Locale;
+  /** URL WebSocket du service collaboratif (null : même origine). */
+  collabUrl: string | null;
 }) {
+  const router = useRouter();
   const [store] = useState(() =>
     createBoardStore({
       document,
@@ -135,9 +142,36 @@ export function BoardEditor({
       },
     }),
   );
+  const sessionRef = useBoardSession({
+    store,
+    url: collabUrl,
+    strategyId: strategy.id,
+    epoch: strategy.collabEpoch,
+    mode: 'edit',
+    // Document remplacé (restauration…) : la page recharge la nouvelle époque.
+    onStale: () => router.refresh(),
+    onMeta: () => {
+      void apiFetch<StrategyDetail>(`/api/v1/strategies/${strategy.id}`)
+        .then((detail) =>
+          store.getState().setMeta(
+            {
+              title: detail.title,
+              side: detail.side,
+              status: detail.status,
+              description: detail.description,
+              tags: detail.tags,
+            },
+            detail.permissions.edit,
+          ),
+        )
+        .catch(() => undefined);
+    },
+  });
   return (
     <BoardStoreContext.Provider value={store}>
-      <EditorLayout strategy={strategy} map={map} mapName={mapName} locale={locale} />
+      <SessionContext.Provider value={sessionRef}>
+        <EditorLayout strategy={strategy} map={map} mapName={mapName} locale={locale} />
+      </SessionContext.Provider>
     </BoardStoreContext.Provider>
   );
 }
@@ -156,19 +190,17 @@ function EditorLayout({
   const t = useTranslations('board');
   const tc = useTranslations('common');
   const ts = useTranslations('strategies');
-  const format = useFormatter();
   const toMessage = useErrorMessage();
   const router = useRouter();
   const api = useBoardApi();
+  const sessionRef = useSession();
   const playback = usePlayback();
   const meta = useBoard((state) => state.meta);
   const readOnly = useBoard((state) => state.readOnly);
   const tool = useBoard((state) => state.tool);
-  const dirty = useBoard(selectDirty);
-  const saveState = useBoard((state) => state.saveState);
-  const lastSavedAt = useBoard((state) => state.lastSavedAt);
-  const canUndo = useBoard((state) => state.history.past.length > 0);
-  const canRedo = useBoard((state) => state.history.future.length > 0);
+  const pending = useBoard((state) => state.pending);
+  const canUndo = useBoard((state) => state.canUndo);
+  const canRedo = useBoard((state) => state.canRedo);
   const zoom = useBoard((state) => state.view.zoom);
   const showCallouts = useBoard((state) => state.showCallouts);
   const [error, setError] = useState<string | null>(null);
@@ -177,69 +209,48 @@ function EditorLayout({
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [versionsOpen, setVersionsOpen] = useState(false);
   const [publishing, setPublishing] = useState(false);
+  const [flushing, setFlushing] = useState(false);
   const leaving = useRef(false);
   const url = `/api/v1/strategies/${strategy.id}`;
 
-  async function save(force = false) {
-    const state = api.getState();
-    if (state.readOnly || state.saveState === 'saving') return;
-    const document = state.history.present;
-    if (document === state.saved && !force) return;
-    state.markSaving();
-    setError(null);
-    try {
-      let revision = state.revision;
-      if (force) revision = (await apiFetch<StrategyDetail>(url)).revision;
-      const result = await apiFetch<StrategyDetail>(url, {
-        method: 'PATCH',
-        json: { revision, document },
-      });
-      api.getState().markSaved(document, result.revision);
-    } catch (caught) {
-      if (caught instanceof ApiClientError && caught.status === 409) {
-        api.getState().markError('conflict');
-      } else {
-        api.getState().markError('error');
-        setError(toMessage(caught));
-      }
-    }
+  /**
+   * Enregistrement immédiat (bouton, Ctrl+S) : le service collaboratif
+   * enregistre sans attendre ; false si tout n'a pas pu l'être.
+   */
+  async function flush(): Promise<boolean> {
+    const current = sessionRef.current;
+    if (!current || api.getState().readOnly) return true;
+    setFlushing(true);
+    const saved = await current.flush();
+    setFlushing(false);
+    if (!saved) setError(t('collab.notSaved'));
+    return saved;
   }
 
-  /** Enregistre les modifications en cours ; false si l'enregistrement échoue. */
-  async function ensureSaved(): Promise<boolean> {
-    const state = api.getState();
-    if (state.readOnly || state.history.present === state.saved) return true;
-    await save();
-    const after = api.getState();
-    return after.history.present === after.saved;
-  }
-
-  /** Le Briefing lit la version enregistrée : enregistrer d'abord. */
+  /** Le Briefing suit le document en direct : enregistrer reste plus sûr. */
   async function openBriefing() {
-    if (!(await ensureSaved())) return;
+    await flush();
     leaving.current = true;
     router.push(`/briefing/${strategy.id}`);
   }
 
   async function patchMeta(changes: Partial<DetailsInput> & { status?: 'DRAFT' | 'PUBLISHED' }) {
-    const state = api.getState();
     try {
-      const result = await apiFetch<StrategyDetail>(url, {
-        method: 'PATCH',
-        json: { revision: state.revision, ...changes },
-      });
-      api.getState().markSaved(api.getState().saved, result.revision, {
-        title: result.title,
-        side: result.side,
-        status: result.status,
-        description: result.description,
-        tags: result.tags,
-      });
+      // Métadonnées hors document collaboratif : sans contrôle de révision.
+      const result = await apiFetch<StrategyDetail>(url, { method: 'PATCH', json: changes });
+      api.getState().setMeta(
+        {
+          title: result.title,
+          side: result.side,
+          status: result.status,
+          description: result.description,
+          tags: result.tags,
+        },
+        result.permissions.edit,
+      );
+      sessionRef.current?.notify('meta');
       return null;
     } catch (caught) {
-      if (caught instanceof ApiClientError && caught.status === 409) {
-        api.getState().markError('conflict');
-      }
       return toMessage(caught);
     }
   }
@@ -269,8 +280,8 @@ function EditorLayout({
   useEffect(() => {
     const onBeforeUnload = (event: BeforeUnloadEvent) => {
       if (leaving.current) return;
-      const state = api.getState();
-      if (state.history.present !== state.saved) event.preventDefault();
+      // Modifications pas encore enregistrées en base (hors ligne…).
+      if (api.getState().pending) event.preventDefault();
     };
     window.addEventListener('beforeunload', onBeforeUnload);
     return () => window.removeEventListener('beforeunload', onBeforeUnload);
@@ -283,7 +294,7 @@ function EditorLayout({
       const key = event.key.toLowerCase();
       if (mod && key === 's') {
         event.preventDefault();
-        void save();
+        void flush();
         return;
       }
       if (isTypingTarget(event.target) || globalThis.document.querySelector('[role="dialog"]')) {
@@ -300,7 +311,7 @@ function EditorLayout({
         state.redo();
         return;
       }
-      const document = state.history.present;
+      const document = state.document;
       const editableSelection = state.selection.filter((id) => {
         const element = document.elements.find((item) => item.id === id);
         return element ? isEditableLayer(document, element.layerId) : false;
@@ -383,19 +394,9 @@ function EditorLayout({
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-    // save/patchMeta lisent l'état à l'exécution via api.getState().
+    // flush lit l'état à l'exécution via api.getState().
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [api, t, playback]);
-
-  const status = readOnly
-    ? null
-    : saveState === 'saving'
-      ? tc('saving')
-      : dirty
-        ? t('unsaved')
-        : lastSavedAt
-          ? t('savedAt', { time: format.dateTime(new Date(lastSavedAt), { timeStyle: 'short' }) })
-          : t('allSaved');
 
   const availableTools = readOnly ? READ_ONLY_TOOLS : TOOLS;
   const setTool = (next: Tool) => api.getState().setTool(next);
@@ -422,17 +423,8 @@ function EditorLayout({
             {strategy.scope.type === 'team' ? ` · ${strategy.scope.name}` : ` · ${ts('personal')}`}
           </span>
         </div>
-        {status ? (
-          <span
-            role="status"
-            className={cn(
-              'font-mono text-xs',
-              dirty && saveState !== 'saving' ? 'text-accent' : 'text-fg-3',
-            )}
-          >
-            {status}
-          </span>
-        ) : null}
+        <PeersBar />
+        <ConnectionStatus />
         <div className="flex flex-wrap items-center gap-1">
           {readOnly ? null : (
             <>
@@ -523,9 +515,9 @@ function EditorLayout({
             <Button
               size="sm"
               variant="primary"
-              loading={saveState === 'saving'}
-              disabled={!dirty}
-              onClick={() => void save()}
+              loading={flushing}
+              disabled={!pending}
+              onClick={() => void flush()}
             >
               <Save aria-hidden />
               {t('save')}
@@ -613,40 +605,13 @@ function EditorLayout({
         >
           <ToolOptionsPanel />
           <InspectorPanel />
+          <CommentsPanel strategyId={strategy.id} />
           <BranchPanel />
           <PhasePanel />
           <LayersPanel />
           <ElementsPanel />
         </aside>
       </div>
-
-      <Dialog
-        open={saveState === 'conflict'}
-        onOpenChange={(open) => !open && api.getState().markError('error')}
-      >
-        <DialogContent
-          title={t('conflictTitle')}
-          description={t('conflictText')}
-          closeLabel={tc('close')}
-        >
-          <div className="flex flex-wrap justify-end gap-2">
-            <Button
-              variant="secondary"
-              onClick={() => {
-                leaving.current = true;
-                window.location.reload();
-              }}
-            >
-              {t('reload')}
-            </Button>
-            {readOnly ? null : (
-              <Button variant="danger" onClick={() => void save(true)}>
-                {t('overwrite')}
-              </Button>
-            )}
-          </div>
-        </DialogContent>
-      </Dialog>
 
       <Dialog open={shortcutsOpen} onOpenChange={setShortcutsOpen}>
         <DialogContent title={t('shortcuts')} closeLabel={tc('close')}>
@@ -681,7 +646,11 @@ function EditorLayout({
         onOpenChange={setVersionsOpen}
         strategyId={strategy.id}
         canEdit={!readOnly}
-        ensureSaved={ensureSaved}
+        flush={flush}
+        onRestored={() => {
+          leaving.current = true;
+          router.refresh();
+        }}
       />
       <DetailsDialog
         key={`${meta.title}-${meta.side}-${meta.tags.join()}-${detailsOpen}`}

@@ -3,6 +3,7 @@ import type { Metadata } from 'next';
 import { BoardEditor } from '@/features/board/board-editor';
 import { loadMap, loadStrategy } from '@/features/board/server-loaders';
 import { enterLocale } from '@/i18n/locale';
+import { serverConfig } from '@/lib/config';
 
 export async function generateMetadata({
   params,
@@ -31,12 +32,14 @@ export default async function BoardPage({
   if (!parsed.success) throw new Error('Document de stratégie illisible');
   return (
     <BoardEditor
-      key={strategy.id}
+      // Nouvelle époque (document remplacé) : session et état repartent de zéro.
+      key={`${strategy.id}:${strategy.collabEpoch}`}
       strategy={strategy}
       document={parsed.data}
       map={map}
       mapName={map.name[locale]}
       locale={locale}
+      collabUrl={serverConfig.collabPublicUrl}
     />
   );
 }

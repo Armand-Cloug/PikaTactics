@@ -206,6 +206,8 @@ export async function authRoutes(fastify: FastifyInstance): Promise<void> {
           targetId: request.auth.sessionId,
           requestId: request.id,
         });
+        // Sessions collaboratives ouvertes avec ce jeton : fermées sans attendre.
+        app.collab.revalidate();
       }
       clearSessionCookie(app, reply);
       return reply.status(204).send();
@@ -258,6 +260,7 @@ export async function authRoutes(fastify: FastifyInstance): Promise<void> {
         requestId: request.id,
       });
       if (request.params.sessionId === auth.sessionId) clearSessionCookie(app, reply);
+      app.collab.revalidate();
       return reply.status(204).send();
     },
   );
@@ -274,6 +277,7 @@ export async function authRoutes(fastify: FastifyInstance): Promise<void> {
         metadata: { count },
         requestId: request.id,
       });
+      if (count > 0) app.collab.revalidate();
       return { revoked: count };
     },
   );

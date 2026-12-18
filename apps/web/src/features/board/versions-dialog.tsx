@@ -53,7 +53,8 @@ export function VersionsDialog({
   onOpenChange: (open: boolean) => void;
   strategyId: string;
   canEdit: boolean;
-  ensureSaved: () => Promise<boolean>;
+  flush: () => Promise<boolean>;
+  onRestored: () => void;
 }) {
   const t = useTranslations('board.versions');
   const tc = useTranslations('common');
@@ -70,11 +71,13 @@ export function VersionsDialog({
 function VersionsBody({
   strategyId,
   canEdit,
-  ensureSaved,
+  flush,
+  onRestored,
 }: {
   strategyId: string;
   canEdit: boolean;
-  ensureSaved: () => Promise<boolean>;
+  flush: () => Promise<boolean>;
+  onRestored: () => void;
 }) {
   const t = useTranslations('board.versions');
   const tc = useTranslations('common');
@@ -137,7 +140,8 @@ function VersionsBody({
     const value = name.replace(/\s+/g, ' ').trim();
     if (!value) return;
     void run('create', async () => {
-      if (!(await ensureSaved())) return;
+      // Une version copie le document enregistré : enregistrer d'abord.
+      if (!(await flush())) return;
       await apiFetch(base, { method: 'POST', json: { name: value } });
       setName('');
       setNotice(t('created', { name: value }));
@@ -147,17 +151,19 @@ function VersionsBody({
 
   function restore(version: VersionSummary) {
     void run(version.id, async () => {
-      if (!(await ensureSaved())) return;
-      const detail = await apiFetch<StrategyDetail>(`${base}/${version.id}/restore`, {
+      if (!(await flush())) return;
+      // Révision enregistrée la plus récente (les autres participants
+      // modifient peut-être aussi) ; l'état courant est sauvegardé par l'API
+      // dans une version automatique avant le remplacement.
+      const current = await apiFetch<StrategyDetail>(`/api/v1/strategies/${strategyId}`);
+      await apiFetch<StrategyDetail>(`${base}/${version.id}/restore`, {
         method: 'POST',
-        json: { revision: api.getState().revision },
+        json: { revision: current.revision },
       });
-      const parsed = boardDocumentSchema.safeParse(detail.document);
-      if (!parsed.success) throw new Error('Document de stratégie illisible');
-      api.getState().reset(parsed.data, detail.revision);
       setConfirm(null);
       setNotice(t('restored', { number: version.number }));
-      await load();
+      // Nouvelle époque collaborative : tous les participants rechargent.
+      onRestored();
     });
   }
 
@@ -178,7 +184,7 @@ function VersionsBody({
       const detail = await apiFetch<{ document: unknown }>(`${base}/${version.id}`);
       const parsed = boardDocumentSchema.safeParse(detail.document);
       if (!parsed.success) throw new Error('Version illisible');
-      setComparison(compare(version.id, parsed.data, api.getState().history.present));
+      setComparison(compare(version.id, parsed.data, api.getState().document));
     });
   }
 

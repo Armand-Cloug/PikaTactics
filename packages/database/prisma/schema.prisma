@@ -67,6 +67,8 @@ model User {
   mapExtractions     MapExtractionJob[] @relation("MapExtractionRequester")
   teamInvitations    TeamInvitation[]   @relation("TeamInvitationCreator")
   playbooks          Playbook[]         @relation("PlaybookOwner")
+  strategyComments   StrategyComment[]  @relation("StrategyCommentAuthor")
+  resolvedComments   StrategyComment[]  @relation("StrategyCommentResolver")
   createdPlaybooks   Playbook[]         @relation("PlaybookCreator")
 
   @@index([platformRole])
@@ -352,20 +354,65 @@ model Strategy {
   tags        Json
   document    Json
   revision    Int            @default(1)
+  /// Époque collaborative (ADR 0016) : incrémentée quand le document est
+  /// remplacé hors session (restauration, écriture REST, compaction). Une
+  /// session collaborative d'une époque antérieure n'est plus acceptée.
+  collabEpoch Int            @default(0) @map("collab_epoch")
   createdAt   DateTime       @default(now()) @map("created_at")
   updatedAt   DateTime       @updatedAt @map("updated_at")
 
-  team      Team?             @relation(fields: [teamId], references: [id], onDelete: Cascade)
-  owner     User?             @relation("StrategyOwner", fields: [ownerId], references: [id], onDelete: Cascade)
-  author    User?             @relation("StrategyAuthor", fields: [authorId], references: [id], onDelete: SetNull)
-  updatedBy User?             @relation("StrategyEditor", fields: [updatedById], references: [id], onDelete: SetNull)
+  team      Team?                @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  owner     User?                @relation("StrategyOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  author    User?                @relation("StrategyAuthor", fields: [authorId], references: [id], onDelete: SetNull)
+  updatedBy User?                @relation("StrategyEditor", fields: [updatedById], references: [id], onDelete: SetNull)
   versions  StrategyVersion[]
   playbooks PlaybookItem[]
+  collab    StrategyCollabState?
+  comments  StrategyComment[]
 
   @@index([teamId, updatedAt])
   @@index([ownerId, updatedAt])
   @@index([mapSlug])
   @@map("strategies")
+}
+
+/// État Yjs persistant d'une stratégie (ADR 0016), séparé des métadonnées pour
+/// ne pas être chargé avec elles. Écrit uniquement par le service collaboratif
+/// (via l'API), pour l'époque courante ; absent = à reconstruire depuis le JSON.
+model StrategyCollabState {
+  strategyId String   @id @map("strategy_id")
+  epoch      Int
+  state      Bytes    @db.LongBlob
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  strategy Strategy @relation(fields: [strategyId], references: [id], onDelete: Cascade)
+
+  @@map("strategy_collab_states")
+}
+
+/// Commentaire sur une stratégie (v0.4), éventuellement rattaché à une phase et
+/// à un élément ; une réponse a un parent (un seul niveau).
+model StrategyComment {
+  id           String    @id @default(cuid())
+  strategyId   String    @map("strategy_id")
+  authorId     String    @map("author_id")
+  parentId     String?   @map("parent_id")
+  body         String    @db.VarChar(1000)
+  phaseId      String?   @map("phase_id") @db.VarChar(32)
+  elementId    String?   @map("element_id") @db.VarChar(32)
+  resolvedAt   DateTime? @map("resolved_at")
+  resolvedById String?   @map("resolved_by_id")
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
+
+  strategy   Strategy          @relation(fields: [strategyId], references: [id], onDelete: Cascade)
+  author     User              @relation("StrategyCommentAuthor", fields: [authorId], references: [id], onDelete: Cascade)
+  resolvedBy User?             @relation("StrategyCommentResolver", fields: [resolvedById], references: [id], onDelete: SetNull)
+  parent     StrategyComment?  @relation("StrategyCommentReplies", fields: [parentId], references: [id], onDelete: Cascade)
+  replies    StrategyComment[] @relation("StrategyCommentReplies")
+
+  @@index([strategyId, createdAt])
+  @@map("strategy_comments")
 }
 
 /// Version nommée d'une stratégie : copie du document enregistré (v0.3).

@@ -14,7 +14,8 @@
         │ :4100   │  │  :4000   │◄─┤   :3000    │  composants serveur → API interne
         └────┬────┘  └─┬────┬───┘  └────────────┘                           │
              │ /internal│    │◄─────────── /internal/map-extractor ─────────┘
-             └──────────┘    │          réseau « app » (interne, alias pika-tactics-api)
+             └──────────┘    │          réseau « app » (interne, alias pika-tactics-api,
+                             │          pika-tactics-collab : /internal/revalidate)
                      ┌───────▼─────┬──────────┐  réseau « backend » (interne, sans sortie)
                      │  MariaDB    │  Redis   │
                      └─────────────┴──────────┘
@@ -28,10 +29,15 @@
 - **api** (`apps/api`) — Fastify 5. Seule autorité pour les données et les permissions. Modules :
   `auth` (Steam OpenID, sessions), `users`, `teams`, `admin`, `system` (santé, version, métriques),
   `internal` (appels service à service, jamais routés publiquement). CLI : `src/cli.ts`.
-- **collaboration** (`apps/collaboration`) — Hocuspocus/Yjs. Vérifie `Origin` lors de l'upgrade
-  WebSocket, lit le cookie de session, puis demande à l'API (`POST /internal/collab/authorize`,
-  jeton Bearer interne) si l'utilisateur peut ouvrir le document. Échec fermé. Aucun type de
-  document n'existe en v0.1 : toute ouverture est refusée.
+- **collaboration** (`apps/collaboration`, 0.4.0) — Hocuspocus/Yjs, **une seule instance**,
+  autorité sur l'état courant des stratégies ouvertes (`strategy:<id>:<époque>`). Vérifie `Origin`
+  lors de l'upgrade WebSocket, lit le cookie de session, puis demande à l'API
+  (`POST /internal/collab/authorize`, jeton Bearer interne) si l'utilisateur peut ouvrir le
+  document et s'il peut le modifier (échec fermé). Charge et enregistre par l'API
+  (`/internal/collab/documents/:name`), sans accès à la base. Revérifie les droits toutes les
+  30 s et sur signal de l'API (`POST /internal/revalidate`, réseau interne, alias
+  `pika-tactics-collab`). Impose l'identité dans la présence (curseurs, sélections,
+  présentateur du Briefing). Détails : [ADR 0016](../adr/0016-realtime-collaboration.md).
 - **map-extractor** (`apps/map-extractor`, 0.2.1) — extraction des radars depuis les fichiers
   officiels de CS2, déclenchée à la main dans l'administration. Interroge l'API
   (`/internal/map-extractor/*`, jeton `MAP_EXTRACTOR_TOKEN` dédié), télécharge anonymement les
@@ -72,18 +78,21 @@ aucun mot de passe ne transite par Pika Tactics.
 
 ## Organisation du code
 
-| Chemin                      | Contenu                                                                |
-| --------------------------- | ---------------------------------------------------------------------- |
-| `apps/api/src/config`       | Lecture et validation de l'environnement (Zod, échec au démarrage)     |
-| `apps/api/src/plugins`      | Contexte, erreurs, sécurité (session, CSRF, en-têtes), docs, métriques |
-| `apps/api/src/middleware`   | Gardes d'autorisation                                                  |
-| `apps/api/src/modules/*`    | Routes + services par domaine                                          |
-| `apps/web/src/app/[locale]` | Routes publiques, `(app)` = espace connecté                            |
-| `apps/web/src/features/*`   | Composants client par domaine (formulaires, dialogues)                 |
-| `apps/web/src/lib`          | Clients API serveur/client, registre des modules, config               |
-| `packages/types`            | Rôles, matrice de permissions, constantes partagées                    |
-| `packages/validation`       | Schémas Zod partagés                                                   |
-| `packages/ui`               | Tokens et composants du design system                                  |
+| Chemin                         | Contenu                                                                |
+| ------------------------------ | ---------------------------------------------------------------------- |
+| `apps/api/src/config`          | Lecture et validation de l'environnement (Zod, échec au démarrage)     |
+| `apps/api/src/plugins`         | Contexte, erreurs, sécurité (session, CSRF, en-têtes), docs, métriques |
+| `apps/api/src/middleware`      | Gardes d'autorisation                                                  |
+| `apps/api/src/modules/*`       | Routes + services par domaine                                          |
+| `apps/web/src/app/[locale]`    | Routes publiques, `(app)` = espace connecté                            |
+| `apps/web/src/features/*`      | Composants client par domaine (formulaires, dialogues)                 |
+| `apps/web/src/lib`             | Clients API serveur/client, registre des modules, config               |
+| `apps/web/src/features/collab` | Session collaborative (provider, présence, état de connexion)          |
+| `apps/collaboration/src`       | Serveur Hocuspocus : authentification, documents, présence             |
+| `packages/tactical-engine`     | Modèle de document, commandes, timeline, réparation, liaison Yjs       |
+| `packages/types`               | Rôles, matrice de permissions, constantes partagées                    |
+| `packages/validation`          | Schémas Zod partagés                                                   |
+| `packages/ui`                  | Tokens et composants du design system                                  |
 
 ## Modules et disponibilité
 
@@ -96,5 +105,5 @@ affiché avec sa version prévue, sans lien ni page : aucune fonctionnalité fic
 - Journaux JSON (pino) avec `requestId` propagé (`x-request-id`), données sensibles masquées
   (cookies, en-têtes d'autorisation, jetons, query strings).
 - `GET /api/health/live`, `GET /api/health/ready` (MariaDB + Redis), `GET /api/version`,
-  `GET /api/metrics` (Bearer `METRICS_TOKEN`, sinon 404), `/healthz` (web), `/health/live` (collab).
+  `GET /api/metrics` (Bearer `METRICS_TOKEN`, sinon 404), `/healthz` (web), `/health/live` et `/health/ready` (collab, nombre de connexions).
 - Healthchecks Docker sur chaque image ; `docker compose up --wait` les attend.

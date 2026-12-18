@@ -478,10 +478,6 @@
     "details": "Détails",
     "publish": "Publier",
     "unpublish": "Repasser en brouillon",
-    "conflictTitle": "Modifiée ailleurs",
-    "conflictText": "Quelqu’un a enregistré cette stratégie depuis son ouverture. Rechargez pour voir sa version (vos modifications non enregistrées seront perdues) ou écrasez-la avec la vôtre.",
-    "reload": "Recharger",
-    "overwrite": "Écraser avec ma version",
     "leaveWarning": "Des modifications ne sont pas enregistrées.",
     "tools": {
       "label": "Outils",
@@ -694,6 +690,47 @@
         "phases": "Phases",
         "branches": "Variantes"
       }
+    },
+    "collab": {
+      "connecting": "Connexion à la session…",
+      "offline": "Hors ligne : reconnexion…",
+      "offlinePending": "Hors ligne : modifications conservées sur cet appareil",
+      "denied": "Accès retiré : modifications impossibles",
+      "stale": "Document remplacé : rechargement…",
+      "notSaved": "Toutes les modifications n’ont pas pu être enregistrées. Elles sont conservées et seront envoyées dès que possible.",
+      "peers": "{count, plural, one {# autre participant} other {# autres participants}}",
+      "peerBriefing": "{name} (Briefing)"
+    },
+    "comments": {
+      "title": "Commentaires ({count})",
+      "filter": "Filtrer les commentaires",
+      "scope": {
+        "phase": "Cette phase",
+        "all": "Tous"
+      },
+      "showResolved": "Résolus",
+      "loading": "Chargement…",
+      "empty": "Aucun commentaire.",
+      "new": "Nouveau commentaire",
+      "placeholder": "Commenter cette phase… (Ctrl+Entrée pour envoyer)",
+      "replyPlaceholder": "Répondre…",
+      "send": "Commenter",
+      "sendReply": "Répondre",
+      "reply": "Répondre",
+      "cancel": "Annuler",
+      "edit": "Modifier",
+      "saveEdit": "Enregistrer",
+      "resolve": "Résoudre",
+      "reopen": "Rouvrir",
+      "delete": "Supprimer",
+      "confirmDelete": "Supprimer ce commentaire et ses réponses ?",
+      "resolvedBy": "Résolu par {name}",
+      "by": "Commentaire de {name}",
+      "deletedUser": "Compte supprimé",
+      "element": "élément",
+      "anchorPhase": "Phase « {phase} »",
+      "anchorElement": "Phase « {phase} » · {element}",
+      "anchorGone": "Phase supprimée depuis"
     }
   },
   "adminMaps": {
@@ -823,7 +860,14 @@
     "stop": "Arrêter",
     "fullscreen": "Plein écran",
     "exitFullscreen": "Quitter le plein écran",
-    "keyboardHint": "→ / Espace : phase suivante (animée) · ← : précédente · K : tout lire · F : plein écran"
+    "keyboardHint": "→ / Espace : phase suivante (animée) · ← : précédente · K : tout lire · F : plein écran",
+    "present": "Présenter",
+    "stopPresenting": "Arrêter de présenter",
+    "presentingNotice": "{count, plural, =0 {Vous présentez : les participants qui ouvrent ce Briefing suivent vos phases.} one {Vous présentez à # participant.} other {Vous présentez à # participants.}}",
+    "followingNotice": "{name} présente : vous suivez sa phase.",
+    "presenterNotice": "{name} présente.",
+    "unfollow": "Ne plus suivre",
+    "follow": "Suivre"
   },
   "invite": {
     "eyebrow": "Invitation d’équipe",

@@ -48,7 +48,7 @@ export function TimelineBar({ controls }: { controls: ReturnType<typeof usePlayb
   function add() {
     const state = api.getState();
     const result = addPhase(
-      state.history.present,
+      state.document,
       state.phaseIndex,
       t('newPhase', { number: count + 1 }),
       state.branchId,
@@ -59,7 +59,7 @@ export function TimelineBar({ controls }: { controls: ReturnType<typeof usePlayb
 
   function branch() {
     const state = api.getState();
-    const current = state.history.present;
+    const current = state.document;
     const origin = track.phases[shown];
     if (!origin) return;
     const result = addBranch(

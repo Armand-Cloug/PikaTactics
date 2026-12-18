@@ -1,8 +1,69 @@
 # État du projet
 
-Dernière mise à jour : 2026-12-18 (session 2, suite). Version : **0.4.0-alpha.1** (`VERSION`).
-Préproduction vérifiée en **0.2.1** (commit `a7c4def`). 0.3.0 commitée (`9d85017`) ; son
-déploiement en préproduction n'a pas été vérifié ici. 0.4.0-alpha.1 : non commitée, non déployée.
+Dernière mise à jour : 2026-12-18 (session 2, suite). Version : **0.4.0** (`VERSION`).
+Préproduction vérifiée en **0.2.1** (commit `a7c4def`). 0.3.0 (`9d85017`) et 0.4.0-alpha.1
+(`43e3184`) commitées ; leur déploiement en préproduction n'a pas été vérifié ici. 0.4.0 : non
+commitée, non déployée.
+
+## 0.4.0 — collaboration en temps réel (vérifié le 18/12/2026)
+
+Seconde moitié de la v0.4 ([ADR 0016](adr/0016-realtime-collaboration.md)).
+
+- **Édition à plusieurs** : document de stratégie partagé par Yjs/Hocuspocus. Le service
+  collaboratif est la seule autorité sur l'état courant ; il charge et enregistre **par l'API**
+  (routes internes), qui écrit le document JSON et l'état Yjs dans la même transaction : un seul
+  système de sauvegarde. Époque de session (`collab_epoch`) : une restauration de version ou un
+  remplacement REST du document ouvre une nouvelle session, l'ancienne ne peut rien écraser.
+- Fusion des modifications concurrentes (écritures différentielles, identité stable des objets)
+  et **réparation déterministe** de l'état fusionné (`repairDocument`) ; annulation limitée à ses
+  propres modifications.
+- **Enregistrement automatique** (2 s de pause, 10 s au plus), immédiat avec « Enregistrer » /
+  Ctrl+S ; statut unique : connexion, hors ligne (modifications conservées en mémoire et
+  renvoyées à la reconnexion), accès retiré, non enregistré, « Enregistré à ». Le dialogue de
+  conflit 409 de l'éditeur disparaît.
+- **Présence** : avatars des participants, curseurs et sélections des autres éditeurs dans leur
+  couleur ; identité imposée par le serveur, champs filtrés et bornés.
+- **Sécurité** : cookie de session + contrôle d'`Origin` + décision de l'API à chaque connexion ;
+  lecture seule imposée par le serveur (rôle, stratégie publiée, mode Briefing) ; revérification
+  toutes les 30 s et **révocation immédiate** sur signal de l'API (rôle, retrait, transfert,
+  statut, suppression, déconnexion, bannissement…) ; limites de message, de connexions (globales
+  et par document) et de taille de document ; compaction sans client connecté.
+- **Commentaires** : rattachés à la phase affichée et à l'élément sélectionné, réponses, édition
+  par l'auteur, résolution, suppression (modération journalisée), filtre « Cette phase / Tous »,
+  rafraîchis en direct chez les autres participants ; un joueur commente une stratégie publiée.
+- **Briefing piloté** : document en direct ; un éditeur clique « Présenter », les participants
+  suivent sa phase (transition animée) ; toute navigation manuelle arrête le suivi, « Suivre » le
+  reprend ; lecture seule garantie par le serveur.
+- API : `PATCH /strategies/:id` n'exige plus la révision que pour remplacer le document ;
+  `collabEpoch` dans le détail ; routes de commentaires ; export RGPD complété (commentaires).
+- Migration additive `20261218153850_collaboration` ; nouvelle variable facultative côté API
+  `COLLAB_INTERNAL_URL` (fixée par le compose, alias réseau `pika-tactics-collab`) ; variables
+  facultatives du service collaboratif documentées dans `.env.example`. La CI E2E démarre
+  désormais le service collaboratif.
+- Défauts trouvés et corrigés pendant la session : la réparation rejetait toute variante
+  (schéma strict + `pick`) — le test d'aller-retour couvre maintenant une variante ; une
+  suppression seule n'était pas vue comme « non enregistrée » (elle n'avance pas l'horloge Yjs)
+  — suivi exact par connexion côté serveur ; test d'intégration du nonce Steam instable (nonce
+  calculé deux fois, de part et d'autre d'une seconde) — nonce figé.
+- Tests : Prettier ; turbo lint/typecheck/test/build 35/35 (`--force`) ; unitaires 161/161
+  (moteur 44 dont 9 de collaboration, collaboration 14, validation 24, api 41, extracteur 22,
+  types 9, cs2-data 7) ; intégration 52/52 (dont `collaboration.test.ts` : autorisation par rôle,
+  brouillon, non-membre, époque, membre retiré, session révoquée ; chargement, état initial,
+  enregistrement, compaction, 409 ; REST qui ouvre une nouvelle époque ; commentaires : droits,
+  réponses, isolation, modération journalisée, limite, export) ; E2E 24/24 (+1 visuel) dont
+  `collaboration.spec.ts` (deux navigateurs : ajout et suppression croisés, présence, annulation
+  locale, enregistrement en base, commentaire et réponse en direct, rechargement ; Briefing
+  présenté puis suivi, reprise de la main ; membre retiré → « Accès retiré » en cours de
+  session) ; captures revues (éditeur 1440/390 px, curseur distant, Briefing présentateur et
+  participant) ; `migrate:check` aligné ; OpenAPI régénéré. La capture visuelle a échoué une
+  fois (délai dépassé au premier passage après redémarrage du web), puis réussi.
+- Non testé : redémarrage du service collaboratif pendant une session (reprise depuis l'état
+  persisté couverte par l'intégration et le rechargement E2E, pas par un arrêt réel) ; coupure
+  réseau réelle côté navigateur (mode hors ligne) ; compaction automatique d'un gros document
+  (route testée, déclenchement non) ; tests de charge ; image Docker de la collaboration
+  (`turbo prune` inclut maintenant le moteur tactique, non reconstruite ici) ; flux réel Steam.
+- Déploiement : une **migration** (image `migrate`), aucune nouvelle variable dans le `.env` du
+  serveur. Le service collaboratif doit rester à **une seule instance**.
 
 ## 0.4.0-alpha.1 — gestion d'équipe et playbooks (vérifié le 18/12/2026)
 
@@ -163,8 +224,7 @@ collaboration en temps réel (Yjs, présence, commentaires, présentation synchr
 
 ## Non commencé
 
-Collaboration en temps réel (v0.4.0 : Yjs, présence, commentaires, présentation synchronisée), Utility Lab, Economy Manager, Analytics
-Leetify, Training & Match Center, Community & Academy. Voir [ROADMAP.md](ROADMAP.md).
+Utility Lab, Economy Manager, Analytics Leetify, Training & Match Center, Community & Academy. Voir [ROADMAP.md](ROADMAP.md).
 
 ## Blocages (décisions du propriétaire)
 
@@ -229,9 +289,10 @@ Docker v0.2, pile `--profile stack`, Trivy, Gitleaks. `npm audit --omit=dev` : 0
 
 ## Prochaine étape recommandée
 
-1. Le propriétaire relit et commite la 0.4.0-alpha.1, pousse, laisse passer la CI puis le build,
-   et déploie en préproduction (une migration).
-2. Sur la préproduction : créer une équipe, inviter un second compte Steam par lien, vérifier
-   rôles, roster et playbook.
-3. Puis 0.4.0 : édition collaborative (Hocuspocus/Yjs, une seule autorité de sauvegarde),
-   présence et curseurs, commentaires, présentation synchronisée du Briefing.
+1. Le propriétaire relit et commite la 0.4.0, pousse, laisse passer la CI (le job E2E démarre
+   maintenant le service collaboratif) puis le build des images, et déploie en préproduction
+   (une migration).
+2. Sur la préproduction : ouvrir une même stratégie depuis deux comptes Steam (édition,
+   curseurs, commentaires), présenter un Briefing, retirer un membre en cours de session.
+3. Puis 0.5.0 : Utility Lab (bibliothèque de lineups, médias, recherche, association aux
+   stratégies).

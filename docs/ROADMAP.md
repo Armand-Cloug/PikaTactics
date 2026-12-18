@@ -93,9 +93,13 @@ deux temps : gestion d'équipe d'abord (**0.4.0-alpha.1**), collaboration en tem
 - [x] Rosters (titulaires, remplaçants, encadrement) — **0.4.0-alpha.1**.
 - [x] Playbooks partagés (sélections ordonnées de stratégies, notes) et partage d'une stratégie
       personnelle avec une équipe — **0.4.0-alpha.1**.
-- [ ] Édition collaborative (Yjs/Hocuspocus), présence, curseurs, sélections — 0.4.0.
-- [ ] Commentaires sur les stratégies — 0.4.0.
-- [ ] Présentation synchronisée (le présentateur pilote le Briefing) — 0.4.0.
+- [x] Édition collaborative (Yjs/Hocuspocus), présence, curseurs, sélections, reconnexion,
+      modifications hors ligne conservées en mémoire, révocation en cours de session — **0.4.0**
+      ([ADR 0016](adr/0016-realtime-collaboration.md)).
+- [x] Commentaires sur les stratégies (phase, élément, réponses, résolution, modération)
+      — **0.4.0**.
+- [x] Présentation synchronisée (le présentateur pilote le Briefing, suivi désactivable)
+      — **0.4.0**.
 - [ ] Déployée et vérifiée en préproduction.
 
 ## 0.5.0 — Utility Lab

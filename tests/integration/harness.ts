@@ -7,6 +7,7 @@ import { Redis } from 'ioredis';
 import { vi } from 'vitest';
 import { buildApp } from '../../apps/api/src/app';
 import { loadEnv } from '../../apps/api/src/config/env';
+import type { CollabNotifier } from '../../apps/api/src/lib/collab-notifier';
 import type { FetchLike } from '../../apps/api/src/modules/auth/steam-openid';
 import { TEST_DATABASE_URL, TEST_REDIS_URL } from './env';
 
@@ -19,6 +20,8 @@ export interface Harness {
   db: Database;
   redis: Redis;
   steam: ReturnType<typeof vi.fn<FetchLike>>;
+  /** Avertissements envoyés au service collaboratif (espion). */
+  collab: { revalidate: ReturnType<typeof vi.fn<CollabNotifier['revalidate']>> };
   close(): Promise<void>;
 }
 
@@ -52,13 +55,15 @@ export async function createHarness(
   const redis = new Redis(TEST_REDIS_URL, { lazyConnect: true });
   await redis.connect();
   const steam = vi.fn<FetchLike>();
-  const app = await buildApp({ env, db, redis, fetchImpl: steam });
+  const collab = { revalidate: vi.fn<CollabNotifier['revalidate']>() };
+  const app = await buildApp({ env, db, redis, fetchImpl: steam, collab });
   await app.ready();
   return {
     app,
     db,
     redis,
     steam,
+    collab,
     async close() {
       await app.close();
       await db.$disconnect();
@@ -77,6 +82,8 @@ export async function resetData(h: Harness): Promise<void> {
     h.db.rosterMember.deleteMany(),
     h.db.roster.deleteMany(),
     h.db.teamInvitation.deleteMany(),
+    h.db.strategyComment.deleteMany(),
+    h.db.strategyCollabState.deleteMany(),
     h.db.strategyVersion.deleteMany(),
     h.db.strategy.deleteMany(),
     h.db.gameMap.deleteMany(),
@@ -87,6 +94,7 @@ export async function resetData(h: Harness): Promise<void> {
     h.db.user.deleteMany(),
   ]);
   await h.redis.flushdb();
+  h.collab.revalidate.mockClear();
 }
 
 let steamCounter = 1000;

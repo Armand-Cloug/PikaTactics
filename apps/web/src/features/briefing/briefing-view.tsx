@@ -3,11 +3,21 @@
 import { getTrack, type BoardDocument } from '@pika-tactics/tactical-engine';
 import type { Locale } from '@pika-tactics/types';
 import { Button, NativeSelect, SideBadge, cn } from '@pika-tactics/ui';
-import { ChevronLeft, ChevronRight, Maximize, Minimize, Play, Square, X } from 'lucide-react';
+import {
+  ChevronLeft,
+  ChevronRight,
+  Maximize,
+  Minimize,
+  Play,
+  Radio,
+  Square,
+  UserRoundCheck,
+  X,
+} from 'lucide-react';
 import dynamic from 'next/dynamic';
 import { useTranslations } from 'next-intl';
-import { useEffect, useId, useState } from 'react';
-import { Link } from '@/i18n/navigation';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { Link, useRouter } from '@/i18n/navigation';
 import type { MapDetail, StrategyDetail } from '@/lib/api-types';
 import {
   BoardStoreContext,
@@ -16,7 +26,12 @@ import {
   useBoard,
   useBoardApi,
   useTrack,
+  type BoardState,
+  type Peer,
 } from '../board/store';
+import { ConnectionStatus, PeersBar } from '../collab/presence-ui';
+import { SessionContext, useSession } from '../collab/session-context';
+import { useBoardSession } from '../collab/use-board-session';
 import { LevelSwitch, mapLevels } from '../board/level-switch';
 import { usePlayback } from '../board/use-playback';
 
@@ -30,9 +45,32 @@ function toggleFullscreen() {
   else void globalThis.document.documentElement.requestFullscreen?.().catch(() => undefined);
 }
 
+/** Présentateur actif : le plus récent à avoir pris la main. */
+function pickPresenter(peers: Peer[]): Peer | null {
+  let found: Peer | null = null;
+  for (const peer of peers) {
+    if (peer.presenting && (!found?.presenting || peer.presenting.since > found.presenting.since)) {
+      found = peer;
+    }
+  }
+  return found;
+}
+
+/** Vue publiée par le présentateur : phase affichée (ou cible de la transition). */
+function presentedView(state: BoardState) {
+  return {
+    phase: state.playback ? state.playback.toIndex : state.phaseIndex,
+    branch: state.branchId,
+    level: state.level,
+    playing: Boolean(state.playback),
+  };
+}
+
 /**
  * Briefing Mode : présentation plein écran et en lecture seule d'une
- * stratégie, phase par phase. « Suivante » joue la transition animée vers la
+ * stratégie, phase par phase, sur le document en direct (v0.4). Un éditeur
+ * peut présenter : les autres participants suivent sa phase (transition
+ * animée comprise) et peuvent reprendre la main à tout moment. « Suivante » joue la transition animée vers la
  * phase suivante ; notes de phase en grand ; navigation au clavier (flèches,
  * Page ↑/↓, Espace) compatible avec les télécommandes de présentation.
  */
@@ -42,13 +80,16 @@ export function BriefingView({
   map,
   mapName,
   locale,
+  collabUrl,
 }: {
   strategy: StrategyDetail;
   document: BoardDocument;
   map: MapDetail;
   mapName: string;
   locale: Locale;
+  collabUrl: string | null;
 }) {
+  const router = useRouter();
   const [store] = useState(() =>
     createBoardStore({
       document,
@@ -64,9 +105,20 @@ export function BriefingView({
       },
     }),
   );
+  // Lecture seule imposée par le serveur en mode Briefing, même pour un éditeur.
+  const sessionRef = useBoardSession({
+    store,
+    url: collabUrl,
+    strategyId: strategy.id,
+    epoch: strategy.collabEpoch,
+    mode: 'briefing',
+    onStale: () => router.refresh(),
+  });
   return (
     <BoardStoreContext.Provider value={store}>
-      <Briefing strategy={strategy} map={map} mapName={mapName} locale={locale} />
+      <SessionContext.Provider value={sessionRef}>
+        <Briefing strategy={strategy} map={map} mapName={mapName} locale={locale} />
+      </SessionContext.Provider>
     </BoardStoreContext.Provider>
   );
 }
@@ -96,6 +148,72 @@ function Briefing({
   const shown = playback ? playback.toIndex : phaseIndex;
   const count = track.phases.length;
   const phase = track.phases[shown];
+  const sessionRef = useSession();
+  const peers = useBoard((state) => state.peers);
+  const title = useBoard((state) => state.meta.title);
+  const canPresent = strategy.permissions.edit;
+  const [presenting, setPresenting] = useState(false);
+  const [following, setFollowing] = useState(true);
+  const [startedAt, setStartedAt] = useState(0);
+  const presenter = useMemo(() => pickPresenter(peers), [peers]);
+  // Un autre éditeur qui commence après nous prend la main.
+  const handedOver = Boolean(
+    presenting && presenter?.presenting && presenter.presenting.since > startedAt,
+  );
+  const active = presenting && !handedOver;
+  const target = !active && following && presenter?.presenting ? presenter.presenting : null;
+  const audience = peers.filter((peer) => peer.mode === 'briefing').length;
+  /** Suivi en cours (lu par les raccourcis clavier). */
+  const followingRef = useRef(false);
+  useEffect(() => {
+    followingRef.current = target !== null;
+  });
+  /** Navigation manuelle d'un participant : il cesse de suivre. */
+  const takeOver = () => {
+    if (followingRef.current) setFollowing(false);
+  };
+
+  // Présentateur : chaque changement de phase, de ligne ou d'étage est publié.
+  useEffect(() => {
+    if (!active) {
+      sessionRef.current?.present(null);
+      return;
+    }
+    sessionRef.current?.present(presentedView(api.getState()));
+    return api.subscribe((state, previous) => {
+      if (
+        state.phaseIndex !== previous.phaseIndex ||
+        state.branchId !== previous.branchId ||
+        state.level !== previous.level ||
+        Boolean(state.playback) !== Boolean(previous.playback) ||
+        state.playback?.toIndex !== previous.playback?.toIndex
+      ) {
+        sessionRef.current?.present(presentedView(state));
+      }
+    });
+  }, [active, api, sessionRef]);
+
+  // Participant : suit la phase du présentateur (transition animée d'une
+  // phase à la suivante, saut direct sinon).
+  const targetPhase = target?.phase;
+  const targetBranch = target?.branch;
+  const targetLevel = target?.level;
+  const targetPlaying = target?.playing;
+  useEffect(() => {
+    if (targetPhase === undefined || targetBranch === undefined || !targetLevel) return;
+    const state = api.getState();
+    if (state.branchId !== targetBranch) state.setBranch(targetBranch);
+    if (state.level !== targetLevel) state.setLevel(targetLevel);
+    const current = api.getState();
+    const visible = current.playback ? current.playback.toIndex : current.phaseIndex;
+    if (visible === targetPhase) return;
+    if (targetPlaying && !current.playback && targetPhase === current.phaseIndex + 1) {
+      controls.play({ until: targetPhase });
+    } else {
+      if (current.playback) controls.stop();
+      current.setPhase(targetPhase);
+    }
+  }, [api, controls, targetPhase, targetBranch, targetLevel, targetPlaying]);
 
   useEffect(() => {
     const sync = () => setFullscreen(Boolean(globalThis.document.fullscreenElement));
@@ -105,6 +223,7 @@ function Briefing({
 
   useEffect(() => {
     const next = () => {
+      takeOver();
       const state = api.getState();
       if (state.playback) {
         // Transition en cours : on l'achève immédiatement.
@@ -113,10 +232,11 @@ function Briefing({
         state.setPhase(target);
         return;
       }
-      const total = getTrack(state.history.present, state.branchId).phases.length;
+      const total = getTrack(state.document, state.branchId).phases.length;
       if (state.phaseIndex < total - 1) controls.play({ until: state.phaseIndex + 1 });
     };
     const previous = () => {
+      takeOver();
       const state = api.getState();
       if (state.playback) controls.stop();
       else state.setPhase(state.phaseIndex - 1);
@@ -140,12 +260,15 @@ function Briefing({
         previous();
       } else if (key === 'Home') {
         event.preventDefault();
+        takeOver();
         state.setPhase(0);
       } else if (key === 'End') {
         event.preventDefault();
-        state.setPhase(getTrack(state.history.present, state.branchId).phases.length - 1);
+        takeOver();
+        state.setPhase(getTrack(state.document, state.branchId).phases.length - 1);
       } else if (key === 'k' || key === 'K' || key === 'p' || key === 'P') {
         event.preventDefault();
+        takeOver();
         if (state.playback) controls.stop();
         else controls.play();
       } else if (key === 'f' || key === 'F') {
@@ -171,7 +294,7 @@ function Briefing({
             {t('title')}
           </span>
           <h1 className="truncate font-display text-xl font-bold uppercase tracking-wide text-fg">
-            {strategy.title}
+            {title}
           </h1>
           <SideBadge side={strategy.side} />
           <span className="hidden truncate text-xs text-fg-2 md:inline">{mapName}</span>
@@ -186,6 +309,7 @@ function Briefing({
               className="h-8 w-auto max-w-44 text-sm"
               value={branchId ?? ''}
               onChange={(event) => {
+                takeOver();
                 const state = api.getState();
                 state.setBranch(event.target.value || null);
               }}
@@ -200,6 +324,26 @@ function Briefing({
           </>
         ) : null}
         <LevelSwitch />
+        <PeersBar />
+        <ConnectionStatus />
+        {canPresent ? (
+          <Button
+            size="sm"
+            variant={active ? 'primary' : 'outline'}
+            aria-pressed={active}
+            onClick={() => {
+              if (active) {
+                setPresenting(false);
+              } else {
+                setStartedAt(Date.now());
+                setPresenting(true);
+              }
+            }}
+          >
+            <Radio aria-hidden />
+            {active ? t('stopPresenting') : t('present')}
+          </Button>
+        ) : null}
         <Button
           size="sm"
           variant="ghost"
@@ -210,6 +354,41 @@ function Briefing({
           {fullscreen ? <Minimize aria-hidden /> : <Maximize aria-hidden />}
         </Button>
       </header>
+
+      {active ? (
+        <p
+          role="status"
+          className="flex items-center justify-center gap-2 border-b border-line bg-accent/10 px-3 py-1.5 text-sm text-fg"
+        >
+          <Radio className="size-4 text-accent" aria-hidden />
+          {t('presentingNotice', { count: audience })}
+        </p>
+      ) : presenter?.presenting ? (
+        <div
+          role="status"
+          className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 border-b border-line bg-bg-2 px-3 py-1.5 text-sm text-fg"
+        >
+          <span className="flex items-center gap-2">
+            <span
+              aria-hidden
+              className="size-2.5 rounded-full"
+              style={{ backgroundColor: presenter.user.color }}
+            />
+            {following
+              ? t('followingNotice', { name: presenter.user.name })
+              : t('presenterNotice', { name: presenter.user.name })}
+          </span>
+          <Button
+            size="sm"
+            variant="ghost"
+            className="h-7"
+            onClick={() => setFollowing(!following)}
+          >
+            <UserRoundCheck aria-hidden />
+            {following ? t('unfollow') : t('follow')}
+          </Button>
+        </div>
+      ) : null}
 
       <main className="grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)_auto] lg:grid-cols-[minmax(0,1fr)_24rem] lg:grid-rows-1">
         <div className="min-h-[45dvh] min-w-0 lg:min-h-0">
@@ -248,7 +427,10 @@ function Briefing({
                 <button
                   type="button"
                   aria-current={index === shown ? 'step' : undefined}
-                  onClick={() => api.getState().setPhase(index)}
+                  onClick={() => {
+                    takeOver();
+                    api.getState().setPhase(index);
+                  }}
                   className={cn(
                     'flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent',
                     index === shown
@@ -278,6 +460,7 @@ function Briefing({
           aria-label={t('previous')}
           disabled={shown === 0 && !playback}
           onClick={() => {
+            takeOver();
             const state = api.getState();
             if (state.playback) controls.stop();
             else state.setPhase(state.phaseIndex - 1);
@@ -290,7 +473,11 @@ function Briefing({
           variant={playback ? 'primary' : 'secondary'}
           aria-label={playback ? t('stop') : t('playAll')}
           disabled={count < 2}
-          onClick={() => (playback ? controls.stop() : controls.play())}
+          onClick={() => {
+            takeOver();
+            if (playback) controls.stop();
+            else controls.play();
+          }}
         >
           {playback ? <Square aria-hidden /> : <Play aria-hidden />}
           <span className="hidden sm:inline">{playback ? t('stop') : t('playAll')}</span>
@@ -300,6 +487,7 @@ function Briefing({
           aria-label={t('next')}
           disabled={shown >= count - 1 && !playback}
           onClick={() => {
+            takeOver();
             const state = api.getState();
             if (state.playback) {
               const target = state.playback.toIndex;

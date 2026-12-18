@@ -58,6 +58,8 @@ export const strategySummarySchema = z.object({
 export const strategyDetailSchema = strategySummarySchema.extend({
   document: z.unknown(),
   permissions: strategyPermissionsSchema,
+  /** Époque collaborative : le document temps réel est `strategy:<id>:<époque>`. */
+  collabEpoch: z.number().int().min(0),
 });
 
 const personSelect = {
@@ -135,7 +137,15 @@ export async function loadStrategyAccess(
   request: FastifyRequest,
   id: string,
 ): Promise<StrategyAccess> {
-  const auth = requireAuth(request);
+  return resolveStrategyAccess(app, requireAuth(request), id);
+}
+
+/** Même contrôle pour une session déjà résolue (service collaboratif). */
+export async function resolveStrategyAccess(
+  app: FastifyInstance,
+  auth: AuthContext,
+  id: string,
+): Promise<StrategyAccess> {
   const strategy = await app.db.strategy.findUnique({ where: { id }, include: strategyInclude });
   if (!strategy) throw notFound('Stratégie introuvable');
 
@@ -177,7 +187,12 @@ export function toDetail(access: StrategyAccess) {
   if (!document) {
     throw new ApiError('INTERNAL_ERROR', 'Document de stratégie illisible');
   }
-  return { ...toSummary(access.strategy), document, permissions: access.permissions };
+  return {
+    ...toSummary(access.strategy),
+    document,
+    permissions: access.permissions,
+    collabEpoch: access.strategy.collabEpoch,
+  };
 }
 
 export function statusAudit(previous: StrategyStatus, next: StrategyStatus | undefined) {

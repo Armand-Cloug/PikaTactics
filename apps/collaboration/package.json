@@ -13,6 +13,7 @@
   },
   "dependencies": {
     "@hocuspocus/server": "4.11.0",
+    "@pika-tactics/tactical-engine": "*",
     "@pika-tactics/types": "*",
     "pino": "10.4.0",
     "yjs": "13.6.33",

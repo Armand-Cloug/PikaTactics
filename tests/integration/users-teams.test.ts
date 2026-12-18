@@ -361,7 +361,15 @@ describe('routes système et internes', () => {
       headers: { authorization: `Bearer ${INTERNAL_TOKEN}` },
       payload: { sessionToken: token, documentName: 'strategy:abcdefghijklmnopqrstu' },
     });
-    expect(denied.json()).toMatchObject({ allowed: false, reason: 'UNKNOWN_DOCUMENT' });
+    // Nom sans époque : invalide ; nom valide d'une stratégie inexistante : refusé.
+    expect(denied.json()).toMatchObject({ allowed: false, reason: 'INVALID_DOCUMENT' });
+    const unknown = await h.app.inject({
+      method: 'POST',
+      url: '/internal/collab/authorize',
+      headers: { authorization: `Bearer ${INTERNAL_TOKEN}` },
+      payload: { sessionToken: token, documentName: 'strategy:abcdefghijklmnopqrstu:0' },
+    });
+    expect(unknown.json()).toMatchObject({ allowed: false, reason: 'NOT_FOUND' });
     const anonymous = await h.app.inject({
       method: 'POST',
       url: '/internal/collab/authorize',

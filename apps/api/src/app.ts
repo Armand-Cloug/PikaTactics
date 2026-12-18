@@ -32,6 +32,8 @@ import { rostersRoutes } from './modules/teams/rosters.routes';
 import { strategyVersionsRoutes } from './modules/strategies/strategy-versions.routes';
 import { registerApiDocs } from './plugins/docs';
 import { registerErrorHandling } from './plugins/errors';
+import { createCollabNotifier } from './lib/collab-notifier';
+import { strategyCommentsRoutes } from './modules/strategies/strategy-comments.routes';
 import { Metrics } from './plugins/metrics';
 import { registerRequestSecurity, sessionCookieName } from './plugins/security';
 
@@ -99,6 +101,15 @@ export async function buildApp(deps: AppDependencies): Promise<FastifyInstance> 
   app.decorate('redis', deps.redis);
   app.decorate('fetchImpl', deps.fetchImpl ?? fetch);
   app.decorate('metrics', new Metrics());
+  app.decorate(
+    'collab',
+    deps.collab ??
+      createCollabNotifier({
+        url: env.COLLAB_INTERNAL_URL,
+        token: env.INTERNAL_API_TOKEN,
+        logger: app.log,
+      }),
+  );
   app.decorate(
     'sessions',
     new SessionService(deps.db, {
@@ -180,6 +191,7 @@ export async function buildApp(deps: AppDependencies): Promise<FastifyInstance> 
   await app.register(teamStrategiesRoutes, { prefix: '/api/v1/teams/:slug/strategies' });
   await app.register(strategiesRoutes, { prefix: '/api/v1/strategies' });
   await app.register(strategyVersionsRoutes, { prefix: '/api/v1/strategies' });
+  await app.register(strategyCommentsRoutes, { prefix: '/api/v1/strategies' });
   await app.register(mapsRoutes, { prefix: '/api/v1/maps' });
   await app.register(adminRoutes, { prefix: '/api/v1/admin' });
   await app.register(adminMapsRoutes, { prefix: '/api/v1/admin/maps' });

@@ -120,7 +120,8 @@ test.describe('Tactical Board', () => {
     await expect(elements).toHaveText('Éléments (4/600)');
     await page.keyboard.press('Control+y');
     await expect(elements).toHaveText('Éléments (5/600)');
-    await expect(page.getByRole('status')).toHaveText('Modifications non enregistrées');
+    // Enregistrement automatique par le service collaboratif (v0.4).
+    await expect(page.getByRole('status')).toHaveText(/Enregistré à/, { timeout: 20_000 });
 
     // Sélection depuis la liste textuelle et suppression au clavier.
     await page.getByRole('button', { name: /^Joueur\s*T 1/ }).click();
@@ -135,15 +136,15 @@ test.describe('Tactical Board', () => {
     await expect(page.getByRole('button', { name: /^Joueur\s*T 1/ })).toHaveCount(0);
     await expect(page.getByRole('button', { name: /^Grenade\s*Fumigène/ })).toBeVisible();
 
-    // Publier avec une modification non enregistrée : le tableau est conservé.
+    // Publier pendant une modification : le tableau est conservé (les
+    // métadonnées ne touchent pas au document collaboratif).
     await page.getByRole('button', { name: 'Joueur (P)' }).click();
     await clickBoard(page, 500, 600);
     await expect(elements).toHaveText('Éléments (5/600)');
     await page.getByRole('button', { name: 'Publier' }).click();
     await expect(page.getByText('Publiée', { exact: true })).toBeVisible();
     await expect(elements).toHaveText('Éléments (5/600)');
-    await expect(page.getByRole('status')).toHaveText('Modifications non enregistrées');
-    await page.getByRole('button', { name: 'Enregistrer' }).click();
+    await page.keyboard.press('Control+s');
     await expect(page.getByRole('status')).toHaveText(/Enregistré à/);
     await page.reload();
     await expect(elements).toHaveText('Éléments (5/600)');
