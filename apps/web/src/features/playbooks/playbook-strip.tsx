@@ -55,6 +55,9 @@ export function PlaybookStrip({
                 </span>
                 <span className="font-mono text-xs text-fg-2">
                   {t('count', { count: playbook.itemCount })}
+                  {playbook.lineupCount > 0
+                    ? ` · ${t('lineupCount', { count: playbook.lineupCount })}`
+                    : ''}
                 </span>
               </Link>
             </li>

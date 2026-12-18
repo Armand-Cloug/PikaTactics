@@ -29,6 +29,7 @@ import {
   Cloud,
   Eraser,
   FileText,
+  Flame,
   Hand,
   History,
   Keyboard,
@@ -60,6 +61,7 @@ import { ConnectionStatus, PeersBar } from '../collab/presence-ui';
 import { SessionContext, useSession } from '../collab/session-context';
 import { useBoardSession } from '../collab/use-board-session';
 import { DetailsDialog, type DetailsInput } from './details-dialog';
+import { LineupPickerDialog } from './lineup-picker';
 import {
   BranchPanel,
   ElementsPanel,
@@ -206,6 +208,7 @@ function EditorLayout({
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [detailsOpen, setDetailsOpen] = useState(false);
+  const [lineupsOpen, setLineupsOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [versionsOpen, setVersionsOpen] = useState(false);
   const [publishing, setPublishing] = useState(false);
@@ -484,6 +487,12 @@ function EditorLayout({
             <Keyboard aria-hidden />
           </IconButton>
           <span className="mx-1 h-5 w-px bg-line" aria-hidden />
+          {readOnly ? null : (
+            <Button size="sm" variant="ghost" onClick={() => setLineupsOpen(true)}>
+              <Flame aria-hidden />
+              <span className="sr-only xl:not-sr-only">{t('lineups.open')}</span>
+            </Button>
+          )}
           <Button size="sm" variant="ghost" onClick={() => setDetailsOpen(true)}>
             <FileText aria-hidden />
             <span className="sr-only xl:not-sr-only">{t('details')}</span>
@@ -651,6 +660,11 @@ function EditorLayout({
           leaving.current = true;
           router.refresh();
         }}
+      />
+      <LineupPickerDialog
+        strategy={strategy}
+        open={lineupsOpen}
+        onClose={() => setLineupsOpen(false)}
       />
       <DetailsDialog
         key={`${meta.title}-${meta.side}-${meta.tags.join()}-${detailsOpen}`}

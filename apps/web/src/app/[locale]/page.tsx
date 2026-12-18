@@ -10,9 +10,9 @@ import { serverConfig } from '@/lib/config';
 
 const ROADMAP = [
   { key: 'teams', version: 'v0.1', available: true },
-  { key: 'tacticalBoard', version: 'v0.2', available: false },
-  { key: 'playbook', version: 'v0.2', available: false },
-  { key: 'utilityLab', version: 'v0.5', available: false },
+  { key: 'tacticalBoard', version: 'v0.2', available: true },
+  { key: 'playbook', version: 'v0.2', available: true },
+  { key: 'utilityLab', version: 'v0.5', available: true },
   { key: 'economy', version: 'v0.6', available: false },
   { key: 'analytics', version: 'v0.7', available: false },
   { key: 'training', version: 'v0.8', available: false },

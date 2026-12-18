@@ -7,6 +7,7 @@ import type { FastifyInstance } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { writeAudit } from '../../lib/audit';
 import { requireAuth } from '../../middleware/guards';
+import { lineupMediaStore, removeMediaFiles } from '../lineups/lineups.service';
 import { clearSessionCookie } from '../../plugins/security';
 import { currentUserSchema } from './users.schemas';
 import {
@@ -97,7 +98,8 @@ export async function usersRoutes(fastify: FastifyInstance): Promise<void> {
     },
     async (request, reply) => {
       const auth = requireAuth(request);
-      await deleteAccount(app.db, auth.user.id, request.id);
+      const mediaKeys = await deleteAccount(app.db, auth.user.id, request.id);
+      await removeMediaFiles(lineupMediaStore(app.env.ASSETS_DIR), mediaKeys, request.log);
       clearSessionCookie(app, reply);
       app.collab.revalidate();
       return reply.status(204).send();

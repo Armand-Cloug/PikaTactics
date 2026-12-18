@@ -1,6 +1,6 @@
 'use client';
 
-import { getTrack, type BoardDocument } from '@pika-tactics/tactical-engine';
+import { getTrack, resolveScene, type BoardDocument } from '@pika-tactics/tactical-engine';
 import type { Locale } from '@pika-tactics/types';
 import { Button, NativeSelect, SideBadge, cn } from '@pika-tactics/ui';
 import {
@@ -34,6 +34,7 @@ import { SessionContext, useSession } from '../collab/session-context';
 import { useBoardSession } from '../collab/use-board-session';
 import { LevelSwitch, mapLevels } from '../board/level-switch';
 import { usePlayback } from '../board/use-playback';
+import { LineupQuickView, useLinkedLineup } from '../lineups/lineup-quick-view';
 
 const BoardStage = dynamic(() => import('../board/board-stage'), {
   ssr: false,
@@ -421,6 +422,7 @@ function Briefing({
           ) : (
             <p className="mt-4 text-sm text-fg-3">{t('noNotes')}</p>
           )}
+          <PhaseLineups document={document} phaseIndex={shown} branchId={branchId} />
           <ol aria-label={t('steps')} className="mt-6 grid gap-1 border-t border-line pt-4">
             {track.phases.map((item, index) => (
               <li key={item.id}>
@@ -504,5 +506,63 @@ function Briefing({
         <p className="hidden w-full text-center text-xs text-fg-3 lg:block">{t('keyboardHint')}</p>
       </footer>
     </div>
+  );
+}
+
+/** Grenades liées à une lineup, visibles à la phase affichée (consultation sans quitter le Briefing). */
+function PhaseLineups({
+  document,
+  phaseIndex,
+  branchId,
+}: {
+  document: BoardDocument;
+  phaseIndex: number;
+  branchId: string | null;
+}) {
+  const t = useTranslations('briefing.lineups');
+  const [opened, setOpened] = useState<string | null>(null);
+  const ids = useMemo(
+    () => [
+      ...new Set(
+        resolveScene(document, phaseIndex, branchId).flatMap((element) =>
+          element.type === 'grenade' && element.lineupId && !element.hidden
+            ? [element.lineupId]
+            : [],
+        ),
+      ),
+    ],
+    [document, phaseIndex, branchId],
+  );
+  if (ids.length === 0) return null;
+  return (
+    <section aria-label={t('title')} className="mt-6 border-t border-line pt-4">
+      <h3 className="eyebrow mb-2">{t('title')}</h3>
+      <ul className="grid gap-1">
+        {ids.map((id) => (
+          <li key={id}>
+            <PhaseLineupButton id={id} onOpen={() => setOpened(id)} />
+          </li>
+        ))}
+      </ul>
+      <LineupQuickView id={opened} onClose={() => setOpened(null)} />
+    </section>
+  );
+}
+
+function PhaseLineupButton({ id, onOpen }: { id: string; onOpen: () => void }) {
+  const t = useTranslations('briefing.lineups');
+  const tl = useTranslations('lineups');
+  const { lineup, loading } = useLinkedLineup(id);
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm text-fg-2 transition-colors hover:bg-raised hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+    >
+      <span className="font-mono text-xs text-accent">
+        {lineup ? tl(`grenade.${lineup.grenade}`) : '—'}
+      </span>
+      <span className="truncate">{loading ? '…' : (lineup?.title ?? t('unavailable'))}</span>
+    </button>
   );
 }

@@ -22,6 +22,8 @@ export interface Harness {
   steam: ReturnType<typeof vi.fn<FetchLike>>;
   /** Avertissements envoyés au service collaboratif (espion). */
   collab: { revalidate: ReturnType<typeof vi.fn<CollabNotifier['revalidate']>> };
+  /** Dossier des fichiers (radars, captures) propre à ce harnais. */
+  assetsDir: string;
   close(): Promise<void>;
 }
 
@@ -64,6 +66,7 @@ export async function createHarness(
     redis,
     steam,
     collab,
+    assetsDir,
     async close() {
       await app.close();
       await db.$disconnect();
@@ -78,6 +81,11 @@ export async function resetData(h: Harness): Promise<void> {
     h.db.auditLog.deleteMany(),
     h.db.mapExtractionJob.deleteMany(),
     h.db.playbookItem.deleteMany(),
+    h.db.playbookLineup.deleteMany(),
+    h.db.strategyLineup.deleteMany(),
+    h.db.lineupFavorite.deleteMany(),
+    h.db.lineupMedia.deleteMany(),
+    h.db.lineup.deleteMany(),
     h.db.playbook.deleteMany(),
     h.db.rosterMember.deleteMany(),
     h.db.roster.deleteMany(),

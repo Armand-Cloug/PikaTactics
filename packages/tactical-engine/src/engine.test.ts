@@ -22,6 +22,7 @@ import {
   undo,
   updateElement,
   updateLayer,
+  linkedLineupIds,
   type BoardDocument,
   type BoardElement,
 } from './index';
@@ -126,6 +127,28 @@ describe('commandes', () => {
     expect(next).not.toBe(doc);
     expect(next.elements[0]).toMatchObject({ label: '2' });
     expect(doc.elements[0]).toMatchObject({ label: '1' });
+  });
+
+  it('grenades liées à une lineup (v0.5)', () => {
+    const { document, layerId } = setup();
+    const lineupId = 'abcdefghijklmnopqrstuv';
+    const grenade = (id: string, link?: string): BoardElement => ({
+      id,
+      layerId,
+      type: 'grenade',
+      kind: 'smoke',
+      x: 10,
+      y: 10,
+      from: { x: 20, y: 20 },
+      ...(link ? { lineupId: link } : {}),
+    });
+    let doc = addElement(document, grenade('g1', lineupId));
+    doc = addElement(doc, grenade('g2', lineupId));
+    doc = addElement(doc, grenade('g3'));
+    expect(boardDocumentSchema.safeParse(doc).success).toBe(true);
+    expect(linkedLineupIds(doc)).toEqual([lineupId]);
+    const invalid = addElement(document, grenade('g4', '../etc/passwd'));
+    expect(boardDocumentSchema.safeParse(invalid).success).toBe(false);
   });
 
   it('déplacement borné au repère, tracés et grenades compris', () => {

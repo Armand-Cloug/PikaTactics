@@ -267,6 +267,11 @@ export async function importExtractedMap(
         ...provenance,
         ...calibration,
         ...(seedCallouts ? { callouts: markers } : {}),
+        // Radar, étage ou calibration modifiés par une mise à jour du jeu :
+        // nouvelle version de la carte (lineups à revérifier, ADR 0017).
+        ...(imageChanged || lowerChanged || calibrationChanged
+          ? { layoutVersion: { increment: 1 }, layoutChangedAt: new Date() }
+          : {}),
       },
     });
     if (imageChanged) await releaseBackground(db, store, existing.backgroundKey);

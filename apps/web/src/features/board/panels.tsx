@@ -66,6 +66,8 @@ import {
 } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
 import { useId, useMemo, useState, type ReactNode } from 'react';
+import { useLinkedLineup } from '../lineups/lineup-quick-view';
+import { Link } from '@/i18n/navigation';
 import { BOARD_COLORS } from './palette';
 import { selectDocument, useBoard, useBoardApi, useTrack, type Tool } from './store';
 
@@ -636,6 +638,9 @@ export function InspectorPanel() {
             )}
           </Row>
         ) : null}
+        {element.type === 'grenade' && element.lineupId ? (
+          <LinkedLineup id={element.lineupId} />
+        ) : null}
         {element.type === 'text' ? (
           <Row label={t('tools.text')}>
             {(id) => (
@@ -1205,5 +1210,29 @@ export function ElementsPanel() {
         </ul>
       )}
     </PanelSection>
+  );
+}
+
+/** Grenade issue de l'Utility Lab : lineup liée, ou indisponible (supprimée, hors espace). */
+function LinkedLineup({ id }: { id: string }) {
+  const t = useTranslations('board.lineups');
+  const { lineup, loading } = useLinkedLineup(id);
+  return (
+    <div className="grid gap-1 rounded-md border border-line bg-bg px-2.5 py-2 text-xs">
+      <span className="text-fg-3">{t('linked')}</span>
+      {loading ? (
+        <span className="text-fg-2">…</span>
+      ) : lineup ? (
+        <Link
+          href={`/utility/${lineup.id}`}
+          target="_blank"
+          className="truncate font-medium text-accent hover:underline"
+        >
+          {lineup.title}
+        </Link>
+      ) : (
+        <span className="text-fg-2">{t('unavailable')}</span>
+      )}
+    </div>
   );
 }

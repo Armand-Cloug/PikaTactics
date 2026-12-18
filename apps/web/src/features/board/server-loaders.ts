@@ -31,6 +31,8 @@ export async function loadMap(slug: string): Promise<MapDetail> {
         callouts: [],
         vector: null,
         provenance: null,
+        version: 1,
+        calibration: null,
       };
     }
     throw error;

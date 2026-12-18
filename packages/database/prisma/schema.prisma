@@ -70,6 +70,12 @@ model User {
   strategyComments   StrategyComment[]  @relation("StrategyCommentAuthor")
   resolvedComments   StrategyComment[]  @relation("StrategyCommentResolver")
   createdPlaybooks   Playbook[]         @relation("PlaybookCreator")
+  personalLineups    Lineup[]           @relation("LineupOwner")
+  authoredLineups    Lineup[]           @relation("LineupAuthor")
+  editedLineups      Lineup[]           @relation("LineupEditor")
+  verifiedLineups    Lineup[]           @relation("LineupVerifier")
+  lineupMedia        LineupMedia[]      @relation("LineupMediaUploader")
+  lineupFavorites    LineupFavorite[]
 
   @@index([platformRole])
   @@map("users")
@@ -158,6 +164,7 @@ model Team {
   invitations TeamInvitation[]
   rosters     Roster[]
   playbooks   Playbook[]
+  lineups     Lineup[]
 
   @@map("teams")
 }
@@ -278,6 +285,11 @@ model GameMap {
   overviewPosX     Float?    @map("overview_pos_x")
   overviewPosY     Float?    @map("overview_pos_y")
   overviewScale    Float?    @map("overview_scale")
+  /// Version de la carte pour l'Utility Lab (v0.5, ADR 0017) : incrémentée quand
+  /// le radar, l'étage ou la calibration changent, ou à la main par
+  /// l'administration. Une lineup vérifiée sur une version antérieure est « à revérifier ».
+  layoutVersion    Int       @default(1) @map("layout_version")
+  layoutChangedAt  DateTime? @map("layout_changed_at")
   /// Callouts [{ id, label: { fr, en }, x, y }] validés par l'API.
   callouts         Json
   createdAt        DateTime  @default(now()) @map("created_at")
@@ -369,6 +381,7 @@ model Strategy {
   playbooks PlaybookItem[]
   collab    StrategyCollabState?
   comments  StrategyComment[]
+  lineups   StrategyLineup[]
 
   @@index([teamId, updatedAt])
   @@index([ownerId, updatedAt])
@@ -450,10 +463,11 @@ model Playbook {
   createdAt   DateTime @default(now()) @map("created_at")
   updatedAt   DateTime @updatedAt @map("updated_at")
 
-  team      Team?          @relation(fields: [teamId], references: [id], onDelete: Cascade)
-  owner     User?          @relation("PlaybookOwner", fields: [ownerId], references: [id], onDelete: Cascade)
-  createdBy User?          @relation("PlaybookCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  team      Team?            @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  owner     User?            @relation("PlaybookOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  createdBy User?            @relation("PlaybookCreator", fields: [createdById], references: [id], onDelete: SetNull)
   items     PlaybookItem[]
+  lineups   PlaybookLineup[]
 
   @@index([teamId, updatedAt])
   @@index([ownerId, updatedAt])
@@ -473,4 +487,188 @@ model PlaybookItem {
   @@id([playbookId, strategyId])
   @@index([strategyId])
   @@map("playbook_items")
+}
+
+enum GrenadeType {
+  SMOKE
+  FLASH
+  HE
+  MOLOTOV
+  INCENDIARY
+  DECOY
+}
+
+enum LineupSide {
+  T
+  CT
+  BOTH
+}
+
+enum LineupDifficulty {
+  EASY
+  MEDIUM
+  HARD
+}
+
+/// Déplacement au moment du lancer.
+enum LineupMovement {
+  STAND
+  CROUCH
+  JUMP
+  WALK
+  RUN
+  RUN_JUMP
+}
+
+enum LineupClick {
+  LEFT
+  RIGHT
+  BOTH
+}
+
+/// Statut de vérification déclaré (ADR 0017). « À revérifier » n'est pas stocké :
+/// il découle de mapVersion < GameMap.layoutVersion.
+enum LineupVerification {
+  UNVERIFIED
+  VERIFIED
+  BROKEN
+}
+
+enum MapFloor {
+  MAIN
+  LOWER
+}
+
+/// Lineup de l'Utility Lab (v0.5) : personnelle (ownerId) ou d'équipe (teamId),
+/// jamais les deux. Positions dans le repère 1024 × 1024 de la carte
+/// (approximation tracée par l'utilisateur, sauf si issue de setpos).
+model Lineup {
+  id               String             @id @default(cuid())
+  teamId           String?            @map("team_id")
+  ownerId          String?            @map("owner_id")
+  authorId         String?            @map("author_id")
+  updatedById      String?            @map("updated_by_id")
+  title            String             @db.VarChar(80)
+  description      String?            @db.VarChar(500)
+  mapSlug          String             @map("map_slug") @db.VarChar(48)
+  /// Version de la carte sur laquelle positions et vérification portent.
+  mapVersion       Int                @default(1) @map("map_version")
+  side             LineupSide
+  grenade          GrenadeType
+  status           StrategyStatus     @default(DRAFT)
+  difficulty       LineupDifficulty   @default(MEDIUM)
+  movement         LineupMovement     @default(STAND)
+  click            LineupClick        @default(LEFT)
+  throwX           Float              @map("throw_x")
+  throwY           Float              @map("throw_y")
+  throwFloor       MapFloor           @default(MAIN) @map("throw_floor")
+  landX            Float              @map("land_x")
+  landY            Float              @map("land_y")
+  landFloor        MapFloor           @default(MAIN) @map("land_floor")
+  /// Position de départ décrite (« coin de la caisse, T spawn »).
+  throwSpot        String?            @map("throw_spot") @db.VarChar(120)
+  /// Repère de visée.
+  aim              String?            @db.VarChar(300)
+  instructions     String?            @db.VarChar(2000)
+  /// Commande console `setpos … ; setang …` (coordonnées du jeu), validée.
+  setpos           String?            @db.VarChar(160)
+  videoUrl         String?            @map("video_url") @db.VarChar(500)
+  tags             Json
+  verification     LineupVerification @default(UNVERIFIED)
+  verifiedAt       DateTime?          @map("verified_at")
+  verifiedById     String?            @map("verified_by_id")
+  verificationNote String?            @map("verification_note") @db.VarChar(200)
+  /// Lineup d'origine d'une copie (provenance) ; NULL si elle est supprimée.
+  sourceId         String?            @map("source_id")
+  createdAt        DateTime           @default(now()) @map("created_at")
+  updatedAt        DateTime           @updatedAt @map("updated_at")
+
+  team       Team?            @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  owner      User?            @relation("LineupOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  author     User?            @relation("LineupAuthor", fields: [authorId], references: [id], onDelete: SetNull)
+  updatedBy  User?            @relation("LineupEditor", fields: [updatedById], references: [id], onDelete: SetNull)
+  verifiedBy User?            @relation("LineupVerifier", fields: [verifiedById], references: [id], onDelete: SetNull)
+  source     Lineup?          @relation("LineupCopies", fields: [sourceId], references: [id], onDelete: SetNull)
+  copies     Lineup[]         @relation("LineupCopies")
+  media      LineupMedia[]
+  favorites  LineupFavorite[]
+  playbooks  PlaybookLineup[]
+  strategies StrategyLineup[]
+
+  @@index([teamId, mapSlug])
+  @@index([ownerId, mapSlug])
+  @@map("lineups")
+}
+
+enum LineupMediaKind {
+  POSITION
+  AIM
+  RESULT
+  OTHER
+}
+
+/// Capture d'une lineup : fichier propre à la ligne (clé aléatoire, jamais
+/// partagé), métadonnées retirées, servi après contrôle d'accès.
+model LineupMedia {
+  id           String          @id @default(cuid())
+  lineupId     String          @map("lineup_id")
+  key          String          @unique @db.VarChar(80)
+  mime         String          @db.VarChar(16)
+  width        Int
+  height       Int
+  bytes        Int
+  kind         LineupMediaKind @default(OTHER)
+  caption      String?         @db.VarChar(120)
+  position     Int
+  uploadedById String?         @map("uploaded_by_id")
+  createdAt    DateTime        @default(now()) @map("created_at")
+
+  lineup     Lineup @relation(fields: [lineupId], references: [id], onDelete: Cascade)
+  uploadedBy User?  @relation("LineupMediaUploader", fields: [uploadedById], references: [id], onDelete: SetNull)
+
+  @@index([lineupId, position])
+  @@map("lineup_media")
+}
+
+model LineupFavorite {
+  userId    String   @map("user_id")
+  lineupId  String   @map("lineup_id")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lineup Lineup @relation(fields: [lineupId], references: [id], onDelete: Cascade)
+
+  @@id([userId, lineupId])
+  @@index([lineupId])
+  @@map("lineup_favorites")
+}
+
+/// Lineups d'un playbook (v0.5), ordonnées, à côté de ses stratégies.
+model PlaybookLineup {
+  playbookId String   @map("playbook_id")
+  lineupId   String   @map("lineup_id")
+  position   Int
+  note       String?  @db.VarChar(200)
+  addedAt    DateTime @default(now()) @map("added_at")
+
+  playbook Playbook @relation(fields: [playbookId], references: [id], onDelete: Cascade)
+  lineup   Lineup   @relation(fields: [lineupId], references: [id], onDelete: Cascade)
+
+  @@id([playbookId, lineupId])
+  @@index([lineupId])
+  @@map("playbook_lineups")
+}
+
+/// Lineups utilisées par une stratégie (grenades liées dans son document),
+/// recalculé par l'API à chaque écriture du document ; même espace uniquement.
+model StrategyLineup {
+  strategyId String @map("strategy_id")
+  lineupId   String @map("lineup_id")
+
+  strategy Strategy @relation(fields: [strategyId], references: [id], onDelete: Cascade)
+  lineup   Lineup   @relation(fields: [lineupId], references: [id], onDelete: Cascade)
+
+  @@id([strategyId, lineupId])
+  @@index([lineupId])
+  @@map("strategy_lineups")
 }

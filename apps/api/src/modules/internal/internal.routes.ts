@@ -2,6 +2,7 @@ import { boardDocumentSchema } from '@pika-tactics/tactical-engine';
 import type { FastifyInstance } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
+import { syncStrategyLineups } from '../lineups/lineups.service';
 import { safeEqual } from '../../lib/crypto';
 import { ApiError, conflict, notFound } from '../../lib/errors';
 import { readDocument, resolveStrategyAccess } from '../strategies/strategies.service';
@@ -203,10 +204,12 @@ export async function internalRoutes(fastify: FastifyInstance): Promise<void> {
           create: { strategyId, epoch: nextEpoch, state },
           update: { epoch: nextEpoch, state },
         });
-        const { revision } = await tx.strategy.findUniqueOrThrow({
+        const { revision, teamId, ownerId } = await tx.strategy.findUniqueOrThrow({
           where: { id: strategyId },
-          select: { revision: true },
+          select: { revision: true, teamId: true, ownerId: true },
         });
+        // Lineups liées par les grenades du document (Utility Lab, v0.5).
+        await syncStrategyLineups(tx, { id: strategyId, teamId, ownerId }, parsed.data);
         return { revision, epoch: nextEpoch };
       });
     },

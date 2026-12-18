@@ -3,6 +3,7 @@ import type { UpdatePreferencesInput, UpdateProfileInput } from '@pika-tactics/v
 import type { Database } from '@pika-tactics/database';
 import { conflict, notFound } from '../../lib/errors';
 import { writeAudit } from '../../lib/audit';
+import { mediaKeysOf } from '../lineups/lineups.service';
 import { displayNameOf, type CurrentUser } from './users.schemas';
 
 export async function getCurrentUser(db: Database, userId: string): Promise<CurrentUser> {
@@ -133,6 +134,10 @@ export async function exportUserData(db: Database, userId: string) {
             select: { strategyId: true, position: true, note: true },
             orderBy: { position: 'asc' },
           },
+          lineups: {
+            select: { lineupId: true, position: true, note: true },
+            orderBy: { position: 'asc' },
+          },
         },
       },
       // Invitations d'équipe créées (sans jeton : seule une empreinte existe).
@@ -146,6 +151,57 @@ export async function exportUserData(db: Database, userId: string) {
           team: { select: { slug: true } },
         },
       },
+      // Lineups personnelles (v0.5), avec les métadonnées de leurs captures
+      // (fichiers téléchargeables depuis l'application) ; celles d'équipe sont
+      // listées par titre.
+      personalLineups: {
+        select: {
+          id: true,
+          title: true,
+          description: true,
+          mapSlug: true,
+          mapVersion: true,
+          side: true,
+          grenade: true,
+          status: true,
+          difficulty: true,
+          movement: true,
+          click: true,
+          throwX: true,
+          throwY: true,
+          throwFloor: true,
+          landX: true,
+          landY: true,
+          landFloor: true,
+          throwSpot: true,
+          aim: true,
+          instructions: true,
+          setpos: true,
+          videoUrl: true,
+          tags: true,
+          verification: true,
+          verifiedAt: true,
+          verificationNote: true,
+          createdAt: true,
+          updatedAt: true,
+          media: {
+            select: {
+              id: true,
+              kind: true,
+              caption: true,
+              mime: true,
+              bytes: true,
+              createdAt: true,
+            },
+            orderBy: { position: 'asc' },
+          },
+        },
+      },
+      authoredLineups: {
+        where: { teamId: { not: null } },
+        select: { id: true, title: true, createdAt: true, team: { select: { slug: true } } },
+      },
+      lineupFavorites: { select: { lineupId: true, createdAt: true } },
       // Commentaires écrits (v0.4) : texte et repères.
       strategyComments: {
         select: {
@@ -174,13 +230,14 @@ export async function exportUserData(db: Database, userId: string) {
  * comptant d'autres membres (transfert de propriété requis) ; les équipes
  * dont il est l'unique membre sont supprimées. Les journaux d'audit sont
  * conservés et anonymisés (actorId → NULL par contrainte SET NULL).
+ * Renvoie les fichiers de captures à supprimer (lineups supprimées en cascade).
  */
 export async function deleteAccount(
   db: Database,
   userId: string,
   requestId: string,
-): Promise<void> {
-  await db.$transaction(async (tx) => {
+): Promise<string[]> {
+  return db.$transaction(async (tx) => {
     const owned = await tx.teamMember.findMany({
       where: { userId, role: 'OWNER' },
       select: {
@@ -194,9 +251,11 @@ export async function deleteAccount(
         teams: blocking.map((membership) => membership.team.slug),
       });
     }
-    await tx.team.deleteMany({
-      where: { id: { in: owned.map((membership) => membership.teamId) } },
+    const teamIds = owned.map((membership) => membership.teamId);
+    const mediaKeys = await mediaKeysOf(tx, {
+      OR: [{ ownerId: userId }, { teamId: { in: teamIds } }],
     });
+    await tx.team.deleteMany({ where: { id: { in: teamIds } } });
     await writeAudit(tx, {
       actorId: userId,
       action: 'user.delete',
@@ -206,5 +265,6 @@ export async function deleteAccount(
       requestId,
     });
     await tx.user.delete({ where: { id: userId } });
+    return mediaKeys;
   });
 }

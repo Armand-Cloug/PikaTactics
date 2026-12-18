@@ -38,3 +38,39 @@ export function testRadarPng(size = 1024): Buffer {
     chunk('IEND', Buffer.alloc(0)),
   ]);
 }
+
+/**
+ * Capture d'écran de test (dégradé), avec blocs supplémentaires facultatifs
+ * (métadonnées à retirer) : PNG réel, décodable par le navigateur.
+ */
+export function testScreenshotPng(
+  width = 320,
+  height = 180,
+  metadata: Record<string, string> = {},
+): Buffer {
+  const rowLength = width * 3 + 1;
+  const raw = Buffer.alloc(rowLength * height);
+  for (let y = 0; y < height; y += 1) {
+    raw[y * rowLength] = 0;
+    for (let x = 0; x < width; x += 1) {
+      const offset = y * rowLength + 1 + x * 3;
+      raw[offset] = 40 + Math.round((x / width) * 160);
+      raw[offset + 1] = 60 + Math.round((y / height) * 120);
+      raw[offset + 2] = 90;
+    }
+  }
+  const header = Buffer.alloc(13);
+  header.writeUInt32BE(width, 0);
+  header.writeUInt32BE(height, 4);
+  header[8] = 8;
+  header[9] = 2;
+  return Buffer.concat([
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    chunk('IHDR', header),
+    ...Object.entries(metadata).map(([key, value]) =>
+      chunk('tEXt', Buffer.from(`${key}\0${value}`, 'latin1')),
+    ),
+    chunk('IDAT', deflateSync(raw)),
+    chunk('IEND', Buffer.alloc(0)),
+  ]);
+}

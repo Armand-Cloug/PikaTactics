@@ -34,6 +34,12 @@ import { registerApiDocs } from './plugins/docs';
 import { registerErrorHandling } from './plugins/errors';
 import { createCollabNotifier } from './lib/collab-notifier';
 import { strategyCommentsRoutes } from './modules/strategies/strategy-comments.routes';
+import { lineupMediaRoutes } from './modules/lineups/lineup-media.routes';
+import {
+  lineupsRoutes,
+  personalLineupsRoutes,
+  teamLineupsRoutes,
+} from './modules/lineups/lineups.routes';
 import { Metrics } from './plugins/metrics';
 import { registerRequestSecurity, sessionCookieName } from './plugins/security';
 
@@ -192,6 +198,10 @@ export async function buildApp(deps: AppDependencies): Promise<FastifyInstance> 
   await app.register(strategiesRoutes, { prefix: '/api/v1/strategies' });
   await app.register(strategyVersionsRoutes, { prefix: '/api/v1/strategies' });
   await app.register(strategyCommentsRoutes, { prefix: '/api/v1/strategies' });
+  await app.register(personalLineupsRoutes, { prefix: '/api/v1/users/me/lineups' });
+  await app.register(teamLineupsRoutes, { prefix: '/api/v1/teams/:slug/lineups' });
+  await app.register(lineupsRoutes, { prefix: '/api/v1/lineups' });
+  await app.register(lineupMediaRoutes, { prefix: '/api/v1/lineups' });
   await app.register(mapsRoutes, { prefix: '/api/v1/maps' });
   await app.register(adminRoutes, { prefix: '/api/v1/admin' });
   await app.register(adminMapsRoutes, { prefix: '/api/v1/admin/maps' });

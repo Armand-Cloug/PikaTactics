@@ -41,12 +41,21 @@ export const adminMapSchema = z.object({
   overviewScale: z.number().nullable(),
   callouts: z.array(mapCalloutViewSchema),
   strategyCount: z.number().int(),
+  /** Version de la carte (Utility Lab) et lineups qui l'utilisent (v0.5). */
+  layoutVersion: z.number().int(),
+  layoutChangedAt: z.iso.datetime().nullable(),
+  lineupCount: z.number().int(),
   updatedAt: z.iso.datetime(),
 });
 
 type GameMapRow = Prisma.GameMapGetPayload<object>;
 
-function toAdminMap(map: GameMapRow, strategyCount: number) {
+interface MapUsage {
+  strategies: number;
+  lineups: number;
+}
+
+function toAdminMap(map: GameMapRow, usage: MapUsage) {
   const url = backgroundUrl(map);
   return {
     id: map.id,
@@ -71,7 +80,10 @@ function toAdminMap(map: GameMapRow, strategyCount: number) {
     overviewPosY: map.overviewPosY,
     overviewScale: map.overviewScale,
     callouts: parseCallouts(map.callouts),
-    strategyCount,
+    strategyCount: usage.strategies,
+    layoutVersion: map.layoutVersion,
+    layoutChangedAt: map.layoutChangedAt?.toISOString() ?? null,
+    lineupCount: usage.lineups,
     updatedAt: map.updatedAt.toISOString(),
   };
 }
@@ -94,9 +106,19 @@ export async function adminMapsRoutes(fastify: FastifyInstance): Promise<void> {
     (_request, body, done) => done(null, body),
   );
 
-  async function strategyCount(slug: string) {
-    return app.db.strategy.count({ where: { mapSlug: slug } });
+  async function usageOf(slug: string): Promise<MapUsage> {
+    const [strategies, lineups] = await Promise.all([
+      app.db.strategy.count({ where: { mapSlug: slug } }),
+      app.db.lineup.count({ where: { mapSlug: slug } }),
+    ]);
+    return { strategies, lineups };
   }
+
+  /** Nouvelle version de la carte : les lineups vérifiées deviennent « à revérifier ». */
+  const nextLayout = () => ({
+    layoutVersion: { increment: 1 },
+    layoutChangedAt: new Date(),
+  });
 
   async function loadMap(slug: string) {
     const map = await app.db.gameMap.findUnique({ where: { slug } });
@@ -115,12 +137,21 @@ export async function adminMapsRoutes(fastify: FastifyInstance): Promise<void> {
     },
     async (request) => {
       requirePlatformPermission(request, 'admin.referential.manage');
-      const [maps, counts] = await Promise.all([
+      const [maps, counts, lineupCounts] = await Promise.all([
         app.db.gameMap.findMany({ orderBy: { slug: 'asc' } }),
         app.db.strategy.groupBy({ by: ['mapSlug'], _count: { _all: true } }),
+        app.db.lineup.groupBy({ by: ['mapSlug'], _count: { _all: true } }),
       ]);
       const countBySlug = new Map(counts.map((row) => [row.mapSlug, row._count._all]));
-      return { maps: maps.map((map) => toAdminMap(map, countBySlug.get(map.slug) ?? 0)) };
+      const lineupsBySlug = new Map(lineupCounts.map((row) => [row.mapSlug, row._count._all]));
+      return {
+        maps: maps.map((map) =>
+          toAdminMap(map, {
+            strategies: countBySlug.get(map.slug) ?? 0,
+            lineups: lineupsBySlug.get(map.slug) ?? 0,
+          }),
+        ),
+      };
     },
   );
 
@@ -137,7 +168,7 @@ export async function adminMapsRoutes(fastify: FastifyInstance): Promise<void> {
     async (request) => {
       requirePlatformPermission(request, 'admin.referential.manage');
       const map = await loadMap(request.params.slug);
-      return toAdminMap(map, await strategyCount(map.slug));
+      return toAdminMap(map, await usageOf(map.slug));
     },
   );
 
@@ -179,7 +210,7 @@ export async function adminMapsRoutes(fastify: FastifyInstance): Promise<void> {
           });
           return created;
         });
-        return reply.status(201).send(toAdminMap(map, 0));
+        return reply.status(201).send(toAdminMap(map, { strategies: 0, lineups: 0 }));
       } catch (error) {
         if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
           throw conflict('Cette carte existe déjà');
@@ -207,10 +238,16 @@ export async function adminMapsRoutes(fastify: FastifyInstance): Promise<void> {
       if (body.active === true && !current.backgroundKey) {
         throw new ApiError('VALIDATION_FAILED', 'Importer un fond avant d’activer la carte');
       }
+      // Calibration modifiée : les positions issues des coordonnées du jeu changent.
+      const calibrationChanged =
+        (body.overviewPosX !== undefined && body.overviewPosX !== current.overviewPosX) ||
+        (body.overviewPosY !== undefined && body.overviewPosY !== current.overviewPosY) ||
+        (body.overviewScale !== undefined && body.overviewScale !== current.overviewScale);
       const map = await app.db.$transaction(async (tx) => {
         const updated = await tx.gameMap.update({
           where: { id: current.id },
           data: {
+            ...(calibrationChanged ? nextLayout() : {}),
             ...(body.name !== undefined ? { name: body.name } : {}),
             ...(body.active !== undefined ? { active: body.active } : {}),
             ...(body.callouts !== undefined ? { callouts: body.callouts } : {}),
@@ -234,7 +271,7 @@ export async function adminMapsRoutes(fastify: FastifyInstance): Promise<void> {
         });
         return updated;
       });
-      return toAdminMap(map, await strategyCount(map.slug));
+      return toAdminMap(map, await usageOf(map.slug));
     },
   );
 
@@ -272,6 +309,7 @@ export async function adminMapsRoutes(fastify: FastifyInstance): Promise<void> {
             backgroundWidth: image.width,
             backgroundHeight: image.height,
             backgroundBytes: content.length,
+            ...(current.backgroundKey && current.backgroundKey !== key ? nextLayout() : {}),
           },
         });
         await writeAudit(tx, {
@@ -292,7 +330,43 @@ export async function adminMapsRoutes(fastify: FastifyInstance): Promise<void> {
       if (current.backgroundKey !== key) {
         await releaseBackground(app.db, store, current.backgroundKey);
       }
-      return toAdminMap(map, await strategyCount(map.slug));
+      return toAdminMap(map, await usageOf(map.slug));
+    },
+  );
+
+  app.post(
+    '/:slug/version',
+    {
+      schema: {
+        tags: ['admin'],
+        summary: 'Déclarer une nouvelle version de la carte (lineups à revérifier)',
+        params: slugParams,
+        body: z.object({ confirmation: z.string() }).strict(),
+        response: { 200: adminMapSchema },
+      },
+    },
+    async (request) => {
+      const auth = requirePlatformPermission(request, 'admin.referential.manage');
+      const current = await loadMap(request.params.slug);
+      if (request.body.confirmation !== current.slug) {
+        throw new ApiError(
+          'VALIDATION_FAILED',
+          'Confirmation incorrecte : saisir le nom de la carte',
+        );
+      }
+      const map = await app.db.$transaction(async (tx) => {
+        const updated = await tx.gameMap.update({ where: { id: current.id }, data: nextLayout() });
+        await writeAudit(tx, {
+          actorId: auth.user.id,
+          action: 'admin.map.version',
+          targetType: 'map',
+          targetId: updated.id,
+          metadata: { slug: updated.slug, version: updated.layoutVersion },
+          requestId: request.id,
+        });
+        return updated;
+      });
+      return toAdminMap(map, await usageOf(map.slug));
     },
   );
 
@@ -308,8 +382,9 @@ export async function adminMapsRoutes(fastify: FastifyInstance): Promise<void> {
     async (request, reply) => {
       const auth = requirePlatformPermission(request, 'admin.referential.manage');
       const map = await loadMap(request.params.slug);
-      if ((await strategyCount(map.slug)) > 0) {
-        throw conflict('Carte utilisée par des stratégies : la désactiver plutôt');
+      const usage = await usageOf(map.slug);
+      if (usage.strategies > 0 || usage.lineups > 0) {
+        throw conflict('Carte utilisée par des stratégies ou des lineups : la désactiver plutôt');
       }
       await app.db.$transaction(async (tx) => {
         await tx.gameMap.delete({ where: { id: map.id } });

@@ -31,6 +31,7 @@ import { useErrorMessage } from '@/hooks/use-error-message';
 import { Link, useRouter } from '@/i18n/navigation';
 import { apiFetch } from '@/lib/api-client';
 import type { Localized, MapSummary, PlaybookDetail, StrategySummary } from '@/lib/api-types';
+import { PlaybookLineups } from './playbook-lineups';
 
 const MAX_ITEMS = 100;
 
@@ -296,6 +297,8 @@ export function PlaybookEditor({
           ))}
         </ol>
       )}
+
+      <PlaybookLineups playbook={playbook} maps={maps} />
 
       <Dialog open={editOpen} onOpenChange={setEditOpen}>
         {editOpen ? <EditDetails playbook={playbook} onDone={() => setEditOpen(false)} /> : null}

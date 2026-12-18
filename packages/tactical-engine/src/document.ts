@@ -147,6 +147,11 @@ export const grenadeSchema = z
     y: coordinate,
     /** Position du lanceur (trajectoire tracée jusqu'à l'impact) ; null = impact seul. */
     from: z.object({ x: coordinate, y: coordinate }).strict().nullable(),
+    /** Lineup de l'Utility Lab liée (v0.5) : même espace que la stratégie. */
+    lineupId: z
+      .string()
+      .regex(/^[a-z0-9]{20,32}$/)
+      .optional(),
   })
   .strict();
 
@@ -388,4 +393,13 @@ export function createDefaultDocument(names: DefaultLayerNames): BoardDocument {
 export function clampCoordinate(value: number): number {
   if (!Number.isFinite(value)) return 0;
   return Math.min(BOARD_SIZE, Math.max(0, Math.round(value * 10) / 10));
+}
+
+/** Lineups liées par les grenades du document (identifiants uniques). */
+export function linkedLineupIds(document: BoardDocument): string[] {
+  const ids = new Set<string>();
+  for (const element of document.elements) {
+    if (element.type === 'grenade' && element.lineupId) ids.add(element.lineupId);
+  }
+  return [...ids];
 }

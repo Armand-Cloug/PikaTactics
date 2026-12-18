@@ -22,6 +22,7 @@ import { z } from 'zod';
 import { writeAudit } from '../../lib/audit';
 import { ApiError, conflict, forbidden, notFound } from '../../lib/errors';
 import { requireAuth, requireTeamPermission } from '../../middleware/guards';
+import { lineupMediaStore, mediaKeysOf, removeMediaFiles } from '../lineups/lineups.service';
 import { displayNameOf, userSummarySchema } from '../users/users.schemas';
 
 const MAX_TEAMS_PER_USER = 20;
@@ -243,6 +244,7 @@ export async function teamsRoutes(fastify: FastifyInstance): Promise<void> {
         request.params.slug,
         'team.delete',
       );
+      const mediaKeys = await mediaKeysOf(app.db, { teamId: membership.teamId });
       await app.db.$transaction(async (tx) => {
         await tx.team.delete({ where: { id: membership.teamId } });
         await writeAudit(tx, {
@@ -255,6 +257,7 @@ export async function teamsRoutes(fastify: FastifyInstance): Promise<void> {
         });
       });
       app.collab.revalidate();
+      await removeMediaFiles(lineupMediaStore(app.env.ASSETS_DIR), mediaKeys, request.log);
       return reply.status(204).send();
     },
   );

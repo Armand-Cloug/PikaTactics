@@ -14,7 +14,7 @@ import {
   cn,
 } from '@pika-tactics/ui';
 import { ImageUp, Trash2 } from 'lucide-react';
-import { useTranslations } from 'next-intl';
+import { useFormatter, useTranslations } from 'next-intl';
 import { useRef, useState, useTransition, type FormEvent, type PointerEvent } from 'react';
 import { useErrorMessage } from '@/hooks/use-error-message';
 import { useRouter } from '@/i18n/navigation';
@@ -149,10 +149,26 @@ export function MapAdminEditor({ initial }: { initial: AdminMap }) {
                 </Button>
               </div>
               <p className="text-xs text-fg-3">
-                {t('adminMaps.strategies', { count: map.strategyCount })}
+                {t('adminMaps.strategies', { count: map.strategyCount })} ·{' '}
+                {t('adminMaps.lineups', { count: map.lineupCount })}
               </p>
             </PanelBody>
           </Panel>
+
+          <MapVersionPanel
+            map={map}
+            pending={pending}
+            onConfirm={(confirmation) =>
+              run(
+                () =>
+                  apiFetch<AdminMap>(`${url}/version`, {
+                    method: 'POST',
+                    json: { confirmation },
+                  }),
+                t('adminMaps.version.done'),
+              )
+            }
+          />
 
           <ProvenanceForm
             map={map}
@@ -166,7 +182,7 @@ export function MapAdminEditor({ initial }: { initial: AdminMap }) {
             onInvalid={() => setMessage({ tone: 'danger', text: t('errors.VALIDATION_FAILED') })}
           />
 
-          {map.strategyCount === 0 ? (
+          {map.strategyCount === 0 && map.lineupCount === 0 ? (
             <Panel className="border-danger/30">
               <PanelHeader title={t('adminMaps.deleteMap')} />
               <PanelBody>
@@ -194,6 +210,66 @@ export function MapAdminEditor({ initial }: { initial: AdminMap }) {
         </div>
       </div>
     </div>
+  );
+}
+
+/**
+ * Version de la disposition (ADR 0017) : incrémentée automatiquement quand
+ * le radar ou la calibration change ; déclarable à la main après une mise à
+ * jour de la carte en jeu. Les lineups vérifiées sur une version antérieure
+ * passent « à revérifier ».
+ */
+function MapVersionPanel({
+  map,
+  pending,
+  onConfirm,
+}: {
+  map: AdminMap;
+  pending: boolean;
+  onConfirm: (confirmation: string) => void;
+}) {
+  const t = useTranslations('adminMaps.version');
+  const format = useFormatter();
+  const [confirmation, setConfirmation] = useState('');
+  return (
+    <Panel>
+      <PanelHeader title={t('title')} />
+      <PanelBody className="space-y-3">
+        <p className="font-mono text-sm text-fg">
+          {t('current', { version: map.layoutVersion })}
+          {map.layoutChangedAt
+            ? ` · ${format.dateTime(new Date(map.layoutChangedAt), { dateStyle: 'medium' })}`
+            : ''}
+        </p>
+        <p className="text-sm text-fg-2">{t('hint')}</p>
+        <form
+          className="flex flex-wrap items-end gap-2"
+          onSubmit={(event) => {
+            event.preventDefault();
+            onConfirm(confirmation);
+            setConfirmation('');
+          }}
+        >
+          <label className="grid min-w-0 flex-1 gap-1 text-xs text-fg-2">
+            {t('confirm', { slug: map.slug })}
+            <Input
+              value={confirmation}
+              onChange={(event) => setConfirmation(event.target.value)}
+              autoComplete="off"
+              className="h-9"
+            />
+          </label>
+          <Button
+            type="submit"
+            size="sm"
+            variant="outline"
+            disabled={pending || confirmation !== map.slug}
+          >
+            {t('submit')}
+          </Button>
+        </form>
+      </PanelBody>
+    </Panel>
   );
 }
 

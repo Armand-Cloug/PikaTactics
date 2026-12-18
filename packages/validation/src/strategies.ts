@@ -126,6 +126,15 @@ export const updatePlaybookSchema = z
         'Stratégie en double',
       )
       .optional(),
+    /** Lineups du playbook (v0.5), liste complète et ordonnée. */
+    lineups: z
+      .array(z.object({ lineupId: idSchema, note: safeText(0, 200).optional() }).strict())
+      .max(PLAYBOOK_LIMITS.items)
+      .refine(
+        (items) => new Set(items.map((item) => item.lineupId)).size === items.length,
+        'Lineup en double',
+      )
+      .optional(),
   })
   .strict()
   .refine((value) => Object.keys(value).length > 0, { message: 'Aucune modification' });

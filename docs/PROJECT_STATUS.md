@@ -1,9 +1,66 @@
 # État du projet
 
-Dernière mise à jour : 2026-12-18 (session 2, suite). Version : **0.4.0** (`VERSION`).
-Préproduction vérifiée en **0.2.1** (commit `a7c4def`). 0.3.0 (`9d85017`) et 0.4.0-alpha.1
-(`43e3184`) commitées ; leur déploiement en préproduction n'a pas été vérifié ici. 0.4.0 : non
-commitée, non déployée.
+Dernière mise à jour : 2026-12-18 (session 2, suite). Version : **0.5.0** (`VERSION`).
+Préproduction vérifiée en **0.2.1** (commit `a7c4def`). 0.3.0 (`9d85017`), 0.4.0-alpha.1
+(`43e3184`) et 0.4.0 (`39a4ca5`) commitées ; leur déploiement en préproduction n'a pas été vérifié
+ici. 0.5.0 : non commitée, non déployée.
+
+## 0.5.0 — Utility Lab (vérifié le 18/12/2026)
+
+Bibliothèque de lineups de grenades ([ADR 0017](adr/0017-utility-lab.md)).
+
+- **Bibliothèque** (`/utility`) par espace (personnel, chaque équipe) : recherche sans accents
+  (titre, description, position, visée, tags), filtres carte, grenade, camp, difficulté,
+  vérification, favoris, tri. Cartes avec capture ou mini-radar, badges grenade / camp /
+  vérification.
+- **Création et modification** : carte, grenade (fumigène, flash, explosive, molotov,
+  incendiaire, leurre), camp, difficulté, déplacement, clic, lancer et impact placés sur le radar
+  (ou saisis), étage, position de départ, repère de visée, instructions, `setpos` (place le
+  lancer si la carte a une calibration officielle), lien vidéo HTTPS externe, tags. Trait
+  **indicatif** signalé partout : aucune simulation de trajectoire.
+- **Captures** : PNG, JPEG, WebP (4 Mo, 6 par lineup), type réel vérifié, images animées
+  refusées, métadonnées (EXIF/GPS, XMP, textes) retirées sans recompression, noms aléatoires,
+  quotas (256 Mio par équipe, 64 Mio personnel), accès contrôlé, CSP `sandbox` ; légende, type
+  (position, visée, résultat, autre), ordre, agrandissement.
+- **Vérification** : déclarative / testée en jeu (date, auteur, version de carte, note) / ne
+  fonctionne plus ; « à revérifier » calculé quand la carte change de version. Version de carte
+  incrémentée automatiquement (radar ou calibration modifiés, extraction) ou déclarée par un
+  administrateur (confirmation par le slug) ; modifier le geste remet en déclarative.
+- **Actions** : favoris, publication (dans l'équipe), duplication (même espace, personnel ou
+  autre équipe, captures comprises, provenance), suppression, ajout à un playbook.
+- **Stratégies** : bouton « Lineups » du Tactical Board (grenade liée posée à l'impact, trajet
+  depuis le lancer), lineup liée dans l'inspecteur, « Utilisée dans » sur la fiche (liens
+  recalculés à chaque écriture, même espace uniquement, y compris en collaboration) ; Briefing :
+  « Lineups de la phase » et consultation rapide.
+- **Playbooks** : section Lineups (ordre, note, retrait), nombre de lineups dans la liste.
+- **Administration des cartes** : version, nombre de lineups, suppression refusée si des lineups
+  existent ; CLI `purge-media [--dry-run]` (captures orphelines).
+- RGPD : export (lineups personnelles et d'équipe écrites, favoris, métadonnées des captures) ;
+  suppression du compte et de l'équipe retire aussi les fichiers.
+- Reporté à la 0.9 (documenté dans la ROADMAP et l'ADR) : notation, signalement, visibilité
+  publique ou par lien.
+- Migration additive `20261218192816_utility_lab` ; **aucune nouvelle variable
+  d'environnement** ; captures dans `ASSETS_DIR/media` (volume existant).
+- Défauts trouvés et corrigés : la page d'accueil publique présentait Tactical Board et Playbook
+  (livrés en 0.2) comme « prévus » ; libellé de filtre « Toutes » inadapté ; légende de capture
+  écrasée en largeur réduite.
+- Tests : Prettier ; turbo lint/typecheck/test/build 35/35 (`--force`) ; unitaires 173/173
+  (validation 30 dont `setpos`, conversion radar, liens ; moteur 45 ; api 46 dont nettoyage
+  d'images PNG/JPEG/WebP ; collaboration 14 ; extracteur 22 ; types 9 ; cs2-data 7) ;
+  intégration 56/56 dont `lineups.test.ts` (droits par rôle, brouillons, isolation, favoris,
+  recherche et filtres, duplication, vérification et obsolescence sur 4 versions de carte,
+  captures : type réel, métadonnées retirées, limites, accès, fichiers supprimés ; playbooks,
+  liens stratégie dont enregistrement collaboratif, export, suppression du compte) ; E2E 25/25
+  (+1 visuel) dont `utility-lab.spec.ts` (création au radar, capture envoyée puis servie sans
+  métadonnées, vérification, favori, publication, recherche et filtres, insertion dans le board,
+  « Utilisée dans », Briefing, ajout au playbook, duplication) ; captures revues (bibliothèque,
+  fiche, formulaire, playbook, Briefing en 1440/820/390 px) ; `migrate:check` aligné ; OpenAPI
+  régénéré. La revue visuelle locale a dépassé la limite de débit de l'API (300 requêtes/min,
+  toutes les pages venant de 127.0.0.1) : relancée avec une limite plus haute sur mon processus
+  local uniquement ; la CI ne lance pas cette revue.
+- Non testé : quotas de stockage atteints (64/256 Mio), véritables captures du jeu et JPEG issus
+  d'appareils variés (les tests utilisent des images générées), `setpos` sur une carte réelle
+  calibrée en jeu, `purge-media` sur un serveur, images Docker de la 0.5.0, préproduction.
 
 ## 0.4.0 — collaboration en temps réel (vérifié le 18/12/2026)
 

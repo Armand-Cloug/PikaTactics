@@ -731,6 +731,16 @@
       "anchorPhase": "Phase « {phase} »",
       "anchorElement": "Phase « {phase} » · {element}",
       "anchorGone": "Phase supprimée depuis"
+    },
+    "lineups": {
+      "open": "Lineups",
+      "title": "Insérer une lineup",
+      "description": "Lineups de cet espace pour cette carte : la grenade est posée sur l’impact, avec le trajet depuis le lancer, et reste liée à la lineup.",
+      "search": "Filtrer par titre ou tag",
+      "empty": "Aucune lineup pour cette carte dans cet espace. Créez-en dans l’Utility Lab.",
+      "insert": "Insérer",
+      "linked": "Lineup liée",
+      "unavailable": "Lineup indisponible (supprimée ou non visible)."
     }
   },
   "adminMaps": {
@@ -845,7 +855,17 @@
       },
       "errorTechnical": "Erreur : {message}"
     },
-    "lowerLevel": "Étage inférieur :"
+    "lowerLevel": "Étage inférieur :",
+    "lineups": "{count, plural, =0 {aucune lineup} one {# lineup} other {# lineups}}",
+    "version": {
+      "column": "Version",
+      "title": "Version de la carte",
+      "current": "Version {version}",
+      "hint": "Augmente toute seule quand le radar ou la calibration change. Après une mise à jour de la carte en jeu, déclarez une nouvelle version : les lineups vérifiées avant passent « à revérifier ».",
+      "confirm": "Saisir « {slug} » pour confirmer",
+      "submit": "Nouvelle version",
+      "done": "Nouvelle version enregistrée : les lineups vérifiées sont à revérifier."
+    }
   },
   "briefing": {
     "title": "Briefing",
@@ -867,7 +887,11 @@
     "followingNotice": "{name} présente : vous suivez sa phase.",
     "presenterNotice": "{name} présente.",
     "unfollow": "Ne plus suivre",
-    "follow": "Suivre"
+    "follow": "Suivre",
+    "lineups": {
+      "title": "Lineups de la phase",
+      "unavailable": "Lineup indisponible"
+    }
   },
   "invite": {
     "eyebrow": "Invitation d’équipe",
@@ -910,6 +934,229 @@
     "briefing": "Briefing",
     "moveUp": "Monter {title}",
     "moveDown": "Descendre {title}",
-    "removeItem": "Retirer {title}"
+    "removeItem": "Retirer {title}",
+    "lineupCount": "{count, plural, one {# lineup} other {# lineups}}",
+    "lineups": {
+      "title": "Lineups",
+      "library": "Utility Lab",
+      "empty": "Aucune lineup dans ce playbook.",
+      "emptyEdit": "Aucune lineup. Depuis la fiche d’une lineup, « Ajouter à un playbook ».",
+      "noteOf": "Note pour {title}",
+      "notePlaceholder": "Note (rôle, timing…)",
+      "moveUp": "Monter {title}",
+      "moveDown": "Descendre {title}",
+      "remove": "Retirer {title}"
+    }
+  },
+  "lineups": {
+    "eyebrow": "Utility Lab",
+    "title": "Bibliothèque de lineups",
+    "lead": "Vos lineups de grenades par carte : position, visée, captures et état de vérification. Le trait entre le lancer et l’impact est indicatif : ce n’est pas une simulation de trajectoire.",
+    "newLead": "Placez le lancer et l’impact sur le radar, décrivez la visée, puis ajoutez vos captures.",
+    "noMaps": "Aucune carte disponible. Un administrateur doit importer les cartes du jeu.",
+    "spaces": "Espaces",
+    "personal": "Personnel",
+    "new": "Nouvelle lineup",
+    "edit": "Modifier",
+    "editTitle": "Modifier « {title} »",
+    "create": "Créer la lineup",
+    "save": "Enregistrer",
+    "search": "Rechercher (titre, position, visée, tag)",
+    "loading": "Chargement…",
+    "count": "{count, plural, =0 {Aucune lineup} one {# lineup} other {# lineups}}",
+    "emptyTitle": "Aucune lineup ici",
+    "emptyText": "Créez une lineup : carte, grenade, position de lancer, point d’impact, visée et captures.",
+    "noMatch": "Aucune lineup ne correspond aux filtres.",
+    "draftsHidden": "Votre rôle ne voit que les lineups publiées de l’équipe.",
+    "createdHint": "Lineup créée. Ajoutez des captures : position, visée, résultat.",
+    "trajectoryNote": "Trait indicatif entre le lancer et l’impact : ce n’est pas une simulation de la trajectoire de CS2.",
+    "copySuffix": "(copie)",
+    "filters": {
+      "map": "Carte",
+      "grenade": "Grenade",
+      "side": "Camp",
+      "difficulty": "Difficulté",
+      "verification": "Vérification",
+      "favorites": "Favoris",
+      "sort": "Tri",
+      "sortUpdated": "Récentes",
+      "sortTitle": "Titre",
+      "all": "Tout",
+      "reset": "Réinitialiser"
+    },
+    "grenade": {
+      "SMOKE": "Fumigène",
+      "FLASH": "Flash",
+      "HE": "Explosive",
+      "MOLOTOV": "Molotov",
+      "INCENDIARY": "Incendiaire",
+      "DECOY": "Leurre"
+    },
+    "side": {
+      "T": "T",
+      "CT": "CT",
+      "BOTH": "T + CT"
+    },
+    "sideLong": {
+      "T": "Terroristes",
+      "CT": "Antiterroristes",
+      "BOTH": "Les deux camps"
+    },
+    "difficulty": {
+      "EASY": "Facile",
+      "MEDIUM": "Moyenne",
+      "HARD": "Difficile"
+    },
+    "movement": {
+      "STAND": "Immobile",
+      "CROUCH": "Accroupi",
+      "JUMP": "En sautant (jump throw)",
+      "WALK": "En marchant",
+      "RUN": "En courant",
+      "RUN_JUMP": "Course puis saut"
+    },
+    "click": {
+      "LEFT": "Clic gauche (lancer long)",
+      "RIGHT": "Clic droit (lancer court)",
+      "BOTH": "Deux clics (lancer moyen)"
+    },
+    "status": {
+      "DRAFT": "Brouillon",
+      "PUBLISHED": "Publiée"
+    },
+    "verification": {
+      "title": "Vérification",
+      "UNVERIFIED": "Déclarative",
+      "VERIFIED": "Testée en jeu",
+      "BROKEN": "Ne fonctionne plus",
+      "OUTDATED": "À revérifier",
+      "explain": {
+        "UNVERIFIED": "Décrite par son auteur, pas encore testée en jeu par l’équipe.",
+        "VERIFIED": "Testée en jeu le {date} par {name}, sur la version {version} de la carte.",
+        "BROKEN": "Signalée comme ne fonctionnant plus le {date} par {name}.",
+        "OUTDATED": "La carte a changé (version {current}) depuis la description ou le test de cette lineup (version {version}) : à revérifier en jeu."
+      },
+      "note": "Note : {note}",
+      "notePlaceholder": "Note facultative (serveur, conditions, remarque)",
+      "markVerified": "Testée en jeu",
+      "markBroken": "Ne fonctionne plus",
+      "markUnverified": "Remettre en déclarative"
+    },
+    "form": {
+      "general": "Lineup",
+      "throw": "Lancer",
+      "resetWarning": "Vous modifiez le lancer : la vérification repassera à « déclarative » à l’enregistrement."
+    },
+    "fields": {
+      "title": "Titre",
+      "description": "Description",
+      "map": "Carte",
+      "space": "Espace",
+      "grenade": "Grenade",
+      "side": "Camp",
+      "difficulty": "Difficulté",
+      "movement": "Déplacement",
+      "click": "Lancer",
+      "throw": "Lancer",
+      "landing": "Impact",
+      "floor": "Étage",
+      "floors": {
+        "MAIN": "Principal",
+        "LOWER": "Inférieur"
+      },
+      "throwSpot": "Position de départ",
+      "throwSpotHint": "Ex. : coin de la caisse, T spawn.",
+      "aim": "Repère de visée",
+      "aimHint": "Ex. : réticule sur le coin gauche de l’antenne.",
+      "instructions": "Instructions",
+      "setpos": "Commande setpos (facultative)",
+      "setposHint": "Résultat de la commande getpos en jeu (serveur privé) : coordonnées exactes du jeu.",
+      "fromSetpos": "Placer le lancer depuis setpos",
+      "setposOutside": "Coordonnées hors du radar, ou carte sans calibration.",
+      "videoUrl": "Lien vidéo (facultatif)",
+      "videoHint": "Lien HTTPS vers une vidéo que vous avez le droit de partager. Ouvert dans un nouvel onglet, jamais intégré.",
+      "tags": "Tags",
+      "tagsHint": "Séparés par des virgules (8 au plus)."
+    },
+    "pick": {
+      "throw": "Placer le lancer",
+      "landing": "Placer l’impact",
+      "hint": "Choisissez le point à placer, puis cliquez sur le radar (ou saisissez X et Y).",
+      "active": {
+        "throw": "Cliquez sur le radar à l’endroit du lancer.",
+        "landing": "Cliquez sur le radar à l’endroit de l’impact."
+      }
+    },
+    "details": {
+      "howTo": "Comment la lancer",
+      "setpos": "Commande de position",
+      "setposSource": "Position de lancer saisie avec les coordonnées du jeu (setpos).",
+      "copy": "Copier",
+      "copied": "Copiée",
+      "video": "Vidéo",
+      "external": "Lien externe : {host}",
+      "author": "Créée par {name}",
+      "updated": "Mise à jour le {date}",
+      "updatedBy": "par {name}",
+      "usedIn": "Utilisée dans",
+      "usedInEmpty": "Aucune stratégie de cet espace ne l’utilise encore.",
+      "usedInHint": "Dans le Tactical Board, « Lineups » insère une grenade liée à cette lineup.",
+      "source": "Copiée depuis"
+    },
+    "media": {
+      "title": "Captures",
+      "empty": "Aucune capture.",
+      "add": "Ajouter une capture",
+      "kindLabel": "Type",
+      "kind": {
+        "POSITION": "Position",
+        "AIM": "Visée",
+        "RESULT": "Résultat",
+        "OTHER": "Autre"
+      },
+      "caption": "Légende",
+      "captionPlaceholder": "Légende facultative",
+      "moveUp": "Monter",
+      "moveDown": "Descendre",
+      "delete": "Supprimer la capture",
+      "confirmDelete": "Supprimer",
+      "hint": "Vos propres captures du jeu : PNG, JPEG ou WebP, 4 Mo et 6 captures au plus. Les métadonnées (EXIF, position GPS, auteur) sont retirées.",
+      "open": "Agrandir la capture {index}",
+      "badType": "Format non accepté : PNG, JPEG ou WebP.",
+      "tooLarge": "Image trop lourde (4 Mo au plus)."
+    },
+    "actions": {
+      "favorite": "Ajouter aux favoris",
+      "unfavorite": "Retirer des favoris",
+      "duplicate": "Dupliquer",
+      "publish": "Publier",
+      "unpublish": "Repasser en brouillon",
+      "delete": "Supprimer",
+      "confirmDelete": "Supprimer définitivement « {title} » et ses captures ?",
+      "addToPlaybook": "Ajouter à un playbook"
+    },
+    "duplicateDialog": {
+      "title": "Dupliquer la lineup",
+      "description": "Copie indépendante en brouillon, captures comprises ; la vérification repasse à « déclarative ».",
+      "target": "Destination",
+      "same": "Même espace",
+      "submit": "Dupliquer"
+    },
+    "playbookDialog": {
+      "title": "Ajouter à un playbook",
+      "description": "Playbooks modifiables de l’espace de cette lineup.",
+      "loading": "Chargement des playbooks…",
+      "empty": "Aucun playbook modifiable dans cet espace.",
+      "playbook": "Playbook",
+      "note": "Note (facultative)",
+      "submit": "Ajouter",
+      "already": "Cette lineup est déjà dans ce playbook.",
+      "added": "Ajoutée à « {name} »."
+    },
+    "linked": {
+      "unavailableTitle": "Lineup indisponible",
+      "unavailable": "Cette lineup a été supprimée ou n’est pas visible avec votre rôle.",
+      "open": "Ouvrir la fiche"
+    }
   }
 }

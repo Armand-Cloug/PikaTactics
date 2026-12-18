@@ -42,6 +42,7 @@ export default async function AdminMapsPage({ params }: { params: Promise<{ loca
                 <TH className="hidden md:table-cell">{t('background')}</TH>
                 <TH className="hidden md:table-cell">{t('calloutsTitle')}</TH>
                 <TH className="hidden lg:table-cell">{t('gameBuild')}</TH>
+                <TH className="hidden lg:table-cell">{t('version.column')}</TH>
               </tr>
             </THead>
             <TBody>
@@ -71,6 +72,9 @@ export default async function AdminMapsPage({ params }: { params: Promise<{ loca
                   </TD>
                   <TD className="hidden font-mono text-xs text-fg-2 lg:table-cell">
                     {map.gameBuild ?? '—'}
+                  </TD>
+                  <TD className="hidden font-mono text-xs text-fg-2 lg:table-cell">
+                    v{map.layoutVersion} · {t('lineups', { count: map.lineupCount })}
                   </TD>
                 </TR>
               ))}

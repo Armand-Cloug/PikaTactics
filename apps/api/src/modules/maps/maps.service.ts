@@ -55,10 +55,35 @@ export const mapDetailSchema = mapSummarySchema.extend({
       extractedAt: z.string().nullable(),
     })
     .nullable(),
+  /** Version de la carte (Utility Lab, ADR 0017). */
+  version: z.number().int(),
+  /** Calibration du radar (coordonnées du jeu → repère), si connue. */
+  calibration: z.object({ posX: z.number(), posY: z.number(), scale: z.number() }).nullable(),
 });
 
 export type MapSummary = z.infer<typeof mapSummarySchema>;
 export type MapDetail = z.infer<typeof mapDetailSchema>;
+
+/** Les cartes intégrées (fictives, dans le code) n'ont qu'une version. */
+export const BUILT_IN_MAP_VERSION = 1;
+
+/** Version actuelle de chaque carte (intégrée ou du jeu, active ou non). */
+export async function mapVersions(db: Database, slugs: readonly string[]) {
+  const versions = new Map<string, number>();
+  const unique = [...new Set(slugs)];
+  for (const slug of unique) {
+    if (MAPS.some((map) => map.id === slug)) versions.set(slug, BUILT_IN_MAP_VERSION);
+  }
+  const rest = unique.filter((slug) => !versions.has(slug));
+  if (rest.length > 0) {
+    const rows = await db.gameMap.findMany({
+      where: { slug: { in: rest } },
+      select: { slug: true, layoutVersion: true },
+    });
+    for (const row of rows) versions.set(row.slug, row.layoutVersion);
+  }
+  return versions;
+}
 
 function centroid(points: readonly Point[]): { x: number; y: number } {
   const sum = points.reduce((acc, [x, y]) => ({ x: acc.x + x, y: acc.y + y }), { x: 0, y: 0 });
@@ -84,6 +109,8 @@ function builtInDetail(map: MapDefinition): MapDetail {
       areas: map.callouts.map((callout) => ({ id: callout.id, polygon: callout.polygon })),
     },
     provenance: null,
+    version: BUILT_IN_MAP_VERSION,
+    calibration: null,
   };
 }
 
@@ -128,6 +155,11 @@ export function gameMapDetail(map: GameMap): MapDetail {
       gameBuild: map.gameBuild,
       extractedAt: map.extractedAt ? map.extractedAt.toISOString().slice(0, 10) : null,
     },
+    version: map.layoutVersion,
+    calibration:
+      map.overviewPosX !== null && map.overviewPosY !== null && map.overviewScale
+        ? { posX: map.overviewPosX, posY: map.overviewPosY, scale: map.overviewScale }
+        : null,
   };
 }
 

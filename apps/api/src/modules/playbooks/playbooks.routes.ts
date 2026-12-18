@@ -20,6 +20,12 @@ import {
   strategySummarySelect,
   toSummary,
 } from '../strategies/strategies.service';
+import {
+  lineupSummarySchema,
+  lineupSummarySelect,
+  toLineupSummary,
+} from '../lineups/lineups.service';
+import { mapVersions } from '../maps/maps.service';
 
 /**
  * Playbooks (v0.4) : sélections ordonnées de stratégies d'un même espace.
@@ -37,6 +43,8 @@ const playbookSchema = z.object({
     team: z.object({ slug: z.string(), name: z.string() }).nullable(),
   }),
   itemCount: z.number().int(),
+  /** Lineups de l'Utility Lab (v0.5). */
+  lineupCount: z.number().int(),
   createdBy: personSchema,
   updatedAt: z.iso.datetime(),
   permissions: z.object({ edit: z.boolean() }),
@@ -50,6 +58,13 @@ const playbookDetailSchema = playbookSchema.extend({
       strategy: strategySummarySchema,
     }),
   ),
+  lineups: z.array(
+    z.object({
+      position: z.number().int(),
+      note: z.string().nullable(),
+      lineup: lineupSummarySchema,
+    }),
+  ),
   /** Éléments masqués (brouillons non visibles pour ce rôle). */
   hiddenCount: z.number().int(),
 });
@@ -59,12 +74,17 @@ const personSelect = { id: true, displayName: true, personaName: true, steamId64
 const playbookInclude = {
   team: { select: { slug: true, name: true } },
   createdBy: { select: personSelect },
-  _count: { select: { items: true } },
+  _count: { select: { items: true, lineups: true } },
 } satisfies Prisma.PlaybookInclude;
 
 type PlaybookRow = Prisma.PlaybookGetPayload<{ include: typeof playbookInclude }>;
 
-function toPlaybook(row: PlaybookRow, edit: boolean, itemCount = row._count.items) {
+function toPlaybook(
+  row: PlaybookRow,
+  edit: boolean,
+  itemCount = row._count.items,
+  lineupCount = row._count.lineups,
+) {
   return {
     id: row.id,
     name: row.name,
@@ -74,6 +94,7 @@ function toPlaybook(row: PlaybookRow, edit: boolean, itemCount = row._count.item
       team: row.team ? { slug: row.team.slug, name: row.team.name } : null,
     },
     itemCount,
+    lineupCount,
     createdBy: person(row.createdBy),
     updatedAt: row.updatedAt.toISOString(),
     permissions: { edit },
@@ -268,14 +289,34 @@ export async function playbooksRoutes(fastify: FastifyInstance): Promise<void> {
     const visible = items.filter(
       (item) => result.seesDrafts || item.strategy.status === 'PUBLISHED',
     );
+    const lineupItems = await app.db.playbookLineup.findMany({
+      where: { playbookId: result.playbook.id },
+      include: { lineup: { select: lineupSummarySelect(result.userId) } },
+      orderBy: { position: 'asc' },
+    });
+    const visibleLineups = lineupItems.filter(
+      (item) => result.seesDrafts || item.lineup.status === 'PUBLISHED',
+    );
+    const versions = await mapVersions(
+      app.db,
+      visibleLineups.map((item) => item.lineup.mapSlug),
+    );
     return {
-      ...toPlaybook(result.playbook, result.canEdit, visible.length),
+      ...toPlaybook(result.playbook, result.canEdit, visible.length, visibleLineups.length),
       items: visible.map((item) => ({
         position: item.position,
         note: item.note,
         strategy: toSummary(item.strategy),
       })),
-      hiddenCount: items.length - visible.length,
+      lineups: visibleLineups.map((item) => ({
+        position: item.position,
+        note: item.note,
+        lineup: toLineupSummary(
+          item.lineup,
+          versions.get(item.lineup.mapSlug) ?? item.lineup.mapVersion,
+        ),
+      })),
+      hiddenCount: items.length - visible.length + (lineupItems.length - visibleLineups.length),
     };
   }
 
@@ -309,7 +350,8 @@ export async function playbooksRoutes(fastify: FastifyInstance): Promise<void> {
       const result = await access(request, request.params.id);
       if (!result.canEdit) throw forbidden();
       const { playbook } = result;
-      const { name, description, items } = request.body;
+      const { name, description, items, lineups } = request.body;
+      const space = playbook.teamId ? { teamId: playbook.teamId } : { ownerId: playbook.ownerId };
       await app.db.$transaction(async (tx) => {
         if (items) {
           // Isolation : uniquement des stratégies du même espace.
@@ -333,6 +375,28 @@ export async function playbooksRoutes(fastify: FastifyInstance): Promise<void> {
             })),
           });
         }
+        if (lineups) {
+          // Isolation : uniquement des lineups du même espace.
+          const found = await tx.lineup.count({
+            where: {
+              id: { in: lineups.map((item) => item.lineupId) },
+              ...space,
+              ...(result.seesDrafts ? {} : { status: 'PUBLISHED' as const }),
+            },
+          });
+          if (found !== lineups.length) {
+            throw new ApiError('VALIDATION_FAILED', 'Lineup introuvable dans cet espace');
+          }
+          await tx.playbookLineup.deleteMany({ where: { playbookId: playbook.id } });
+          await tx.playbookLineup.createMany({
+            data: lineups.map((item, position) => ({
+              playbookId: playbook.id,
+              lineupId: item.lineupId,
+              position,
+              note: item.note || null,
+            })),
+          });
+        }
         await tx.playbook.update({
           where: { id: playbook.id },
           data: {
@@ -347,7 +411,11 @@ export async function playbooksRoutes(fastify: FastifyInstance): Promise<void> {
           action: 'playbook.update',
           targetType: 'playbook',
           targetId: playbook.id,
-          metadata: { fields: Object.keys(request.body), items: items?.length ?? null },
+          metadata: {
+            fields: Object.keys(request.body),
+            items: items?.length ?? null,
+            lineups: lineups?.length ?? null,
+          },
           requestId: request.id,
         });
       });

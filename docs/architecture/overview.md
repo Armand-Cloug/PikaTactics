@@ -78,21 +78,24 @@ aucun mot de passe ne transite par Pika Tactics.
 
 ## Organisation du code
 
-| Chemin                         | Contenu                                                                |
-| ------------------------------ | ---------------------------------------------------------------------- |
-| `apps/api/src/config`          | Lecture et validation de l'environnement (Zod, échec au démarrage)     |
-| `apps/api/src/plugins`         | Contexte, erreurs, sécurité (session, CSRF, en-têtes), docs, métriques |
-| `apps/api/src/middleware`      | Gardes d'autorisation                                                  |
-| `apps/api/src/modules/*`       | Routes + services par domaine                                          |
-| `apps/web/src/app/[locale]`    | Routes publiques, `(app)` = espace connecté                            |
-| `apps/web/src/features/*`      | Composants client par domaine (formulaires, dialogues)                 |
-| `apps/web/src/lib`             | Clients API serveur/client, registre des modules, config               |
-| `apps/web/src/features/collab` | Session collaborative (provider, présence, état de connexion)          |
-| `apps/collaboration/src`       | Serveur Hocuspocus : authentification, documents, présence             |
-| `packages/tactical-engine`     | Modèle de document, commandes, timeline, réparation, liaison Yjs       |
-| `packages/types`               | Rôles, matrice de permissions, constantes partagées                    |
-| `packages/validation`          | Schémas Zod partagés                                                   |
-| `packages/ui`                  | Tokens et composants du design system                                  |
+| Chemin                               | Contenu                                                                |
+| ------------------------------------ | ---------------------------------------------------------------------- |
+| `apps/api/src/config`                | Lecture et validation de l'environnement (Zod, échec au démarrage)     |
+| `apps/api/src/plugins`               | Contexte, erreurs, sécurité (session, CSRF, en-têtes), docs, métriques |
+| `apps/api/src/middleware`            | Gardes d'autorisation                                                  |
+| `apps/api/src/modules/*`             | Routes + services par domaine                                          |
+| `apps/web/src/app/[locale]`          | Routes publiques, `(app)` = espace connecté                            |
+| `apps/web/src/features/*`            | Composants client par domaine (formulaires, dialogues)                 |
+| `apps/web/src/lib`                   | Clients API serveur/client, registre des modules, config               |
+| `apps/web/src/features/collab`       | Session collaborative (provider, présence, état de connexion)          |
+| `apps/web/src/features/lineups`      | Utility Lab : bibliothèque, formulaire, radar, captures, fiche (0.5)   |
+| `apps/api/src/modules/lineups`       | Lineups, captures, favoris, liens avec les stratégies (0.5)            |
+| `apps/api/src/lib/image-sanitize.ts` | Vérification du type réel et retrait des métadonnées des images        |
+| `apps/collaboration/src`             | Serveur Hocuspocus : authentification, documents, présence             |
+| `packages/tactical-engine`           | Modèle de document, commandes, timeline, réparation, liaison Yjs       |
+| `packages/types`                     | Rôles, matrice de permissions, constantes partagées                    |
+| `packages/validation`                | Schémas Zod partagés                                                   |
+| `packages/ui`                        | Tokens et composants du design system                                  |
 
 ## Modules et disponibilité
 

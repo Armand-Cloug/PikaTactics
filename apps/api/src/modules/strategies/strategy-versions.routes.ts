@@ -8,6 +8,7 @@ import {
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
+import { syncStrategyLineups } from '../lineups/lineups.service';
 import { writeAudit } from '../../lib/audit';
 import { strategyDocumentPrefix } from '../../lib/collab-notifier';
 import { ApiError, conflict, forbidden, notFound } from '../../lib/errors';
@@ -241,6 +242,7 @@ export async function strategyVersionsRoutes(fastify: FastifyInstance): Promise<
             });
           }
           await tx.strategyCollabState.deleteMany({ where: { strategyId: strategy.id } });
+          await syncStrategyLineups(tx, strategy, restored);
           await writeAudit(tx, {
             actorId: auth.user.id,
             action: 'strategy.version.restore',

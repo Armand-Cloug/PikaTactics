@@ -4,6 +4,7 @@
  *   node dist/cli.js grant-role <steamId64> <ADMIN|MODERATOR|USER>
  *   node dist/cli.js list-admins
  *   node dist/cli.js purge-sessions
+ *   node dist/cli.js purge-media [--dry-run]
  *
  * C'est l'unique procédure d'attribution initiale d'un administrateur :
  * aucun compte n'est administrateur par défaut, aucun mot de passe n'existe.
@@ -13,6 +14,7 @@ import { createDatabaseClient, type PlatformRole } from '@pika-tactics/database'
 import { PLATFORM_ROLES } from '@pika-tactics/types';
 import { isSteamId64 } from '@pika-tactics/validation';
 import { writeAudit } from './lib/audit';
+import { lineupMediaStore } from './modules/lineups/lineups.service';
 
 function fail(message: string): never {
   console.error(message);
@@ -70,8 +72,30 @@ async function main(): Promise<void> {
         console.warn(`${result.count} session(s) expirée(s) supprimée(s).`);
         break;
       }
+      case 'purge-media': {
+        // Captures de lineups présentes sur le disque sans ligne en base (par
+        // exemple après une coupure entre l'écriture du fichier et la base).
+        // Seuls les fichiers de plus d'une heure sont concernés.
+        const dryRun = args.includes('--dry-run');
+        const store = lineupMediaStore(process.env.ASSETS_DIR ?? 'var/assets');
+        const threshold = Date.now() - 60 * 60 * 1000;
+        let removed = 0;
+        for await (const file of store.keys()) {
+          if (file.modifiedAt.getTime() > threshold) continue;
+          const used = await db.lineupMedia.count({ where: { key: file.key } });
+          if (used > 0) continue;
+          removed += 1;
+          if (!dryRun) await store.remove(file.key);
+        }
+        console.warn(
+          `${removed} capture(s) orpheline(s) ${dryRun ? 'à supprimer (simulation)' : 'supprimée(s)'}.`,
+        );
+        break;
+      }
       default:
-        fail('Commandes : grant-role <steamId64> <rôle> | list-admins | purge-sessions');
+        fail(
+          'Commandes : grant-role <steamId64> <rôle> | list-admins | purge-sessions | purge-media [--dry-run]',
+        );
     }
   } finally {
     await db.$disconnect();

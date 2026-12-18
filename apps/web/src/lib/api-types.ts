@@ -84,6 +84,7 @@ export interface PlaybookSummary {
   description: string | null;
   space: { kind: 'personal' | 'team'; team: { slug: string; name: string } | null };
   itemCount: number;
+  lineupCount: number;
   createdBy: { id: string; name: string } | null;
   updatedAt: string;
   permissions: { edit: boolean };
@@ -91,6 +92,7 @@ export interface PlaybookSummary {
 
 export interface PlaybookDetail extends PlaybookSummary {
   items: { position: number; note: string | null; strategy: StrategySummary }[];
+  lineups: { position: number; note: string | null; lineup: LineupSummary }[];
   hiddenCount: number;
 }
 
@@ -148,6 +150,9 @@ export interface MapDetail extends MapSummary {
     gameBuild: string | null;
     extractedAt: string | null;
   } | null;
+  /** Version de la carte (Utility Lab). */
+  version: number;
+  calibration: { posX: number; posY: number; scale: number } | null;
 }
 
 export interface StrategySummary {
@@ -208,6 +213,9 @@ export interface AdminMap {
   overviewScale: number | null;
   callouts: MapCalloutView[];
   strategyCount: number;
+  layoutVersion: number;
+  layoutChangedAt: string | null;
+  lineupCount: number;
   updatedAt: string;
 }
 
@@ -245,4 +253,75 @@ export interface MapExtractionOverview {
     lastSeenAt: string | null;
   };
   jobs: MapExtractionJob[];
+}
+
+export type GrenadeType = 'SMOKE' | 'FLASH' | 'HE' | 'MOLOTOV' | 'INCENDIARY' | 'DECOY';
+export type LineupSide = 'T' | 'CT' | 'BOTH';
+export type LineupDifficulty = 'EASY' | 'MEDIUM' | 'HARD';
+export type LineupMovement = 'STAND' | 'CROUCH' | 'JUMP' | 'WALK' | 'RUN' | 'RUN_JUMP';
+export type LineupClick = 'LEFT' | 'RIGHT' | 'BOTH';
+export type LineupVerification = 'UNVERIFIED' | 'VERIFIED' | 'BROKEN';
+export type MapFloor = 'MAIN' | 'LOWER';
+export type LineupMediaKind = 'POSITION' | 'AIM' | 'RESULT' | 'OTHER';
+
+export interface LineupPoint {
+  x: number;
+  y: number;
+  floor: MapFloor;
+}
+
+export interface LineupMedia {
+  id: string;
+  url: string;
+  kind: LineupMediaKind;
+  caption: string | null;
+  width: number;
+  height: number;
+  bytes: number;
+}
+
+export interface LineupSummary {
+  id: string;
+  title: string;
+  description: string | null;
+  mapSlug: string;
+  side: LineupSide;
+  grenade: GrenadeType;
+  status: 'DRAFT' | 'PUBLISHED';
+  difficulty: LineupDifficulty;
+  movement: LineupMovement;
+  click: LineupClick;
+  throw: LineupPoint;
+  landing: LineupPoint;
+  tags: string[];
+  hasSetpos: boolean;
+  verification: {
+    status: LineupVerification;
+    outdated: boolean;
+    mapVersion: number;
+    currentMapVersion: number;
+    at: string | null;
+    by: { id: string; name: string } | null;
+    note: string | null;
+  };
+  scope: { type: 'team'; slug: string; name: string } | { type: 'personal' };
+  author: { id: string; name: string } | null;
+  favorite: boolean;
+  cover: LineupMedia | null;
+  mediaCount: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface LineupDetail extends LineupSummary {
+  throwSpot: string | null;
+  aim: string | null;
+  instructions: string | null;
+  setpos: string | null;
+  videoUrl: string | null;
+  media: LineupMedia[];
+  updatedBy: { id: string; name: string } | null;
+  strategies: { id: string; title: string }[];
+  source: { id: string; title: string } | null;
+  permissions: { edit: boolean; publish: boolean; delete: boolean; verify: boolean };
 }

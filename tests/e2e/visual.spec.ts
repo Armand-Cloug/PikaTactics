@@ -39,6 +39,36 @@ test('captures des pages principales', async ({ browser, baseURL }, testInfo) =>
       },
     },
   });
+  // v0.5 : lineup personnelle sur la carte fictive, liée à une grenade de la stratégie.
+  await db.lineup.deleteMany({ where: { ownerId: owner.userId } });
+  const lineup = await db.lineup.create({
+    data: {
+      ownerId: owner.userId,
+      authorId: owner.userId,
+      updatedById: owner.userId,
+      title: 'Smoke CT depuis le spawn T',
+      description: 'Coupe la rotation CT pendant l’exec B.',
+      mapSlug: 'dev-training-grounds',
+      mapVersion: 1,
+      side: 'T',
+      grenade: 'SMOKE',
+      status: 'PUBLISHED',
+      difficulty: 'MEDIUM',
+      movement: 'JUMP',
+      click: 'LEFT',
+      throwX: 500,
+      throwY: 860,
+      landX: 300,
+      landY: 420,
+      throwSpot: 'Coin de la caisse, spawn T',
+      aim: 'Réticule sur le coin gauche de l’antenne',
+      instructions: 'Jump throw avec la touche liée.\nLancer au top départ de l’exec.',
+      tags: ['exec', 'fenêtre'],
+      verification: 'VERIFIED',
+      verifiedAt: new Date(),
+      verifiedById: owner.userId,
+    },
+  });
   // Stratégie de démonstration sur la carte fictive (aucune donnée de carte réelle).
   await db.strategy.deleteMany({ where: { ownerId: owner.userId } });
   const strategy = await db.strategy.create({
@@ -52,16 +82,28 @@ test('captures des pages principales', async ({ browser, baseURL }, testInfo) =>
       document: {
         schemaVersion: 2,
         layers: [{ id: 'players', name: 'Joueurs', visible: true, locked: false }],
-        elements: [1, 2, 3, 4, 5].map((n) => ({
-          id: `p${n}`,
-          layerId: 'players',
-          type: 'player',
-          side: 'T',
-          label: String(n),
-          x: 440 + n * 25,
-          y: 850,
-          rotation: null,
-        })),
+        elements: [
+          ...[1, 2, 3, 4, 5].map((n) => ({
+            id: `p${n}`,
+            layerId: 'players',
+            type: 'player',
+            side: 'T',
+            label: String(n),
+            x: 440 + n * 25,
+            y: 850,
+            rotation: null,
+          })),
+          {
+            id: 'g1',
+            layerId: 'players',
+            type: 'grenade',
+            kind: 'smoke',
+            x: 300,
+            y: 420,
+            from: { x: 500, y: 860 },
+            lineupId: lineup.id,
+          },
+        ],
         phases: [
           { id: 'setup', name: 'Setup', duration: 2000, notes: 'Default lent.', keyframes: {} },
           {
@@ -120,6 +162,7 @@ test('captures des pages principales', async ({ browser, baseURL }, testInfo) =>
       name: 'Match vs Bravo',
       description: 'Ordre prévu pour le BO1 de samedi.',
       items: { create: { strategyId, position: 0, note: 'Round 2 après pistol gagné' } },
+      lineups: { create: { lineupId: lineup.id, position: 0, note: 'À revoir avant le match' } },
     },
   });
   const url = new URL(baseURL!);
@@ -154,6 +197,9 @@ test('captures des pages principales', async ({ browser, baseURL }, testInfo) =>
       '/fr/board',
       '/fr/playbook',
       `/fr/playbook/${playbook.id}`,
+      '/fr/utility',
+      `/fr/utility/${lineup.id}`,
+      '/fr/utility/new',
       `/fr/board/${strategyId}`,
       '/en/dashboard',
     ]) {

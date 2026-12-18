@@ -35,6 +35,7 @@ export type AuditAction =
   | 'admin.map.update'
   | 'admin.map.background'
   | 'admin.map.delete'
+  | 'admin.map.version'
   | 'admin.map.extraction.request'
   | 'admin.map.extraction.cancel'
   | 'admin.map.extraction.finish'
@@ -45,7 +46,15 @@ export type AuditAction =
   | 'strategy.delete'
   | 'strategy.version.create'
   | 'strategy.version.restore'
-  | 'strategy.version.delete';
+  | 'strategy.version.delete'
+  | 'lineup.create'
+  | 'lineup.duplicate'
+  | 'lineup.publish'
+  | 'lineup.unpublish'
+  | 'lineup.verify'
+  | 'lineup.delete'
+  | 'lineup.media.add'
+  | 'lineup.media.delete';
 
 export interface AuditEntry {
   actorId: string | null;

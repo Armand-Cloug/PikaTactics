@@ -731,6 +731,16 @@
       "anchorPhase": "Phase “{phase}”",
       "anchorElement": "Phase “{phase}” · {element}",
       "anchorGone": "Phase deleted since"
+    },
+    "lineups": {
+      "open": "Lineups",
+      "title": "Insert a lineup",
+      "description": "Lineups of this space for this map: the grenade is placed on the landing, with the path from the throw, and stays linked to the lineup.",
+      "search": "Filter by title or tag",
+      "empty": "No lineup for this map in this space. Create some in the Utility Lab.",
+      "insert": "Insert",
+      "linked": "Linked lineup",
+      "unavailable": "Lineup unavailable (deleted or not visible)."
     }
   },
   "adminMaps": {
@@ -845,7 +855,17 @@
       },
       "errorTechnical": "Error: {message}"
     },
-    "lowerLevel": "Lower level:"
+    "lowerLevel": "Lower level:",
+    "lineups": "{count, plural, =0 {no lineups} one {# lineup} other {# lineups}}",
+    "version": {
+      "column": "Version",
+      "title": "Map version",
+      "current": "Version {version}",
+      "hint": "Increases automatically when the radar or calibration changes. After an in-game map update, declare a new version: lineups verified before become “needs re-check”.",
+      "confirm": "Type “{slug}” to confirm",
+      "submit": "New version",
+      "done": "New version saved: verified lineups need a re-check."
+    }
   },
   "briefing": {
     "title": "Briefing",
@@ -867,7 +887,11 @@
     "followingNotice": "{name} is presenting: you follow their phase.",
     "presenterNotice": "{name} is presenting.",
     "unfollow": "Stop following",
-    "follow": "Follow"
+    "follow": "Follow",
+    "lineups": {
+      "title": "Lineups in this phase",
+      "unavailable": "Lineup unavailable"
+    }
   },
   "invite": {
     "eyebrow": "Team invitation",
@@ -910,6 +934,229 @@
     "briefing": "Briefing",
     "moveUp": "Move {title} up",
     "moveDown": "Move {title} down",
-    "removeItem": "Remove {title}"
+    "removeItem": "Remove {title}",
+    "lineupCount": "{count, plural, one {# lineup} other {# lineups}}",
+    "lineups": {
+      "title": "Lineups",
+      "library": "Utility Lab",
+      "empty": "No lineup in this playbook.",
+      "emptyEdit": "No lineup. From a lineup page, use “Add to a playbook”.",
+      "noteOf": "Note for {title}",
+      "notePlaceholder": "Note (role, timing…)",
+      "moveUp": "Move {title} up",
+      "moveDown": "Move {title} down",
+      "remove": "Remove {title}"
+    }
+  },
+  "lineups": {
+    "eyebrow": "Utility Lab",
+    "title": "Lineup library",
+    "lead": "Your grenade lineups per map: position, aim, screenshots and verification state. The line between throw and landing is indicative: it is not a trajectory simulation.",
+    "newLead": "Place the throw and landing on the radar, describe the aim, then add your screenshots.",
+    "noMaps": "No map available. An administrator must import the game maps.",
+    "spaces": "Spaces",
+    "personal": "Personal",
+    "new": "New lineup",
+    "edit": "Edit",
+    "editTitle": "Edit “{title}”",
+    "create": "Create lineup",
+    "save": "Save",
+    "search": "Search (title, position, aim, tag)",
+    "loading": "Loading…",
+    "count": "{count, plural, =0 {No lineups} one {# lineup} other {# lineups}}",
+    "emptyTitle": "No lineups here",
+    "emptyText": "Create a lineup: map, grenade, throw position, landing point, aim and screenshots.",
+    "noMatch": "No lineup matches the filters.",
+    "draftsHidden": "Your role only sees the team’s published lineups.",
+    "createdHint": "Lineup created. Add screenshots: position, aim, result.",
+    "trajectoryNote": "Indicative line between throw and landing: this is not a simulation of the CS2 trajectory.",
+    "copySuffix": "(copy)",
+    "filters": {
+      "map": "Map",
+      "grenade": "Grenade",
+      "side": "Side",
+      "difficulty": "Difficulty",
+      "verification": "Verification",
+      "favorites": "Favourites",
+      "sort": "Sort",
+      "sortUpdated": "Recent",
+      "sortTitle": "Title",
+      "all": "All",
+      "reset": "Reset"
+    },
+    "grenade": {
+      "SMOKE": "Smoke",
+      "FLASH": "Flash",
+      "HE": "HE grenade",
+      "MOLOTOV": "Molotov",
+      "INCENDIARY": "Incendiary",
+      "DECOY": "Decoy"
+    },
+    "side": {
+      "T": "T",
+      "CT": "CT",
+      "BOTH": "T + CT"
+    },
+    "sideLong": {
+      "T": "Terrorists",
+      "CT": "Counter-Terrorists",
+      "BOTH": "Both sides"
+    },
+    "difficulty": {
+      "EASY": "Easy",
+      "MEDIUM": "Medium",
+      "HARD": "Hard"
+    },
+    "movement": {
+      "STAND": "Standing still",
+      "CROUCH": "Crouching",
+      "JUMP": "Jump throw",
+      "WALK": "Walking",
+      "RUN": "Running",
+      "RUN_JUMP": "Run then jump"
+    },
+    "click": {
+      "LEFT": "Left click (long throw)",
+      "RIGHT": "Right click (short throw)",
+      "BOTH": "Both clicks (medium throw)"
+    },
+    "status": {
+      "DRAFT": "Draft",
+      "PUBLISHED": "Published"
+    },
+    "verification": {
+      "title": "Verification",
+      "UNVERIFIED": "Declared",
+      "VERIFIED": "Tested in game",
+      "BROKEN": "No longer works",
+      "OUTDATED": "Needs re-check",
+      "explain": {
+        "UNVERIFIED": "Described by its author, not yet tested in game by the team.",
+        "VERIFIED": "Tested in game on {date} by {name}, on map version {version}.",
+        "BROKEN": "Reported as no longer working on {date} by {name}.",
+        "OUTDATED": "The map changed (version {current}) since this lineup was described or tested (version {version}): re-check it in game."
+      },
+      "note": "Note: {note}",
+      "notePlaceholder": "Optional note (server, conditions, remark)",
+      "markVerified": "Tested in game",
+      "markBroken": "No longer works",
+      "markUnverified": "Back to declared"
+    },
+    "form": {
+      "general": "Lineup",
+      "throw": "Throw",
+      "resetWarning": "You are changing the throw: verification will go back to “declared” when you save."
+    },
+    "fields": {
+      "title": "Title",
+      "description": "Description",
+      "map": "Map",
+      "space": "Space",
+      "grenade": "Grenade",
+      "side": "Side",
+      "difficulty": "Difficulty",
+      "movement": "Movement",
+      "click": "Throw",
+      "throw": "Throw",
+      "landing": "Landing",
+      "floor": "Floor",
+      "floors": {
+        "MAIN": "Main",
+        "LOWER": "Lower"
+      },
+      "throwSpot": "Starting position",
+      "throwSpotHint": "E.g. corner of the crate, T spawn.",
+      "aim": "Aim reference",
+      "aimHint": "E.g. crosshair on the left corner of the antenna.",
+      "instructions": "Instructions",
+      "setpos": "setpos command (optional)",
+      "setposHint": "Output of the in-game getpos command (private server): exact game coordinates.",
+      "fromSetpos": "Place the throw from setpos",
+      "setposOutside": "Coordinates outside the radar, or map without calibration.",
+      "videoUrl": "Video link (optional)",
+      "videoHint": "HTTPS link to a video you are allowed to share. Opened in a new tab, never embedded.",
+      "tags": "Tags",
+      "tagsHint": "Comma-separated (8 at most)."
+    },
+    "pick": {
+      "throw": "Place throw",
+      "landing": "Place landing",
+      "hint": "Pick the point to place, then click the radar (or type X and Y).",
+      "active": {
+        "throw": "Click the radar where you throw from.",
+        "landing": "Click the radar where the grenade lands."
+      }
+    },
+    "details": {
+      "howTo": "How to throw it",
+      "setpos": "Position command",
+      "setposSource": "Throw position entered from game coordinates (setpos).",
+      "copy": "Copy",
+      "copied": "Copied",
+      "video": "Video",
+      "external": "External link: {host}",
+      "author": "Created by {name}",
+      "updated": "Updated on {date}",
+      "updatedBy": "by {name}",
+      "usedIn": "Used in",
+      "usedInEmpty": "No strategy in this space uses it yet.",
+      "usedInHint": "In the Tactical Board, “Lineups” inserts a grenade linked to this lineup.",
+      "source": "Copied from"
+    },
+    "media": {
+      "title": "Screenshots",
+      "empty": "No screenshots.",
+      "add": "Add a screenshot",
+      "kindLabel": "Type",
+      "kind": {
+        "POSITION": "Position",
+        "AIM": "Aim",
+        "RESULT": "Result",
+        "OTHER": "Other"
+      },
+      "caption": "Caption",
+      "captionPlaceholder": "Optional caption",
+      "moveUp": "Move up",
+      "moveDown": "Move down",
+      "delete": "Delete screenshot",
+      "confirmDelete": "Delete",
+      "hint": "Your own game screenshots: PNG, JPEG or WebP, 4 MB and 6 screenshots at most. Metadata (EXIF, GPS location, author) is removed.",
+      "open": "Enlarge screenshot {index}",
+      "badType": "Unsupported format: PNG, JPEG or WebP.",
+      "tooLarge": "Image too large (4 MB at most)."
+    },
+    "actions": {
+      "favorite": "Add to favourites",
+      "unfavorite": "Remove from favourites",
+      "duplicate": "Duplicate",
+      "publish": "Publish",
+      "unpublish": "Back to draft",
+      "delete": "Delete",
+      "confirmDelete": "Permanently delete “{title}” and its screenshots?",
+      "addToPlaybook": "Add to a playbook"
+    },
+    "duplicateDialog": {
+      "title": "Duplicate lineup",
+      "description": "Independent draft copy, screenshots included; verification goes back to “declared”.",
+      "target": "Destination",
+      "same": "Same space",
+      "submit": "Duplicate"
+    },
+    "playbookDialog": {
+      "title": "Add to a playbook",
+      "description": "Editable playbooks in this lineup’s space.",
+      "loading": "Loading playbooks…",
+      "empty": "No editable playbook in this space.",
+      "playbook": "Playbook",
+      "note": "Note (optional)",
+      "submit": "Add",
+      "already": "This lineup is already in that playbook.",
+      "added": "Added to “{name}”."
+    },
+    "linked": {
+      "unavailableTitle": "Lineup unavailable",
+      "unavailable": "This lineup was deleted or is not visible with your role.",
+      "open": "Open lineup"
+    }
   }
 }

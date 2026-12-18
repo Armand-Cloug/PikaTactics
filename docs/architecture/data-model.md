@@ -1,4 +1,4 @@
-# Modèle de données (v0.4.0)
+# Modèle de données (v0.5.0)
 
 Source de vérité : `packages/database/prisma/schema.prisma`. Tables en `snake_case`, identifiants
 `cuid`, dates en UTC, jeu de caractères `utf8mb4`.
@@ -22,6 +22,11 @@ Source de vérité : `packages/database/prisma/schema.prisma`. Tables en `snake_
 | `PlaybookItem`        | `playbook_items`         | Stratégie d'un playbook : position et note                           |
 | `StrategyCollabState` | `strategy_collab_states` | État Yjs persisté de la session collaborative (0.4.0)                |
 | `StrategyComment`     | `strategy_comments`      | Commentaire d'une stratégie : phase, élément, réponse (0.4.0)        |
+| `Lineup`              | `lineups`                | Lineup de grenade d'un espace : geste, positions, vérification (0.5) |
+| `LineupMedia`         | `lineup_media`           | Capture d'une lineup : clé de stockage, type réel, dimensions (0.5)  |
+| `LineupFavorite`      | `lineup_favorites`       | Favori d'un utilisateur (0.5)                                        |
+| `PlaybookLineup`      | `playbook_lineups`       | Lineup d'un playbook : position et note (0.5)                        |
+| `StrategyLineup`      | `strategy_lineups`       | Lineups utilisées par une stratégie, dérivées du document (0.5)      |
 
 ## Points clés
 
@@ -101,6 +106,20 @@ Source de vérité : `packages/database/prisma/schema.prisma`. Tables en `snake_
   compte est supprimé). Supprimés avec la stratégie et **avec le compte de l'auteur**. Index
   `(strategyId, createdAt)`. Export personnel : commentaires écrits.
 
+- **Utility Lab** (0.5.0, [ADR 0017](../adr/0017-utility-lab.md)) : `lineups` comme les
+  stratégies (`teamId` ou `ownerId`), `authorId` / `updatedById` / `verifiedById` (`NULL` si le
+  compte est supprimé), `mapSlug` + `mapVersion` (version de la carte à la description),
+  positions `throw_x/y/floor` et `land_x/y/floor` (repère radar 0–1024, `MAIN` / `LOWER`), textes
+  bornés, `tags` (JSON), `verification` (`UNVERIFIED`, `VERIFIED`, `BROKEN`) ; « à revérifier »
+  est calculé (`mapVersion` < `game_maps.layout_version`). `sourceId` : lineup copiée (`NULL` si
+  l'original est supprimé). Index `(teamId, mapSlug)` et `(ownerId, mapSlug)`. `lineup_media` :
+  `key` unique (nom aléatoire dans `ASSETS_DIR/media`), `mime`, `width`, `height`, `bytes`,
+  `kind`, `caption`, `position` ; supprimé avec la lineup (fichiers retirés par l'API).
+  `strategy_lineups` est recalculée à chaque écriture du document (même espace uniquement).
+  `game_maps.layout_version` (entier, 1) et `layout_changed_at` : version de la disposition.
+  Export personnel : lineups personnelles (métadonnées des captures, sans fichier), lineups
+  d'équipe écrites, favoris, lineups des playbooks.
+
 ## Migrations
 
 | Migration                                  | Contenu                                                      |
@@ -112,6 +131,7 @@ Source de vérité : `packages/database/prisma/schema.prisma`. Tables en `snake_
 | `20261218134407_map_lower_level`           | Étage inférieur des cartes (`game_maps.lower_*`), 0.3.0      |
 | `20261218143339_teams_rosters_playbooks`   | Invitations, rosters, playbooks, 0.4.0-alpha.1               |
 | `20261218153850_collaboration`             | Époque, état collaboratif, commentaires, 0.4.0 (additive)    |
+| `20261218192816_utility_lab`               | Lineups, captures, favoris, liens, version des cartes, 0.5.0 |
 
 Règles :
 
@@ -123,5 +143,5 @@ Règles :
 
 ## Données à venir (non créées)
 
-Lineups (v0.5), référentiel économique (v0.6), entraînements et matchs (v0.8), publications
+Référentiel économique (v0.6), entraînements et matchs (v0.8), publications
 communautaires (v0.9). Les données Leetify (v0.7) **ne seront jamais stockées en base**.

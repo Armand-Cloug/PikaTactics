@@ -12,6 +12,7 @@ import {
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
+import { syncStrategyLineups } from '../lineups/lineups.service';
 import { writeAudit } from '../../lib/audit';
 import { strategyDocumentPrefix } from '../../lib/collab-notifier';
 import { ApiError, conflict, forbidden } from '../../lib/errors';
@@ -75,6 +76,7 @@ async function createStrategy(
       },
       select: strategySummarySelect,
     });
+    await syncStrategyLineups(tx, created, document);
     await writeAudit(tx, {
       actorId: auth.user.id,
       action: 'strategy.create',
@@ -267,8 +269,9 @@ export async function strategiesRoutes(fastify: FastifyInstance): Promise<void> 
             currentRevision: strategy.revision,
           });
         }
-        if (replacesDocument) {
+        if (changes.document !== undefined) {
           await tx.strategyCollabState.deleteMany({ where: { strategyId: strategy.id } });
+          await syncStrategyLineups(tx, strategy, changes.document);
         }
         if (statusChange) {
           await writeAudit(tx, {
@@ -347,6 +350,8 @@ export async function strategiesRoutes(fastify: FastifyInstance): Promise<void> 
           },
           select: strategySummarySelect,
         });
+        // Espace différent : seules les lineups du nouvel espace restent liées.
+        await syncStrategyLineups(tx, created, document);
         await writeAudit(tx, {
           actorId: auth.user.id,
           action: 'strategy.duplicate',

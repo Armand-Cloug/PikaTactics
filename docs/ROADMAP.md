@@ -104,7 +104,26 @@ deux temps : gestion d'équipe d'abord (**0.4.0-alpha.1**), collaboration en tem
 
 ## 0.5.0 — Utility Lab
 
-Bibliothèque de lineups, création, médias, recherche, filtres, association aux stratégies.
+Bibliothèque de lineups, création, médias, recherche, filtres, association aux stratégies
+([ADR 0017](adr/0017-utility-lab.md)).
+
+- [x] Bibliothèque par carte et version de carte, espaces personnel et d'équipe, droits des
+      stratégies, brouillon / publiée.
+- [x] Création et modification : placement sur le radar, étage, geste (déplacement, clic),
+      position de départ, visée, instructions, `setpos` (placement exact si la carte est
+      calibrée), lien vidéo externe, tags, difficulté.
+- [x] Captures (PNG, JPEG, WebP) : type réel vérifié, métadonnées retirées, quotas, accès
+      contrôlé.
+- [x] Recherche (sans accents) et filtres, favoris, duplication (vers un autre espace).
+- [x] Vérification (déclarative, testée en jeu, ne fonctionne plus) et obsolescence « à
+      revérifier » aux changements de version de carte (automatiques ou déclarés par un
+      administrateur).
+- [x] Association aux stratégies : insertion dans le Tactical Board, lien dans l'inspecteur,
+      « lineups de la phase » dans le Briefing ; lineups dans les playbooks.
+- [ ] Déployée et vérifiée en préproduction.
+
+Reporté à la 0.9.0 (catalogue public et modération) : notation, signalement et visibilité
+publique ou par lien des lineups. En 0.5, « publier » signifie rendre visible dans l'équipe.
 
 ## 0.6.0 — Economy Manager
 
@@ -124,7 +143,8 @@ Calendrier, sessions, objectifs, exercices, scrims, préparation de matchs, veto
 ## 0.9.0 — Community & Academy
 
 Catalogue public, publications, notes, favoris, commentaires, duplication, modération, quiz,
-exercices, progression.
+exercices, progression. Inclut, venus de la 0.5.0 : notation, signalement et visibilité publique
+ou par lien des lineups de l'Utility Lab.
 
 ## 1.0.0 — Public release
 

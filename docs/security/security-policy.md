@@ -53,6 +53,17 @@ ticket ou un log ; secrets générés sur la machine cible (`openssl rand -hex 3
 `infra/deploy/.env.dist` ne contiennent aucune valeur réelle. Gitleaks bloque la CI en cas de fuite
 dans l'historique.
 
+## Fichiers téléversés
+
+- Radars (administration) : PNG, WebP ou JPEG revalidés (signature, dimensions, taille), clés dérivées
+  du contenu (ADR 0011).
+- Captures de lineups (0.5.0, [ADR 0017](../adr/0017-utility-lab.md)) : PNG, JPEG ou WebP, type
+  réel vérifié (l'extension et le type déclaré ne suffisent pas), 4 Mio et 64–4096 px au plus,
+  images animées refusées, métadonnées retirées (EXIF dont la position GPS, XMP, commentaires),
+  nom de stockage aléatoire, quotas par espace, accès contrôlé par la lineup, servies avec
+  `nosniff` et une CSP `sandbox`. Aucun SVG ni HTML utilisateur n'est servi.
+- Liens externes (vidéos) : validés, jamais récupérés côté serveur.
+
 ## Données personnelles
 
 Collecte minimale (voir la page « Confidentialité », brouillon non validé juridiquement) : SteamID64

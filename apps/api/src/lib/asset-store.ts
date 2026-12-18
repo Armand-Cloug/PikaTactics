@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { createReadStream, type ReadStream } from 'node:fs';
-import { mkdir, rename, rm, stat, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 /**
@@ -43,12 +43,46 @@ export class AssetStore {
     return key;
   }
 
+  /**
+   * Fichier propre à son propriétaire (captures des lineups) : clé aléatoire,
+   * jamais partagée, supprimable sans comptage de références.
+   */
+  async putUnique(content: Buffer, extension: string): Promise<string> {
+    const key = `${randomBytes(32).toString('hex')}.${extension}`;
+    const target = this.pathFor(key);
+    await mkdir(path.dirname(target), { recursive: true, mode: 0o750 });
+    await writeFile(target, content, { mode: 0o640, flag: 'wx' });
+    return key;
+  }
+
+  /** Clés présentes sur le disque (nettoyage des fichiers orphelins). */
+  async *keys(): AsyncGenerator<{ key: string; modifiedAt: Date }> {
+    let folders: string[];
+    try {
+      folders = await readdir(this.root);
+    } catch {
+      return;
+    }
+    for (const folder of folders) {
+      if (!/^[a-f0-9]{2}$/.test(folder)) continue;
+      for (const name of await readdir(path.join(this.root, folder))) {
+        if (!AssetStore.isValidKey(name) || !name.startsWith(folder)) continue;
+        const info = await stat(path.join(this.root, folder, name));
+        yield { key: name, modifiedAt: info.mtime };
+      }
+    }
+  }
+
   async exists(key: string): Promise<boolean> {
     try {
       return (await stat(this.pathFor(key))).isFile();
     } catch {
       return false;
     }
+  }
+
+  async readAll(key: string): Promise<Buffer> {
+    return readFile(this.pathFor(key));
   }
 
   read(key: string): ReadStream {
