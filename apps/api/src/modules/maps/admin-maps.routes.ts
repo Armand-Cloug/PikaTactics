@@ -64,6 +64,7 @@ function toAdminMap(map: GameMapRow, strategyCount: number) {
           }
         : null,
     sourcePath: map.sourcePath,
+    lowerSourcePath: map.lowerKey ? map.lowerSourcePath : null,
     gameBuild: map.gameBuild,
     extractedAt: map.extractedAt ? map.extractedAt.toISOString().slice(0, 10) : null,
     overviewPosX: map.overviewPosX,
@@ -322,6 +323,7 @@ export async function adminMapsRoutes(fastify: FastifyInstance): Promise<void> {
         });
       });
       await releaseBackground(app.db, store, map.backgroundKey);
+      await releaseBackground(app.db, store, map.lowerKey);
       return reply.status(204).send();
     },
   );

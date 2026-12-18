@@ -5,20 +5,24 @@ import {
   canUndo,
   commit,
   createHistory,
+  getTrack,
   redo,
   undo,
   type BoardColor,
   type BoardDocument,
   type GrenadeKind,
   type History,
+  type MapLevel,
   type ObjectKind,
   type Side,
+  type Track,
 } from '@pika-tactics/tactical-engine';
-import { createContext, useContext } from 'react';
+import { createContext, useContext, useMemo } from 'react';
 import { createStore, useStore, type StoreApi } from 'zustand';
 
 export const TOOLS = [
   'select',
+  'lasso',
   'pan',
   'player',
   'object',
@@ -33,6 +37,7 @@ export type Tool = (typeof TOOLS)[number];
 
 export const TOOL_SHORTCUTS: Record<Tool, string> = {
   select: 'V',
+  lasso: 'L',
   pan: 'H',
   player: 'P',
   object: 'O',
@@ -82,13 +87,21 @@ export interface BoardState {
   selection: string[];
   view: { zoom: number; x: number; y: number };
   showCallouts: boolean;
-  /** Phase affichée et éditée (index dans document.phases). */
+  /** Variante affichée (null : ligne principale). */
+  branchId: string | null;
+  /** Phase affichée et éditée (index dans la piste de la variante). */
   phaseIndex: number;
+  /** Étage affiché. */
+  level: MapLevel;
+  /** Étages disponibles sur la carte (`main` au moins). */
+  levels: MapLevel[];
   /** Lecture en cours : transition vers `toIndex`, avancement 0–1. */
   playback: { toIndex: number; progress: number } | null;
 
   apply(next: BoardDocument, selection?: string[]): void;
   setPhase(index: number): void;
+  setBranch(id: string | null): void;
+  setLevel(level: MapLevel): void;
   setPlayback(playback: BoardState['playback']): void;
   undo(): void;
   redo(): void;
@@ -102,6 +115,8 @@ export interface BoardState {
   markSaving(): void;
   markSaved(document: BoardDocument, revision: number, meta?: Partial<StrategyMeta>): void;
   markError(state: 'error' | 'conflict'): void;
+  /** Document remplacé côté serveur (restauration) : historique local repris à zéro. */
+  reset(document: BoardDocument, revision: number): void;
 }
 
 export interface BoardInit {
@@ -109,6 +124,7 @@ export interface BoardInit {
   revision: number;
   meta: StrategyMeta;
   readOnly: boolean;
+  levels?: MapLevel[];
 }
 
 function topLayerId(document: BoardDocument): string {
@@ -139,12 +155,29 @@ export function createBoardStore(init: BoardInit): StoreApi<BoardState> {
     selection: [],
     view: { zoom: 1, x: 0, y: 0 },
     showCallouts: true,
+    branchId: null,
     phaseIndex: 0,
+    level: 'main',
+    levels: init.levels?.length ? init.levels : ['main'],
     playback: null,
 
     setPhase(index) {
-      const count = get().history.present.phases.length;
+      const { history, branchId } = get();
+      const count = getTrack(history.present, branchId).phases.length;
       set({ phaseIndex: Math.min(Math.max(0, index), count - 1), playback: null });
+    },
+    setBranch(id) {
+      const { history, phaseIndex } = get();
+      const track = getTrack(history.present, id);
+      set({
+        branchId: track.branch?.id ?? null,
+        // Dans une variante, on se place sur sa première phase propre.
+        phaseIndex: track.branch ? track.shared : Math.min(phaseIndex, track.phases.length - 1),
+        playback: null,
+      });
+    },
+    setLevel(level) {
+      set({ level, selection: [] });
     },
     setPlayback(playback) {
       set(
@@ -163,7 +196,7 @@ export function createBoardStore(init: BoardInit): StoreApi<BoardState> {
         history: commit(history, next),
         selection: (selection ?? state.selection).filter((id) => ids.has(id)),
         activeLayerId: layerIds.has(state.activeLayerId) ? state.activeLayerId : topLayerId(next),
-        phaseIndex: Math.min(state.phaseIndex, next.phases.length - 1),
+        ...syncTrack(state, next),
         // Toute modification interrompt la lecture.
         playback: null,
       }));
@@ -224,6 +257,19 @@ export function createBoardStore(init: BoardInit): StoreApi<BoardState> {
     markError(saveState) {
       set({ saveState });
     },
+    reset(document, revision) {
+      set({
+        history: createHistory(document),
+        saved: document,
+        revision,
+        saveState: 'idle',
+        lastSavedAt: Date.now(),
+        selection: [],
+        branchId: null,
+        phaseIndex: 0,
+        playback: null,
+      });
+    },
   }));
 }
 
@@ -236,8 +282,17 @@ function syncAfterTimeTravel(state: BoardState, history: History): Partial<Board
     activeLayerId: layerIds.has(state.activeLayerId)
       ? state.activeLayerId
       : topLayerId(history.present),
-    phaseIndex: Math.min(state.phaseIndex, history.present.phases.length - 1),
+    ...syncTrack(state, history.present),
     playback: null,
+  };
+}
+
+/** Variante disparue (annulation, suppression) : retour à la ligne principale. */
+function syncTrack(state: BoardState, document: BoardDocument) {
+  const track = getTrack(document, state.branchId);
+  return {
+    branchId: track.branch?.id ?? null,
+    phaseIndex: Math.min(state.phaseIndex, track.phases.length - 1),
   };
 }
 
@@ -256,4 +311,11 @@ export function useBoardApi(): StoreApi<BoardState> {
 }
 
 export const selectDocument = (state: BoardState) => state.history.present;
+
+/** Piste affichée (ligne principale ou variante), recalculée si le document change. */
+export function useTrack(): Track {
+  const document = useBoard(selectDocument);
+  const branchId = useBoard((state) => state.branchId);
+  return useMemo(() => getTrack(document, branchId), [document, branchId]);
+}
 export const selectDirty = (state: BoardState) => state.history.present !== state.saved;

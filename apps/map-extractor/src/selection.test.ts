@@ -25,22 +25,30 @@ describe('sélection des radars', () => {
     expect(isRelevantPath('resource/overviews/de_test.vtex_c')).toBe(false);
   });
 
-  it('un radar par carte, étages inférieurs signalés, autres fichiers ignorés', () => {
+  it('un radar par carte, étage inférieur rattaché, autres fichiers ignorés', () => {
     expect(planExtraction(paths)).toEqual({
       radars: [
         {
           slug: 'cs_demo',
           radarPath: 'panorama/images/overheadmaps/cs_demo_radar_psd.vtex_c',
           overviewPath: null,
+          lowerPath: null,
         },
         {
           slug: 'de_test',
           radarPath: 'panorama/images/overheadmaps/de_test_radar_psd.vtex_c',
           overviewPath: 'resource/overviews/de_test.txt',
+          lowerPath: 'panorama/images/overheadmaps/de_test_lower_radar_psd.vtex_c',
         },
       ],
-      skipped: [{ name: 'de_test_lower', reason: 'LOWER_LEVEL' }],
+      skipped: [],
     });
+  });
+
+  it('étage inférieur sans carte principale : signalé', () => {
+    expect(
+      planExtraction(['panorama/images/overheadmaps/de_orphan_lower_radar_psd.vtex_c']),
+    ).toEqual({ radars: [], skipped: [{ name: 'de_orphan_lower', reason: 'LOWER_LEVEL' }] });
   });
 
   it('nom affiché du jeu, sinon dérivé du nom technique', () => {

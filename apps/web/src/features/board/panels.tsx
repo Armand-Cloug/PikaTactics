@@ -6,35 +6,55 @@ import {
   GRENADE_KINDS,
   OBJECT_KINDS,
   SIDES,
+  ALIGN_MODES,
   addLayer,
+  alignElements,
   clearKeyframes,
+  distributeElements,
   duplicateElements,
   hasKeyframe,
+  isBranchOrigin,
   isEditableLayer,
   moveLayer,
   movePhase,
   removeElements,
   removeLayer,
+  removeBranch,
   removePhase,
+  renameBranch,
   reorderElement,
   resolveScene,
   setHiddenAtPhase,
+  setLevelAtPhase,
   setRotationAtPhase,
   updateElement,
   updateLayer,
   updatePhase,
+  type AlignMode,
   type BoardColor,
   type BoardElement,
   type ElementPatch,
+  type MapLevel,
 } from '@pika-tactics/tactical-engine';
 import { Button, Input, Label, NativeSelect, Textarea, cn } from '@pika-tactics/ui';
 import {
+  AlignCenterHorizontal,
+  AlignCenterVertical,
+  AlignEndHorizontal,
+  AlignEndVertical,
+  AlignHorizontalDistributeCenter,
+  AlignStartHorizontal,
+  AlignStartVertical,
+  AlignVerticalDistributeCenter,
+  ArrowDownToLine,
+  ArrowUpToLine,
   BringToFront,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
   ChevronUp,
   Copy,
+  GitBranch,
   Eye,
   EyeOff,
   Lock,
@@ -47,7 +67,7 @@ import {
 import { useFormatter, useTranslations } from 'next-intl';
 import { useId, useMemo, useState, type ReactNode } from 'react';
 import { BOARD_COLORS } from './palette';
-import { selectDocument, useBoard, useBoardApi, type Tool } from './store';
+import { selectDocument, useBoard, useBoardApi, useTrack, type Tool } from './store';
 
 export function PanelSection({
   title,
@@ -326,17 +346,20 @@ export function InspectorPanel() {
   const selection = useBoard((state) => state.selection);
   const readOnly = useBoard((state) => state.readOnly);
   const phaseIndex = useBoard((state) => state.phaseIndex);
+  const branchId = useBoard((state) => state.branchId);
+  const levels = useBoard((state) => state.levels);
+  const level = useBoard((state) => state.level);
   const elements = document.elements.filter((element) => selection.includes(element.id));
   const [element] = elements;
   // État des éléments sélectionnés à la phase affichée.
   const scene = useMemo(
     () =>
       new Map(
-        resolveScene(document, phaseIndex)
+        resolveScene(document, phaseIndex, branchId)
           .filter((item) => selection.includes(item.id))
           .map((item) => [item.id, item]),
       ),
-    [document, phaseIndex, selection],
+    [document, phaseIndex, branchId, selection],
   );
 
   function apply(next: typeof document, ids?: string[]) {
@@ -359,7 +382,15 @@ export function InspectorPanel() {
   const disabled = readOnly || locked;
   const allHidden = elements.every((item) => scene.get(item.id)?.hidden);
   const changedHere =
-    phaseIndex > 0 && elements.some((item) => hasKeyframe(document, phaseIndex, item.id));
+    phaseIndex > 0 && elements.some((item) => hasKeyframe(document, phaseIndex, item.id, branchId));
+  const otherLevel: MapLevel = level === 'main' ? 'lower' : 'main';
+  function moveToLevel() {
+    const ids = [...selection];
+    const state = api.getState();
+    state.apply(setLevelAtPhase(document, phaseIndex, ids, otherLevel, branchId));
+    state.setLevel(otherLevel);
+    state.select(ids);
+  }
   const phaseActions = (
     <div className="grid gap-1.5 border-t border-line pt-2.5">
       {phaseIndex > 0 ? <p className="text-xs text-fg-2">{t('timeline.phaseHint')}</p> : null}
@@ -372,7 +403,9 @@ export function InspectorPanel() {
           variant="secondary"
           className="h-auto min-h-8 whitespace-normal py-1.5 text-left"
           disabled={disabled}
-          onClick={() => apply(setHiddenAtPhase(document, phaseIndex, selection, !allHidden))}
+          onClick={() =>
+            apply(setHiddenAtPhase(document, phaseIndex, selection, !allHidden, branchId))
+          }
         >
           {allHidden ? <Eye aria-hidden /> : <EyeOff aria-hidden />}
           {allHidden ? t('timeline.showFrom') : t('timeline.hideFrom')}
@@ -383,12 +416,72 @@ export function InspectorPanel() {
             variant="ghost"
             className="h-auto min-h-8 whitespace-normal py-1.5 text-left"
             disabled={disabled}
-            onClick={() => apply(clearKeyframes(document, phaseIndex, selection))}
+            onClick={() => apply(clearKeyframes(document, phaseIndex, selection, branchId))}
           >
             <RotateCcw aria-hidden />
             {t('timeline.clearKeyframe')}
           </Button>
         ) : null}
+        {levels.includes('lower') ? (
+          <Button
+            size="sm"
+            variant="ghost"
+            className="h-auto min-h-8 whitespace-normal py-1.5 text-left"
+            disabled={disabled}
+            onClick={moveToLevel}
+          >
+            {otherLevel === 'lower' ? (
+              <ArrowDownToLine aria-hidden />
+            ) : (
+              <ArrowUpToLine aria-hidden />
+            )}
+            {t(`levels.moveTo.${otherLevel}`)}
+          </Button>
+        ) : null}
+      </div>
+    </div>
+  );
+  const arrange = (
+    <div className="grid gap-1.5 border-t border-line pt-2.5">
+      <span className="text-xs text-fg-2">{t('arrange.label')}</span>
+      <div className="flex flex-wrap gap-1" role="group" aria-label={t('arrange.label')}>
+        {ALIGN_MODES.map((mode) => {
+          const Icon = ALIGN_ICONS[mode];
+          return (
+            <Button
+              key={mode}
+              size="icon"
+              variant="ghost"
+              className="size-8"
+              aria-label={t(`arrange.${mode}`)}
+              title={t(`arrange.${mode}`)}
+              disabled={disabled || elements.length < 2}
+              onClick={() => apply(alignElements(document, phaseIndex, selection, mode, branchId))}
+            >
+              <Icon aria-hidden />
+            </Button>
+          );
+        })}
+        {(['x', 'y'] as const).map((axis) => {
+          const Icon =
+            axis === 'x' ? AlignHorizontalDistributeCenter : AlignVerticalDistributeCenter;
+          return (
+            <Button
+              key={axis}
+              size="icon"
+              variant="ghost"
+              className="size-8"
+              aria-label={t(`arrange.distribute-${axis}`)}
+              title={t(`arrange.distribute-${axis}`)}
+              disabled={disabled || elements.length < 3}
+              onClick={() =>
+                apply(distributeElements(document, phaseIndex, selection, axis, branchId))
+              }
+            >
+              <Icon aria-hidden />
+            </Button>
+          );
+        })}
       </div>
     </div>
   );
@@ -424,6 +517,7 @@ export function InspectorPanel() {
         <p className="mb-2 text-sm text-fg">{t('multiSelection', { count: elements.length })}</p>
         <div className="grid gap-2.5">
           {actions}
+          {arrange}
           {phaseActions}
         </div>
       </PanelSection>
@@ -484,6 +578,7 @@ export function InspectorPanel() {
                         phaseIndex,
                         element.id,
                         event.target.value === 'none' ? null : Number(event.target.value),
+                        branchId,
                       ),
                     )
                   }
@@ -672,6 +767,15 @@ export function InspectorPanel() {
   );
 }
 
+const ALIGN_ICONS: Record<AlignMode, typeof AlignStartVertical> = {
+  left: AlignStartVertical,
+  'center-x': AlignCenterVertical,
+  right: AlignEndVertical,
+  top: AlignStartHorizontal,
+  'center-y': AlignCenterHorizontal,
+  bottom: AlignEndHorizontal,
+};
+
 /** Durées de transition proposées (ms). */
 const PHASE_DURATIONS = [
   0, 500, 1000, 1500, 2000, 3000, 4000, 5000, 7500, 10_000, 15_000, 20_000, 30_000,
@@ -727,10 +831,15 @@ export function PhasePanel() {
   const document = useBoard(selectDocument);
   const phaseIndex = useBoard((state) => state.phaseIndex);
   const readOnly = useBoard((state) => state.readOnly);
-  const phase = document.phases[phaseIndex];
+  const track = useTrack();
+  const phase = track.phases[phaseIndex];
   const notesId = useId();
   if (!phase) return null;
-  const count = document.phases.length;
+  // Position dans sa propre liste (ligne principale ou variante).
+  const shared = track.branch !== null && phaseIndex < track.shared;
+  const ownIndex = track.branch && !shared ? phaseIndex - track.shared : phaseIndex;
+  const ownCount = track.branch && !shared ? track.branch.phases.length : document.phases.length;
+  const origin = isBranchOrigin(document, phase.id);
   const durations = PHASE_DURATIONS.includes(phase.duration)
     ? PHASE_DURATIONS
     : [...PHASE_DURATIONS, phase.duration].sort((a, b) => a - b);
@@ -744,6 +853,7 @@ export function PhasePanel() {
   return (
     <PanelSection title={`${t('phase')} ${phaseIndex + 1} · ${phase.name}`}>
       <div className="grid gap-2.5">
+        {shared ? <p className="text-xs text-fg-2">{t('sharedPhase')}</p> : null}
         <Row label={t('name')}>
           {(id) => (
             <CommitInput
@@ -765,7 +875,6 @@ export function PhasePanel() {
               className="h-8 text-sm"
               disabled={readOnly || phaseIndex === 0}
               value={String(phase.duration)}
-              aria-describedby={`${id}-hint`}
               onChange={(event) =>
                 apply(updatePhase(document, phase.id, { duration: Number(event.target.value) }))
               }
@@ -803,7 +912,7 @@ export function PhasePanel() {
               variant="ghost"
               aria-label={t('moveLeft')}
               title={t('moveLeft')}
-              disabled={phaseIndex === 0}
+              disabled={ownIndex === 0}
               onClick={() => apply(movePhase(document, phase.id, 'left'), phaseIndex - 1)}
             >
               <ChevronLeft aria-hidden />
@@ -813,7 +922,7 @@ export function PhasePanel() {
               variant="ghost"
               aria-label={t('moveRight')}
               title={t('moveRight')}
-              disabled={phaseIndex >= count - 1}
+              disabled={ownIndex >= ownCount - 1}
               onClick={() => apply(movePhase(document, phase.id, 'right'), phaseIndex + 1)}
             >
               <ChevronRight aria-hidden />
@@ -821,12 +930,81 @@ export function PhasePanel() {
             <Button
               size="sm"
               variant="danger"
-              disabled={count <= 1}
+              disabled={ownCount <= 1 || origin}
+              title={origin ? t('originLocked') : undefined}
               onClick={() => apply(removePhase(document, phase.id), Math.max(0, phaseIndex - 1))}
             >
               <Trash2 aria-hidden />
               {t('delete')}
             </Button>
+          </div>
+        ) : null}
+        {origin && !readOnly ? <p className="text-xs text-fg-2">{t('originLocked')}</p> : null}
+      </div>
+    </PanelSection>
+  );
+}
+
+/** Variante affichée : nom, phase de départ, suppression. */
+export function BranchPanel() {
+  const t = useTranslations('board.branches');
+  const api = useBoardApi();
+  const document = useBoard(selectDocument);
+  const readOnly = useBoard((state) => state.readOnly);
+  const track = useTrack();
+  const [confirm, setConfirm] = useState(false);
+  const branch = track.branch;
+  if (!branch) return null;
+  const origin = document.phases[track.shared - 1];
+
+  return (
+    <PanelSection title={`${t('title')} · ${branch.name}`}>
+      <div className="grid gap-2.5">
+        <p className="flex items-center gap-1.5 text-xs text-fg-2">
+          <GitBranch aria-hidden className="size-3.5" />
+          {t('from', { phase: `${track.shared} · ${origin?.name ?? ''}` })}
+        </p>
+        <Row label={t('name')}>
+          {(id) => (
+            <CommitInput
+              id={id}
+              value={branch.name}
+              maxLength={DOCUMENT_LIMITS.phaseName}
+              disabled={readOnly}
+              onCommit={(name) => {
+                const value = name.replace(/\s+/g, ' ').trim();
+                if (value) api.getState().apply(renameBranch(document, branch.id, value));
+              }}
+            />
+          )}
+        </Row>
+        {!readOnly ? (
+          <div className="flex flex-wrap gap-1.5">
+            {confirm ? (
+              <>
+                <Button
+                  size="sm"
+                  variant="danger"
+                  onClick={() => {
+                    const state = api.getState();
+                    state.apply(removeBranch(document, branch.id));
+                    state.setBranch(null);
+                    setConfirm(false);
+                  }}
+                >
+                  <Trash2 aria-hidden />
+                  {t('confirmDelete')}
+                </Button>
+                <Button size="sm" variant="ghost" onClick={() => setConfirm(false)}>
+                  {t('cancel')}
+                </Button>
+              </>
+            ) : (
+              <Button size="sm" variant="danger" onClick={() => setConfirm(true)}>
+                <Trash2 aria-hidden />
+                {t('delete')}
+              </Button>
+            )}
           </div>
         ) : null}
       </div>

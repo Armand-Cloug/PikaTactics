@@ -101,6 +101,12 @@ export function MapAdminEditor({ initial }: { initial: AdminMap }) {
               ) : (
                 <Badge>{t('adminMaps.noBackground')}</Badge>
               )}
+              {map.lowerSourcePath ? (
+                <p className="text-xs text-fg-2">
+                  {t('adminMaps.lowerLevel')}{' '}
+                  <span className="break-all font-mono">{map.lowerSourcePath}</span>
+                </p>
+              ) : null}
               <label className="block">
                 <span className="sr-only">{t('adminMaps.upload')}</span>
                 <input

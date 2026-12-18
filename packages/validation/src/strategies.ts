@@ -63,6 +63,16 @@ export type UpdateStrategyInput = z.infer<typeof updateStrategySchema>;
 
 export const duplicateStrategySchema = z.object({ title: safeText(2, 80) }).strict();
 
+/** Versions nommées par stratégie (v0.3), restaurations automatiques comprises. */
+export const MAX_STRATEGY_VERSIONS = 50;
+
+export const createStrategyVersionSchema = z.object({ name: safeText(1, 80) }).strict();
+export type CreateStrategyVersionInput = z.infer<typeof createStrategyVersionSchema>;
+
+export const restoreStrategyVersionSchema = z
+  .object({ revision: z.number().int().min(1) })
+  .strict();
+
 export const strategyListQuerySchema = z.object({
   mapSlug: mapSlugSchema.optional(),
   side: z.enum(SIDES).optional(),

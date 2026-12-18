@@ -110,6 +110,11 @@ export async function exportUserData(db: Database, userId: string) {
           document: true,
           createdAt: true,
           updatedAt: true,
+          // Historique : métadonnées des versions (les documents restent dans l'application).
+          versions: {
+            select: { number: true, name: true, automatic: true, createdAt: true },
+            orderBy: { number: 'asc' },
+          },
         },
       },
       authoredStrategies: {

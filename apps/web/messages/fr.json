@@ -406,6 +406,7 @@
     "tools": {
       "label": "Outils",
       "select": "Sélection",
+      "lasso": "Lasso",
       "pan": "Déplacer la vue",
       "player": "Joueur",
       "object": "Objet",
@@ -418,6 +419,7 @@
     },
     "toolHints": {
       "select": "Cliquez pour sélectionner (Maj pour plusieurs), glissez pour déplacer.",
+      "lasso": "Entourez des éléments pour les sélectionner (Maj : ajouter à la sélection).",
       "pan": "Glissez pour déplacer la vue. Molette : zoom.",
       "player": "Cliquez pour placer un joueur du camp choisi.",
       "object": "Cliquez pour placer l’objet choisi.",
@@ -506,7 +508,8 @@
       "nudge": "Déplacer la sélection (Maj : ×10)",
       "escape": "Désélectionner / outil Sélection",
       "phases": "Phase précédente / suivante",
-      "play": "Lire / arrêter la timeline"
+      "play": "Lire / arrêter la timeline",
+      "selectAll": "Tout sélectionner (phase et étage affichés)"
     },
     "detailsTitle": "Détails de la stratégie",
     "detailsDescription": "Titre, camp, description et tags.",
@@ -540,7 +543,77 @@
       "hideFrom": "Masquer à partir d’ici",
       "showFrom": "Afficher à partir d’ici",
       "clearKeyframe": "Annuler les changements ici",
-      "addLabel": "Ajouter une phase"
+      "addLabel": "Ajouter une phase",
+      "sharedPhase": "Phase commune avec la ligne principale : la modifier change aussi la ligne principale.",
+      "originLocked": "Point de départ d’une variante : supprimez d’abord la variante."
+    },
+    "branches": {
+      "title": "Variante",
+      "label": "Ligne",
+      "main": "Ligne principale",
+      "from": "Part de la phase {phase}",
+      "name": "Nom",
+      "add": "Variante",
+      "addLabel": "Créer une variante à partir de la phase affichée",
+      "addHint": "Créer une variante (« si… alors ») à partir de la phase affichée",
+      "addDisabled": "Une variante part d’une phase de la ligne principale.",
+      "newBranch": "Variante {number}",
+      "newPhase": "Variante",
+      "limit": "Limite de {max} variantes atteinte.",
+      "delete": "Supprimer la variante",
+      "confirmDelete": "Confirmer la suppression",
+      "cancel": "Annuler",
+      "origin": "Point de départ d’une variante"
+    },
+    "arrange": {
+      "label": "Aligner et répartir",
+      "left": "Aligner à gauche",
+      "center-x": "Centrer horizontalement",
+      "right": "Aligner à droite",
+      "top": "Aligner en haut",
+      "center-y": "Centrer verticalement",
+      "bottom": "Aligner en bas",
+      "distribute-x": "Répartir horizontalement",
+      "distribute-y": "Répartir verticalement"
+    },
+    "levels": {
+      "label": "Étage",
+      "main": "Supérieur",
+      "lower": "Inférieur",
+      "moveTo": {
+        "main": "Passer à l’étage supérieur",
+        "lower": "Passer à l’étage inférieur"
+      }
+    },
+    "briefing": "Briefing",
+    "versions": {
+      "title": "Versions",
+      "description": "Instantanés nommés du document enregistré. Restaurer une version crée d’abord une sauvegarde automatique de l’état actuel.",
+      "name": "Nom de la version",
+      "namePlaceholder": "Ex. : avant le scrim du 12",
+      "create": "Créer",
+      "hint": "{count} / {max} versions. Les modifications en cours sont enregistrées avant.",
+      "limit": "Limite de {max} versions atteinte : supprimez-en.",
+      "list": "Versions",
+      "empty": "Aucune version pour l’instant.",
+      "automaticName": "Sauvegarde automatique avant restauration de la version {name}",
+      "created": "Version « {name} » créée.",
+      "restored": "Version {number} restaurée. L’état précédent a été sauvegardé.",
+      "restore": "Restaurer",
+      "confirmRestore": "Confirmer la restauration",
+      "restoreHint": "Le document actuel sera remplacé (une sauvegarde automatique est créée).",
+      "delete": "Supprimer",
+      "confirmDelete": "Confirmer la suppression",
+      "compareAction": "Comparer",
+      "thisVersion": "Version",
+      "current": "Actuel",
+      "identical": "Identique au document actuel.",
+      "different": "Différent du document actuel.",
+      "compare": {
+        "elements": "Éléments",
+        "phases": "Phases",
+        "branches": "Variantes"
+      }
     }
   },
   "adminMaps": {
@@ -644,7 +717,7 @@
       },
       "skippedTitle": "Non importés",
       "skipReason": {
-        "LOWER_LEVEL": "étage inférieur (prévu en v0.3)",
+        "LOWER_LEVEL": "étage inférieur sans carte principale",
         "DECODE_FAILED": "conversion impossible",
         "INVALID_IMAGE": "image invalide",
         "REJECTED": "refusé par l’API"
@@ -654,6 +727,22 @@
         "STOPPED": "Le service s’est arrêté pendant l’extraction (redémarrage ou déploiement). Relancer l’extraction."
       },
       "errorTechnical": "Erreur : {message}"
-    }
+    },
+    "lowerLevel": "Étage inférieur :"
+  },
+  "briefing": {
+    "title": "Briefing",
+    "exit": "Quitter le briefing",
+    "phaseOf": "Phase {current} / {total}",
+    "phaseNotes": "Notes de la phase",
+    "noNotes": "Aucune note pour cette phase.",
+    "steps": "Déroulé",
+    "previous": "Précédente",
+    "next": "Suivante",
+    "playAll": "Tout lire",
+    "stop": "Arrêter",
+    "fullscreen": "Plein écran",
+    "exitFullscreen": "Quitter le plein écran",
+    "keyboardHint": "→ / Espace : phase suivante (animée) · ← : précédente · K : tout lire · F : plein écran"
   }
 }

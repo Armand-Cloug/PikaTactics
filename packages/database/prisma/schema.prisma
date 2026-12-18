@@ -63,6 +63,7 @@ model User {
   personalStrategies Strategy[]         @relation("StrategyOwner")
   authoredStrategies Strategy[]         @relation("StrategyAuthor")
   editedStrategies   Strategy[]         @relation("StrategyEditor")
+  strategyVersions   StrategyVersion[]  @relation("StrategyVersionAuthor")
   mapExtractions     MapExtractionJob[] @relation("MapExtractionRequester")
 
   @@index([platformRole])
@@ -192,6 +193,13 @@ model GameMap {
   backgroundWidth  Int?      @map("background_width")
   backgroundHeight Int?      @map("background_height")
   backgroundBytes  Int?      @map("background_bytes")
+  /// Étage inférieur (de_nuke_lower…), extrait du jeu avec le radar principal (v0.3).
+  lowerKey         String?   @map("lower_key") @db.VarChar(80)
+  lowerMime        String?   @map("lower_mime") @db.VarChar(16)
+  lowerWidth       Int?      @map("lower_width")
+  lowerHeight      Int?      @map("lower_height")
+  lowerBytes       Int?      @map("lower_bytes")
+  lowerSourcePath  String?   @map("lower_source_path") @db.VarChar(255)
   /// Provenance (ADR 0010) : chemin dans les fichiers du jeu, build, extraction.
   sourcePath       String?   @map("source_path") @db.VarChar(255)
   gameBuild        String?   @map("game_build") @db.VarChar(32)
@@ -283,9 +291,32 @@ model Strategy {
   owner     User? @relation("StrategyOwner", fields: [ownerId], references: [id], onDelete: Cascade)
   author    User? @relation("StrategyAuthor", fields: [authorId], references: [id], onDelete: SetNull)
   updatedBy User? @relation("StrategyEditor", fields: [updatedById], references: [id], onDelete: SetNull)
+  versions  StrategyVersion[]
 
   @@index([teamId, updatedAt])
   @@index([ownerId, updatedAt])
   @@index([mapSlug])
   @@map("strategies")
+}
+
+/// Version nommée d'une stratégie : copie du document enregistré (v0.3).
+model StrategyVersion {
+  id          String   @id @default(cuid())
+  strategyId  String   @map("strategy_id")
+  /// Numéro croissant par stratégie (1, 2, 3…), jamais réutilisé.
+  number      Int
+  name        String   @db.VarChar(80)
+  /// Titre de la stratégie au moment de la version.
+  title       String   @db.VarChar(80)
+  document    Json
+  /// Créée automatiquement avant une restauration.
+  automatic   Boolean  @default(false)
+  createdById String?  @map("created_by_id")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  strategy  Strategy @relation(fields: [strategyId], references: [id], onDelete: Cascade)
+  createdBy User?    @relation("StrategyVersionAuthor", fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@unique([strategyId, number])
+  @@map("strategy_versions")
 }

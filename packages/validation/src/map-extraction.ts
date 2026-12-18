@@ -78,6 +78,13 @@ export type ExtractorProgress = z.infer<typeof extractorProgressSchema>;
 
 export const extractorProgressResponseSchema = z.object({ cancelRequested: z.boolean() });
 
+const extractedImageSchema = z
+  .object({
+    mime: z.enum(['image/png', 'image/webp']),
+    data: z.base64().max(Math.ceil(MAX_EXTRACTED_IMAGE_BYTES / 3) * 4),
+  })
+  .strict();
+
 export const extractedMapSchema = z
   .object({
     name: safeText(2, 48),
@@ -95,12 +102,13 @@ export const extractedMapSchema = z
     markers: z
       .array(z.object({ kind: z.enum(MAP_MARKER_KINDS), x: coordinate, y: coordinate }).strict())
       .max(MAP_MARKER_KINDS.length),
-    image: z
-      .object({
-        mime: z.enum(['image/png', 'image/webp']),
-        data: z.base64().max(Math.ceil(MAX_EXTRACTED_IMAGE_BYTES / 3) * 4),
-      })
-      .strict(),
+    image: extractedImageSchema,
+    /** Étage inférieur (`<carte>_lower`), même repère que le radar principal. */
+    lower: z
+      .object({ sourcePath: safeText(3, 255), image: extractedImageSchema })
+      .strict()
+      .nullable()
+      .default(null),
   })
   .strict();
 export type ExtractedMapInput = z.infer<typeof extractedMapSchema>;

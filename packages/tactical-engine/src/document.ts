@@ -26,10 +26,19 @@ export const DOCUMENT_LIMITS = {
   label: 4,
   phases: 24,
   phaseName: 40,
+  /** Variantes (lignes alternatives à partir d'une phase de la ligne principale). */
+  branches: 8,
   phaseNotes: 1000,
   /** Durée de la transition vers une phase (ms). */
   phaseDuration: { min: 0, max: 30_000, default: 2000 },
 } as const;
+
+/**
+ * Étages d'une carte : `main` (radar principal) et `lower` (niveau inférieur,
+ * `de_nuke_lower`…). Un élément sans étage est sur `main`.
+ */
+export const MAP_LEVELS = ['main', 'lower'] as const;
+export type MapLevel = (typeof MAP_LEVELS)[number];
 
 /** Types dont la position et l'orientation peuvent varier d'une phase à l'autre. */
 export const ANIMATED_TYPES = ['player', 'object', 'text', 'zone'] as const;
@@ -98,7 +107,12 @@ export const layerSchema = z
   })
   .strict();
 
-const base = { id: identifier, layerId: identifier };
+const base = {
+  id: identifier,
+  layerId: identifier,
+  /** Étage (absent : radar principal). */
+  level: z.enum(MAP_LEVELS).optional(),
+};
 
 export const playerSchema = z
   .object({
@@ -196,6 +210,7 @@ export const keyframeSchema = z
     y: coordinate.optional(),
     rotation: z.number().int().min(0).max(359).nullable().optional(),
     hidden: z.boolean().optional(),
+    level: z.enum(MAP_LEVELS).optional(),
   })
   .strict();
 
@@ -214,17 +229,38 @@ export const phaseSchema = z
   })
   .strict();
 
+/**
+ * Variante : suite de phases alternative qui part d'une phase de la ligne
+ * principale (les phases jusqu'à celle-ci incluse sont communes).
+ */
+export const branchSchema = z
+  .object({
+    id: identifier,
+    name: plainText(1, DOCUMENT_LIMITS.phaseName),
+    fromPhaseId: identifier,
+    phases: z.array(phaseSchema).min(1).max(DOCUMENT_LIMITS.phases),
+  })
+  .strict();
+
 const documentV2Schema = z
   .object({
     schemaVersion: z.literal(DOCUMENT_SCHEMA_VERSION),
     layers: z.array(layerSchema).min(1).max(DOCUMENT_LIMITS.layers),
     elements: z.array(elementSchema).max(DOCUMENT_LIMITS.elements),
     phases: z.array(phaseSchema).min(1).max(DOCUMENT_LIMITS.phases),
+    branches: z.array(branchSchema).max(DOCUMENT_LIMITS.branches).default([]),
   })
   .strict()
   .superRefine((document, context) => {
     const ids = new Set<string>();
-    for (const item of [...document.layers, ...document.elements, ...document.phases]) {
+    const branchPhases = document.branches.flatMap((branch) => branch.phases);
+    for (const item of [
+      ...document.layers,
+      ...document.elements,
+      ...document.phases,
+      ...document.branches,
+      ...branchPhases,
+    ]) {
       if (ids.has(item.id)) {
         context.addIssue({ code: 'custom', message: `Identifiant dupliqué : ${item.id}` });
       }
@@ -239,8 +275,17 @@ const documentV2Schema = z
         });
       }
     }
+    const mainIds = new Set(document.phases.map((phase) => phase.id));
+    for (const branch of document.branches) {
+      if (!mainIds.has(branch.fromPhaseId)) {
+        context.addIssue({
+          code: 'custom',
+          message: `Phase de départ inconnue pour la variante ${branch.id}`,
+        });
+      }
+    }
     const types = new Map(document.elements.map((element) => [element.id, element.type]));
-    for (const phase of document.phases) {
+    for (const phase of [...document.phases, ...branchPhases]) {
       for (const [elementId, keyframe] of Object.entries(phase.keyframes)) {
         const type = types.get(elementId);
         if (!type) {
@@ -299,6 +344,7 @@ export type ZoneElement = z.infer<typeof zoneSchema>;
 export type BoardElement = z.infer<typeof elementSchema>;
 export type Keyframe = z.infer<typeof keyframeSchema>;
 export type Phase = z.infer<typeof phaseSchema>;
+export type Branch = z.infer<typeof branchSchema>;
 export type BoardDocument = z.infer<typeof documentV2Schema>;
 
 /** Identifiant aléatoire court (Web Crypto : navigateur et Node 22). */
@@ -335,6 +381,7 @@ export function createDefaultDocument(names: DefaultLayerNames): BoardDocument {
     ],
     elements: [],
     phases: [createPhase(names.phase ?? MIGRATED_PHASE.name)],
+    branches: [],
   };
 }
 

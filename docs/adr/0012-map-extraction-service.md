@@ -68,10 +68,10 @@ MIT) pour le décodage des textures. Son rôle est réduit au minimum :
 « Ancient »), le nom du jeu va au nom technique le plus court ; l'autre reçoit un nom dérivé
 (« Ancient Night »).
 
-**Ce qui n'est pas importé pour l'instant** : les étages inférieurs (`de_nuke_lower`…), signalés
-comme « non importés » parce que le Tactical Board ne gère qu'un radar par carte (étages prévus en
-v0.3) ; les callouts nommés du jeu (lieux de la navigation), qui demandent de lire les fichiers de
-carte (prévu plus tard).
+**Ce qui n'est pas importé pour l'instant** : les callouts nommés du jeu (lieux de la navigation),
+qui demandent de lire les fichiers de carte (prévu plus tard). _Mise à jour 0.3.0_ : les étages
+inférieurs (`de_nuke_lower`…) sont importés avec leur carte (champ `lower` de l'envoi, colonnes
+`lower_*` de `game_maps`) ; seul un étage sans carte principale reste signalé (`LOWER_LEVEL`).
 
 **Une extraction à la fois**, demandée par un administrateur (`admin.referential.manage`), avec
 au plus 10 demandes par heure. Elle peut être annulée. Si le service ne donne plus de nouvelles

@@ -406,6 +406,7 @@
     "tools": {
       "label": "Tools",
       "select": "Select",
+      "lasso": "Lasso",
       "pan": "Pan view",
       "player": "Player",
       "object": "Object",
@@ -418,6 +419,7 @@
     },
     "toolHints": {
       "select": "Click to select (Shift for several), drag to move.",
+      "lasso": "Draw around elements to select them (Shift: add to selection).",
       "pan": "Drag to pan. Mouse wheel: zoom.",
       "player": "Click to place a player of the chosen side.",
       "object": "Click to place the chosen object.",
@@ -506,7 +508,8 @@
       "nudge": "Move selection (Shift: ×10)",
       "escape": "Deselect / Select tool",
       "phases": "Previous / next phase",
-      "play": "Play / stop the timeline"
+      "play": "Play / stop the timeline",
+      "selectAll": "Select all (shown phase and level)"
     },
     "detailsTitle": "Strategy details",
     "detailsDescription": "Title, side, description and tags.",
@@ -540,7 +543,77 @@
       "hideFrom": "Hide from here",
       "showFrom": "Show from here",
       "clearKeyframe": "Undo changes here",
-      "addLabel": "Add a phase"
+      "addLabel": "Add a phase",
+      "sharedPhase": "Shared with the main line: changing it also changes the main line.",
+      "originLocked": "Starting point of a variant: delete the variant first."
+    },
+    "branches": {
+      "title": "Variant",
+      "label": "Line",
+      "main": "Main line",
+      "from": "Starts from phase {phase}",
+      "name": "Name",
+      "add": "Variant",
+      "addLabel": "Create a variant from the current phase",
+      "addHint": "Create a variant (“if… then”) from the current phase",
+      "addDisabled": "A variant starts from a main-line phase.",
+      "newBranch": "Variant {number}",
+      "newPhase": "Variant",
+      "limit": "{max} variant limit reached.",
+      "delete": "Delete variant",
+      "confirmDelete": "Confirm deletion",
+      "cancel": "Cancel",
+      "origin": "Starting point of a variant"
+    },
+    "arrange": {
+      "label": "Align and distribute",
+      "left": "Align left",
+      "center-x": "Center horizontally",
+      "right": "Align right",
+      "top": "Align top",
+      "center-y": "Center vertically",
+      "bottom": "Align bottom",
+      "distribute-x": "Distribute horizontally",
+      "distribute-y": "Distribute vertically"
+    },
+    "levels": {
+      "label": "Level",
+      "main": "Upper",
+      "lower": "Lower",
+      "moveTo": {
+        "main": "Move to upper level",
+        "lower": "Move to lower level"
+      }
+    },
+    "briefing": "Briefing",
+    "versions": {
+      "title": "Versions",
+      "description": "Named snapshots of the saved document. Restoring a version first creates an automatic backup of the current state.",
+      "name": "Version name",
+      "namePlaceholder": "E.g. before the scrim on the 12th",
+      "create": "Create",
+      "hint": "{count} / {max} versions. Pending changes are saved first.",
+      "limit": "{max} version limit reached: delete some.",
+      "list": "Versions",
+      "empty": "No versions yet.",
+      "automaticName": "Automatic backup before restoring version {name}",
+      "created": "Version “{name}” created.",
+      "restored": "Version {number} restored. The previous state was backed up.",
+      "restore": "Restore",
+      "confirmRestore": "Confirm restore",
+      "restoreHint": "The current document will be replaced (an automatic backup is created).",
+      "delete": "Delete",
+      "confirmDelete": "Confirm deletion",
+      "compareAction": "Compare",
+      "thisVersion": "Version",
+      "current": "Current",
+      "identical": "Same as the current document.",
+      "different": "Differs from the current document.",
+      "compare": {
+        "elements": "Elements",
+        "phases": "Phases",
+        "branches": "Variants"
+      }
     }
   },
   "adminMaps": {
@@ -644,7 +717,7 @@
       },
       "skippedTitle": "Not imported",
       "skipReason": {
-        "LOWER_LEVEL": "lower level (planned for v0.3)",
+        "LOWER_LEVEL": "lower level without a main map",
         "DECODE_FAILED": "conversion failed",
         "INVALID_IMAGE": "invalid image",
         "REJECTED": "rejected by the API"
@@ -654,6 +727,22 @@
         "STOPPED": "The service stopped during the extraction (restart or deployment). Start it again."
       },
       "errorTechnical": "Error: {message}"
-    }
+    },
+    "lowerLevel": "Lower level:"
+  },
+  "briefing": {
+    "title": "Briefing",
+    "exit": "Leave briefing",
+    "phaseOf": "Phase {current} / {total}",
+    "phaseNotes": "Phase notes",
+    "noNotes": "No notes for this phase.",
+    "steps": "Run-through",
+    "previous": "Previous",
+    "next": "Next",
+    "playAll": "Play all",
+    "stop": "Stop",
+    "fullscreen": "Full screen",
+    "exitFullscreen": "Exit full screen",
+    "keyboardHint": "→ / Space: next phase (animated) · ←: previous · K: play all · F: full screen"
   }
 }

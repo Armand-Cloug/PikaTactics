@@ -50,5 +50,21 @@ Option 3, en document **v2** :
 - Limites assumées : pas d'animation des tracés et trajectoires, transitions simultanées pour
   tous les éléments. Une évolution (décalage par élément, chemins animés) pourra ajouter des
   champs facultatifs aux images clés sans changer de version de document.
-- Les variantes et embranchements (à venir) s'appuieront sur les phases (une branche = suite de
-  phases alternative à partir d'une phase donnée).
+- Les variantes et embranchements s'appuient sur les phases (voir le complément ci-dessous).
+
+## Complément 0.3.0 : variantes et étages
+
+**Variantes.** `branches` (0 à 8) : `{ id, name, fromPhaseId, phases }`. Une variante part d'une
+phase de la **ligne principale** ; sa piste = phases principales jusqu'à `fromPhaseId` comprise,
+puis ses propres phases. Les fonctions du moteur prennent un `branchId` facultatif et travaillent
+sur la piste ; les index de phase sont des index dans la piste. Options écartées : copier la
+stratégie (les modifications communes ne suivent plus), variantes imbriquées (arbre difficile à
+présenter et à éditer, pas de besoin exprimé). La phase de départ d'une variante ne peut pas être
+supprimée tant que la variante existe ; le schéma refuse une origine qui n'est pas une phase
+principale.
+
+**Étages.** `level` (`main` | `lower`) facultatif sur l'élément et dans les images clés : un
+joueur peut changer d'étage à une phase donnée, comme pour la visibilité. Les étages sont ceux
+que fournit le jeu (radar `_lower` dans le même repère que le principal, ADR 0012) ; un document
+sans `level` reste valide (étage principal). Ces deux ajouts sont facultatifs : pas de nouvelle
+version de document (`schemaVersion` reste 2).

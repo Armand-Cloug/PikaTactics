@@ -15,6 +15,8 @@ export interface RadarPlan {
   slug: string;
   radarPath: string;
   overviewPath: string | null;
+  /** Radar de l'étage inférieur (`<carte>_lower`), même calibration. */
+  lowerPath: string | null;
 }
 
 export interface ExtractionPlan {
@@ -23,29 +25,34 @@ export interface ExtractionPlan {
 }
 
 /**
- * Radars à importer : un par carte (de_, cs_, ar_), niveau principal.
- * Les étages inférieurs (de_nuke_lower…) sont signalés et non importés :
- * le Tactical Board ne gère qu'un radar par carte (étages prévus en v0.3).
- * Les autres fichiers du dossier (aperçus d'atelier, défauts…) sont ignorés.
+ * Radars à importer : un par carte (de_, cs_, ar_). L'étage inférieur
+ * (de_nuke_lower…) est rattaché à sa carte principale (v0.3) ; un étage sans
+ * carte principale est signalé et non importé. Les autres fichiers du dossier
+ * (aperçus d'atelier, défauts…) sont ignorés.
  */
 export function planExtraction(paths: Iterable<string>): ExtractionPlan {
   const all = new Set(paths);
+  const main = new Map<string, string>();
+  const lower = new Map<string, string>();
+  for (const path of [...all].sort()) {
+    const name = RADAR_PATTERN.exec(path)?.[1];
+    if (!name || !gameMapSlugSchema.safeParse(name).success) continue;
+    if (name.endsWith('_lower')) lower.set(name.slice(0, -'_lower'.length), path);
+    else main.set(name, path);
+  }
   const radars: RadarPlan[] = [];
   const skipped: ExtractionPlan['skipped'] = [];
-  for (const path of [...all].sort()) {
-    const match = RADAR_PATTERN.exec(path);
-    const name = match?.[1];
-    if (!name || !gameMapSlugSchema.safeParse(name).success) continue;
-    if (name.endsWith('_lower')) {
-      skipped.push({ name, reason: 'LOWER_LEVEL' });
-      continue;
-    }
-    const overviewPath = `${OVERVIEW_DIR}${name}.txt`;
+  for (const [slug, radarPath] of main) {
+    const overviewPath = `${OVERVIEW_DIR}${slug}.txt`;
     radars.push({
-      slug: name,
-      radarPath: path,
+      slug,
+      radarPath,
       overviewPath: all.has(overviewPath) ? overviewPath : null,
+      lowerPath: lower.get(slug) ?? null,
     });
+  }
+  for (const slug of lower.keys()) {
+    if (!main.has(slug)) skipped.push({ name: `${slug}_lower`, reason: 'LOWER_LEVEL' });
   }
   return { radars, skipped };
 }

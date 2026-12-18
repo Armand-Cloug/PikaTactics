@@ -6,6 +6,7 @@ import {
   addElementAtPhase,
   clampCoordinate,
   createId,
+  elementsInLasso,
   isEditableLayer,
   nextPlayerLabel,
   removeElements,
@@ -49,6 +50,7 @@ type Draft =
   | { kind: 'zone'; center: Point; radius: number }
   | { kind: 'grenade'; from: Point; to: Point }
   | { kind: 'pan'; pointer: Point; view: { x: number; y: number } }
+  | { kind: 'lasso'; points: number[]; additive: boolean }
   | null;
 
 interface TextDraft {
@@ -341,7 +343,8 @@ function MapBackground({
   showCallouts: boolean;
   zoom: number;
 }) {
-  const image = useHtmlImage(map.background?.url ?? null);
+  const level = useBoard((state) => state.level);
+  const image = useHtmlImage((level === 'lower' ? map.lower?.url : map.background?.url) ?? null);
   const grid = useMemo(() => {
     const lines: number[][] = [];
     for (let step = 64; step < BOARD_SIZE; step += 64) {
@@ -454,12 +457,15 @@ export default function BoardStage({
   ariaLabel,
   textPlaceholder,
   onLimit,
+  interactive = true,
 }: {
   map: MapDetail;
   locale: Locale;
   ariaLabel: string;
   textPlaceholder: string;
   onLimit: () => void;
+  /** false : présentation (Briefing), ni sélection ni raccourci, vue seulement. */
+  interactive?: boolean;
 }) {
   const api = useBoardApi();
   const document = useBoard(selectDocument);
@@ -469,14 +475,18 @@ export default function BoardStage({
   const readOnly = useBoard((state) => state.readOnly);
   const showCallouts = useBoard((state) => state.showCallouts);
   const phaseIndex = useBoard((state) => state.phaseIndex);
+  const branchId = useBoard((state) => state.branchId);
+  const level = useBoard((state) => state.level);
   const playback = useBoard((state) => state.playback);
-  // État affiché : phase courante, ou transition interpolée pendant la lecture.
+  // État affiché : phase courante, ou transition interpolée pendant la lecture,
+  // limité à l'étage affiché.
   const scene = useMemo(
     () =>
-      playback
-        ? interpolateScene(document, playback.toIndex, playback.progress)
-        : resolveScene(document, phaseIndex),
-    [document, phaseIndex, playback],
+      (playback
+        ? interpolateScene(document, playback.toIndex, playback.progress, branchId)
+        : resolveScene(document, phaseIndex, branchId)
+      ).filter((element) => element.level === level),
+    [document, phaseIndex, branchId, level, playback],
   );
 
   const containerRef = useRef<HTMLDivElement>(null);
@@ -502,6 +512,7 @@ export default function BoardStage({
   }, []);
 
   useEffect(() => {
+    if (!interactive) return;
     const down = (event: KeyboardEvent) => {
       if (event.code === 'Space' && !isTypingTarget(event.target)) {
         event.preventDefault();
@@ -517,7 +528,7 @@ export default function BoardStage({
       window.removeEventListener('keydown', down);
       window.removeEventListener('keyup', up);
     };
-  }, []);
+  }, [interactive]);
 
   const fit = Math.max(0.05, Math.min(size.width, size.height) / BOARD_SIZE);
   const scale = fit * view.zoom;
@@ -543,7 +554,9 @@ export default function BoardStage({
       return;
     }
     if (!isEditableLayer(current, element.layerId)) return;
-    state.apply(addElementAtPhase(current, state.phaseIndex, element));
+    // Posé sur l'étage affiché.
+    const placed = state.level === 'main' ? element : { ...element, level: state.level };
+    state.apply(addElementAtPhase(current, state.phaseIndex, placed, state.branchId));
   }
 
   function onPointerDown(event: KonvaEventObject<MouseEvent | TouchEvent>) {
@@ -563,6 +576,13 @@ export default function BoardStage({
     const state = api.getState();
     const layerId = state.activeLayerId;
     switch (tool) {
+      case 'lasso':
+        setDraft({
+          kind: 'lasso',
+          points: [point.x, point.y],
+          additive: 'shiftKey' in event.evt && event.evt.shiftKey,
+        });
+        break;
       case 'player':
         place({
           id: createId(),
@@ -620,7 +640,12 @@ export default function BoardStage({
     }
     const point = boardPoint(stage);
     if (!point) return;
-    if (draft.kind === 'path') {
+    if (draft.kind === 'lasso') {
+      const last = draft.points.slice(-2);
+      if (Math.hypot(point.x - (last[0] ?? 0), point.y - (last[1] ?? 0)) < 4 / view.zoom) return;
+      if (draft.points.length >= 2000) return;
+      setDraft({ ...draft, points: [...draft.points, point.x, point.y] });
+    } else if (draft.kind === 'path') {
       const last = draft.points.slice(-2);
       if (Math.hypot(point.x - (last[0] ?? 0), point.y - (last[1] ?? 0)) < 2 / view.zoom) return;
       if (draft.points.length >= DOCUMENT_LIMITS.pathPoints * 4) return;
@@ -643,6 +668,21 @@ export default function BoardStage({
     const state = api.getState();
     const layerId = state.activeLayerId;
     const { options } = state;
+    if (draft.kind === 'lasso') {
+      // Éléments des calques visibles, sur l'étage et à la phase affichés.
+      const visible = new Set(
+        state.history.present.layers.filter((layer) => layer.visible).map((layer) => layer.id),
+      );
+      const found = elementsInLasso(
+        scene.filter((element) => visible.has(element.layerId)),
+        draft.points,
+      );
+      const next = draft.additive ? [...new Set([...state.selection, ...found])] : found;
+      state.select(next);
+      if (found.length > 0) state.setTool('select');
+      setDraft(null);
+      return;
+    }
     if (draft.kind === 'path') {
       const points = simplifyPoints(draft.points, 3);
       if (points.length >= 4) {
@@ -750,7 +790,14 @@ export default function BoardStage({
     setDragging(false);
     const state = api.getState();
     state.apply(
-      translateAtPhase(state.history.present, state.phaseIndex, ids, Math.round(x), Math.round(y)),
+      translateAtPhase(
+        state.history.present,
+        state.phaseIndex,
+        ids,
+        Math.round(x),
+        Math.round(y),
+        state.branchId,
+      ),
     );
   }
 
@@ -850,6 +897,7 @@ export default function BoardStage({
                         <Group
                           key={element.id}
                           name="element"
+                          listening={interactive}
                           ref={(node) => {
                             if (node) nodes.current.set(element.id, node);
                             else nodes.current.delete(element.id);
@@ -877,7 +925,7 @@ export default function BoardStage({
             )}
           </Layer>
           <Layer listening={false}>
-            {!dragging
+            {!dragging && interactive
               ? scene
                   .filter(
                     (element) =>
@@ -915,6 +963,16 @@ export default function BoardStage({
                 pointerWidth={options.width * 2.5 + 6}
                 dash={options.dashed ? [options.width * 3, options.width * 2.5] : undefined}
                 opacity={0.8}
+              />
+            ) : null}
+            {draft?.kind === 'lasso' && draft.points.length >= 4 ? (
+              <Line
+                points={draft.points}
+                closed
+                stroke={SURFACE.accent}
+                strokeWidth={1.5 / scale}
+                dash={[6 / scale, 4 / scale]}
+                fill="rgba(245, 158, 11, 0.08)"
               />
             ) : null}
             {draft?.kind === 'grenade' ? (

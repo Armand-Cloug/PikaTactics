@@ -117,7 +117,7 @@ test('extraction depuis l’administration : lancement, suivi, résultat', async
   await expect(panel.getByText('Terminée', { exact: true }).first()).toBeVisible();
   await expect(panel.getByText('1 créée · aucune mise à jour · aucune inchangée')).toBeVisible();
   await expect(panel.getByRole('link', { name: /E2E Extract/ })).toBeVisible();
-  await expect(panel.getByText('étage inférieur (prévu en v0.3)')).toBeVisible();
+  await expect(panel.getByText('étage inférieur sans carte principale')).toBeVisible();
   // Tableau des cartes rafraîchi : nouvelle carte inactive, avec son callout.
   const row = page.getByRole('row', { name: new RegExp(SLUG) });
   await expect(row).toBeVisible();

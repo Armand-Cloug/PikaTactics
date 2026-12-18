@@ -29,7 +29,10 @@ export type AuditAction =
   | 'strategy.duplicate'
   | 'strategy.publish'
   | 'strategy.unpublish'
-  | 'strategy.delete';
+  | 'strategy.delete'
+  | 'strategy.version.create'
+  | 'strategy.version.restore'
+  | 'strategy.version.delete';
 
 export interface AuditEntry {
   actorId: string | null;

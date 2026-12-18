@@ -67,11 +67,12 @@ versionnement, Briefing Mode. Reportés de la v0.2 : alignement/distribution, s�
 - [x] Phases, images clés (position, orientation, visibilité), animation entre phases, notes de
       phase — **0.3.0-alpha.1** ([ADR 0013](adr/0013-timeline-phases-and-keyframes.md)) :
       unitaires, intégration, E2E.
-- [ ] Briefing Mode (présentation plein écran, lecture seule).
-- [ ] Versionnement (instantanés nommés, restauration).
-- [ ] Variantes et embranchements.
-- [ ] Lasso, alignement et distribution.
-- [ ] Étages des cartes.
+- [x] Briefing Mode (présentation plein écran, lecture seule, clavier) — **0.3.0**.
+- [x] Versionnement (versions nommées, comparaison, restauration avec sauvegarde automatique)
+      — **0.3.0** ([ADR 0014](adr/0014-strategy-versions.md)).
+- [x] Variantes et embranchements (une variante part d'une phase principale) — **0.3.0**.
+- [x] Lasso, alignement et distribution — **0.3.0**.
+- [x] Étages des cartes (radar `_lower` extrait, bascule d'étage, image clé `level`) — **0.3.0**.
 - [ ] Déployée et vérifiée en préproduction.
 
 Interprétation documentée : les « événements » sont les apparitions / disparitions d'éléments

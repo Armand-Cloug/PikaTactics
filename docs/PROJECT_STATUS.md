@@ -1,9 +1,34 @@
 # État du projet
 
-Dernière mise à jour : 2026-12-18 (session 2, suite). Version : **0.3.0-alpha.1** (`VERSION`).
-Préproduction en **0.2.1** (commit `a7c4def`, vérifié par `/api/v1/version`). Non commités, non
-déployés : le correctif du profil Steam (prévu en 0.2.2) et la **timeline** de la v0.3
-([ADR 0013](adr/0013-timeline-phases-and-keyframes.md)), livrés ensemble en 0.3.0-alpha.1.
+Dernière mise à jour : 2026-12-18 (session 2, suite). Version : **0.3.0** (`VERSION`).
+Préproduction vérifiée en **0.2.1** (commit `a7c4def`). 0.3.0-alpha.1 commitée (`f00b52b`) ; son
+déploiement en préproduction n'a pas été vérifié ici. 0.3.0 : non commitée, non déployée.
+
+## 0.3.0 — Tactical Engine complet (vérifié le 18/12/2026)
+
+- **Briefing Mode** : page `/briefing/{id}` plein écran, lecture seule, étapes au clavier (phase
+  suivante animée), notes en grand, choix de la ligne et de l'étage.
+- **Versions nommées** ([ADR 0014](adr/0014-strategy-versions.md)) : copie côté serveur du
+  document enregistré, liste, comparaison chiffrée, restauration avec sauvegarde automatique et
+  contrôle de révision, suppression, audit, 50 par stratégie. Migration
+  `20261218133715_strategy_versions`.
+- **Variantes** (8 au plus, une variante part d'une phase principale) : sélecteur de ligne,
+  phases communes partagées, panneau « Variante ».
+- **Lasso** (`L`), **alignement** (6) et **répartition** (2), `Ctrl+A`.
+- **Étages** : l'extracteur importe les radars `_lower` avec leur carte (migration
+  `20261218134407_map_lower_level`), servis par `?level=lower` ; bascule d'étage, image clé
+  `level`, « Passer à l'étage … ». Une nouvelle extraction est nécessaire pour remplir les étages
+  des cartes déjà importées.
+- Tests : Prettier ; turbo lint/typecheck/test/build 35/35 ; unitaires 131/131 (moteur 35, dont
+  variantes 7 et lasso/alignement 3 ; extracteur 22) ; intégration 42/42 (versions, variantes et
+  étages, étage inférieur) ; E2E 20/20 (+1 visuel ignoré) contre le build de production, dont
+  `tactical-engine.spec.ts` (lasso + alignement, variante vérifiée en base, version, Briefing au
+  clavier), passé 3 fois ; captures 1440/820/390 px revues (Briefing, multi-sélection, variante).
+- Non testé : extraction réelle depuis Steam avec étages (testée avec un dépôt simulé
+  seulement) ; rendu d'une vraie carte à deux étages dans le navigateur.
+- Corrigé au passage : `Ctrl+A` sélectionnait le texte de la page (repéré sur les captures).
+- Déploiement : deux **migrations** (appliquées par l'image `migrate`), aucune nouvelle variable
+  dans `.env`.
 
 ## 0.3.0-alpha.1 — timeline du Tactical Engine (vérifié le 18/12/2026)
 
@@ -19,8 +44,7 @@ déployés : le correctif du profil Steam (prévu en 0.2.2) et la **timeline** d
   phase 2).
 - Corrigé au passage : l'E2E d'extraction n'était pas rejouable sur une base déjà utilisée
   (historique des exécutions précédentes) ; il supprime désormais ses anciens travaux.
-- Reste en v0.3 : Briefing Mode, versionnement, variantes/embranchements, lasso,
-  alignement/distribution, étages des cartes (voir ROADMAP).
+- Suite livrée en 0.3.0 (ci-dessus).
 
 ## Profil Steam sans clé d'API (prévu 0.2.2, inclus dans 0.3.0-alpha.1)
 

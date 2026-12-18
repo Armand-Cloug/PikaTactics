@@ -4,6 +4,7 @@ import {
   duplicateElements,
   isEditableLayer,
   removeElements,
+  resolveScene,
   translateAtPhase,
   DOCUMENT_LIMITS,
   type BoardDocument,
@@ -29,11 +30,14 @@ import {
   Eraser,
   FileText,
   Hand,
+  History,
   Keyboard,
+  LassoSelect,
   MapPin,
   MousePointer2,
   MoveUpRight,
   PenLine,
+  Presentation,
   Redo2,
   Save,
   Scan,
@@ -52,9 +56,18 @@ import { Link, useRouter } from '@/i18n/navigation';
 import { ApiClientError, apiFetch } from '@/lib/api-client';
 import type { MapDetail, StrategyDetail } from '@/lib/api-types';
 import { DetailsDialog, type DetailsInput } from './details-dialog';
-import { ElementsPanel, InspectorPanel, LayersPanel, PhasePanel, ToolOptionsPanel } from './panels';
+import {
+  BranchPanel,
+  ElementsPanel,
+  InspectorPanel,
+  LayersPanel,
+  PhasePanel,
+  ToolOptionsPanel,
+} from './panels';
 import { TimelineBar } from './timeline-bar';
 import { usePlayback } from './use-playback';
+import { VersionsDialog } from './versions-dialog';
+import { LevelSwitch, mapLevels } from './level-switch';
 import {
   BoardStoreContext,
   TOOLS,
@@ -74,6 +87,7 @@ const BoardStage = dynamic(() => import('./board-stage'), {
 
 const TOOL_ICONS: Record<Tool, LucideIcon> = {
   select: MousePointer2,
+  lasso: LassoSelect,
   pan: Hand,
   player: CircleUser,
   object: Bomb,
@@ -111,6 +125,7 @@ export function BoardEditor({
       document,
       revision: strategy.revision,
       readOnly: !strategy.permissions.edit,
+      levels: mapLevels(map),
       meta: {
         title: strategy.title,
         side: strategy.side,
@@ -160,6 +175,7 @@ function EditorLayout({
   const [notice, setNotice] = useState<string | null>(null);
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const [versionsOpen, setVersionsOpen] = useState(false);
   const [publishing, setPublishing] = useState(false);
   const leaving = useRef(false);
   const url = `/api/v1/strategies/${strategy.id}`;
@@ -187,6 +203,22 @@ function EditorLayout({
         setError(toMessage(caught));
       }
     }
+  }
+
+  /** Enregistre les modifications en cours ; false si l'enregistrement échoue. */
+  async function ensureSaved(): Promise<boolean> {
+    const state = api.getState();
+    if (state.readOnly || state.history.present === state.saved) return true;
+    await save();
+    const after = api.getState();
+    return after.history.present === after.saved;
+  }
+
+  /** Le Briefing lit la version enregistrée : enregistrer d'abord. */
+  async function openBriefing() {
+    if (!(await ensureSaved())) return;
+    leaving.current = true;
+    router.push(`/briefing/${strategy.id}`);
   }
 
   async function patchMeta(changes: Partial<DetailsInput> & { status?: 'DRAFT' | 'PUBLISHED' }) {
@@ -273,6 +305,20 @@ function EditorLayout({
         const element = document.elements.find((item) => item.id === id);
         return element ? isEditableLayer(document, element.layerId) : false;
       });
+      if (mod && key === 'a') {
+        // Tout sélectionner : éléments affichés (phase, ligne, étage) des calques modifiables.
+        event.preventDefault();
+        const ids = resolveScene(document, state.phaseIndex, state.branchId)
+          .filter(
+            (element) =>
+              !element.hidden &&
+              element.level === state.level &&
+              isEditableLayer(document, element.layerId),
+          )
+          .map((element) => element.id);
+        state.select(ids);
+        return;
+      }
       if (mod && key === 'd') {
         event.preventDefault();
         if (state.readOnly || editableSelection.length === 0) return;
@@ -319,6 +365,7 @@ function EditorLayout({
             editableSelection,
             arrow[0] * step,
             arrow[1] * step,
+            state.branchId,
           ),
         );
         return;
@@ -449,6 +496,16 @@ function EditorLayout({
             <FileText aria-hidden />
             <span className="sr-only xl:not-sr-only">{t('details')}</span>
           </Button>
+          {strategy.permissions.versions ? (
+            <Button size="sm" variant="ghost" onClick={() => setVersionsOpen(true)}>
+              <History aria-hidden />
+              <span className="sr-only xl:not-sr-only">{t('versions.title')}</span>
+            </Button>
+          ) : null}
+          <Button size="sm" variant="ghost" onClick={() => void openBriefing()}>
+            <Presentation aria-hidden />
+            <span className="sr-only xl:not-sr-only">{t('briefing')}</span>
+          </Button>
           {strategy.permissions.publish ? (
             <Button
               size="sm"
@@ -537,7 +594,8 @@ function EditorLayout({
                 );
               })}
             </div>
-            <div className="min-w-0 flex-1">
+            <div className="relative min-w-0 flex-1">
+              <LevelSwitch className="absolute left-2 top-2 z-10 rounded-md border border-line bg-bg-2/90 p-1 backdrop-blur" />
               <BoardStage
                 map={map}
                 locale={locale}
@@ -555,6 +613,7 @@ function EditorLayout({
         >
           <ToolOptionsPanel />
           <InspectorPanel />
+          <BranchPanel />
           <PhasePanel />
           <LayersPanel />
           <ElementsPanel />
@@ -598,6 +657,7 @@ function EditorLayout({
               ['Ctrl+S', t('shortcutList.save')],
               ['Suppr', t('shortcutList.delete')],
               ['Ctrl+D', t('shortcutList.duplicate')],
+              ['Ctrl+A', t('shortcutList.selectAll')],
               ['← ↑ → ↓', t('shortcutList.nudge')],
               ['Page ↑ / Page ↓', t('shortcutList.phases')],
               ['K', t('shortcutList.play')],
@@ -616,6 +676,13 @@ function EditorLayout({
         </DialogContent>
       </Dialog>
 
+      <VersionsDialog
+        open={versionsOpen}
+        onOpenChange={setVersionsOpen}
+        strategyId={strategy.id}
+        canEdit={!readOnly}
+        ensureSaved={ensureSaved}
+      />
       <DetailsDialog
         key={`${meta.title}-${meta.side}-${meta.tags.join()}-${detailsOpen}`}
         open={detailsOpen}

@@ -72,6 +72,24 @@ test('captures des pages principales', async ({ browser, baseURL }, testInfo) =>
           },
           { id: 'post', name: 'Post-plant', duration: 2000, notes: '', keyframes: {} },
         ],
+        branches: [
+          {
+            id: 'rotate',
+            name: 'Rotation A',
+            fromPhaseId: 'setup',
+            phases: [
+              {
+                id: 'rotate-1',
+                name: 'Rotation A',
+                duration: 2500,
+                notes: 'Fake B, rotation par le mid.\nPlant par défaut.',
+                keyframes: Object.fromEntries(
+                  [1, 2, 3, 4, 5].map((n) => [`p${n}`, { x: 620 + n * 25, y: 300 }]),
+                ),
+              },
+            ],
+          },
+        ],
       },
     },
   });
@@ -127,6 +145,23 @@ test('captures des pages principales', async ({ browser, baseURL }, testInfo) =>
       path: testInfo.outputPath(`${viewport.name}_board_phase2.png`),
       fullPage: true,
     });
+    // v0.3 : multi-sélection (alignement), ligne de variante, Briefing.
+    await page.keyboard.press('Control+a');
+    await page.screenshot({
+      path: testInfo.outputPath(`${viewport.name}_board_arrange.png`),
+      fullPage: true,
+    });
+    await page.keyboard.press('Escape');
+    await page.getByLabel('Ligne').first().selectOption({ label: 'Rotation A' });
+    await page.screenshot({
+      path: testInfo.outputPath(`${viewport.name}_board_branch.png`),
+      fullPage: true,
+    });
+    await page.goto(`/fr/briefing/${strategyId}`);
+    await page.locator('canvas').first().waitFor();
+    await page.keyboard.press('ArrowRight');
+    await page.waitForTimeout(3000);
+    await page.screenshot({ path: testInfo.outputPath(`${viewport.name}_briefing.png`) });
     if (viewport.name === 'mobile') {
       await page.goto('/fr/dashboard');
       await page.getByRole('button', { name: 'Ouvrir le menu' }).click();

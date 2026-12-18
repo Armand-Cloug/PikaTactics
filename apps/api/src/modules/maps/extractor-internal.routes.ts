@@ -115,7 +115,8 @@ export async function extractorInternalRoutes(fastify: FastifyInstance): Promise
   app.put(
     '/jobs/:id/maps/:slug',
     {
-      bodyLimit: Math.ceil(MAX_EXTRACTED_IMAGE_BYTES / 3) * 4 + 64 * 1024,
+      // Radar principal et étage inférieur éventuel.
+      bodyLimit: 2 * Math.ceil(MAX_EXTRACTED_IMAGE_BYTES / 3) * 4 + 64 * 1024,
       schema: {
         hide: true,
         params: mapParams,
@@ -129,6 +130,15 @@ export async function extractorInternalRoutes(fastify: FastifyInstance): Promise
       const body = request.body;
       const content = Buffer.from(body.image.data, 'base64');
       const image = validateBackground(content, body.image.mime);
+      let lower = null;
+      if (body.lower) {
+        const lowerContent = Buffer.from(body.lower.image.data, 'base64');
+        lower = {
+          content: lowerContent,
+          image: validateBackground(lowerContent, body.lower.image.mime),
+          sourcePath: body.lower.sourcePath,
+        };
+      }
       const outcome = await importExtractedMap(
         app.db,
         store,
@@ -137,6 +147,7 @@ export async function extractorInternalRoutes(fastify: FastifyInstance): Promise
         body,
         content,
         image,
+        lower,
       );
       return { outcome };
     },

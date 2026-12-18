@@ -274,6 +274,222 @@ describe('stratégies', () => {
     expect(unknownMap.statusCode).toBe(400);
   });
 
+  it('versions : création, restauration (sauvegarde automatique, 409), droits, limite', async () => {
+    const { owner, analyst, player, outsider } = await setupTeam();
+    const created = await h.app.inject({
+      method: 'POST',
+      url: '/api/v1/teams/alpha/strategies',
+      headers: { cookie: analyst.cookie, ...CSRF },
+      payload: { title: 'Retake B', mapSlug: FICTIONAL, side: 'CT' },
+    });
+    const id = created.json().id as string;
+    const url = `/api/v1/strategies/${id}`;
+    const as = (user: { cookie: string }) => ({ cookie: user.cookie, ...CSRF });
+    const detail = (await h.app.inject({ method: 'GET', url, headers: as(analyst) })).json();
+    expect(detail.permissions).toMatchObject({ edit: true, versions: true });
+    const layerId = detail.document.layers[2].id;
+    const withPlayer = (x: number) => ({
+      ...detail.document,
+      elements: [
+        { id: 'p1', layerId, type: 'player', side: 'CT', label: '1', x, y: 500, rotation: null },
+      ],
+    });
+    const save = (revision: number, x: number) =>
+      h.app.inject({
+        method: 'PATCH',
+        url,
+        headers: as(analyst),
+        payload: { revision, document: withPlayer(x) },
+      });
+    expect((await save(1, 100)).statusCode).toBe(200);
+
+    const first = await h.app.inject({
+      method: 'POST',
+      url: `${url}/versions`,
+      headers: as(analyst),
+      payload: { name: 'Avant exec' },
+    });
+    expect(first.statusCode).toBe(201);
+    expect(first.json()).toMatchObject({ number: 1, name: 'Avant exec', automatic: false });
+    expect((await save(2, 700)).statusCode).toBe(200);
+
+    const version = await h.app.inject({
+      method: 'GET',
+      url: `${url}/versions/${first.json().id}`,
+      headers: as(analyst),
+    });
+    expect(version.json().document.elements[0]).toMatchObject({ x: 100 });
+
+    // Révision périmée : 409, aucune version automatique conservée.
+    const restoreUrl = `${url}/versions/${first.json().id}/restore`;
+    const stale = await h.app.inject({
+      method: 'POST',
+      url: restoreUrl,
+      headers: as(analyst),
+      payload: { revision: 2 },
+    });
+    expect(stale.statusCode).toBe(409);
+    expect(await h.db.strategyVersion.count({ where: { strategyId: id } })).toBe(1);
+
+    const restored = await h.app.inject({
+      method: 'POST',
+      url: restoreUrl,
+      headers: as(analyst),
+      payload: { revision: 3 },
+    });
+    expect(restored.statusCode).toBe(200);
+    expect(restored.json()).toMatchObject({ revision: 4 });
+    expect(restored.json().document.elements[0]).toMatchObject({ x: 100 });
+    const list = (
+      await h.app.inject({ method: 'GET', url: `${url}/versions`, headers: as(analyst) })
+    ).json().versions;
+    expect(list).toEqual([
+      expect.objectContaining({ number: 2, name: '#1', automatic: true }),
+      expect.objectContaining({ number: 1, name: 'Avant exec', createdBy: expect.anything() }),
+    ]);
+    const backup = await h.app.inject({
+      method: 'GET',
+      url: `${url}/versions/${list[0].id}`,
+      headers: as(analyst),
+    });
+    expect(backup.json().document.elements[0]).toMatchObject({ x: 700 });
+
+    // Publiée : le joueur la lit mais pas son historique ; l'analyste ne peut
+    // plus supprimer (droit de publication requis) ; un non-membre reçoit 404.
+    await h.app.inject({
+      method: 'PATCH',
+      url,
+      headers: as(owner),
+      payload: { revision: 4, status: 'PUBLISHED' },
+    });
+    expect(
+      (await h.app.inject({ method: 'GET', url, headers: as(player) })).json().permissions,
+    ).toMatchObject({ versions: false });
+    expect(
+      (await h.app.inject({ method: 'GET', url: `${url}/versions`, headers: as(player) }))
+        .statusCode,
+    ).toBe(403);
+    expect(
+      (await h.app.inject({ method: 'GET', url: `${url}/versions`, headers: as(outsider) }))
+        .statusCode,
+    ).toBe(404);
+    const versionUrl = `${url}/versions/${first.json().id}`;
+    expect(
+      (await h.app.inject({ method: 'DELETE', url: versionUrl, headers: as(analyst) })).statusCode,
+    ).toBe(403);
+    expect(
+      (await h.app.inject({ method: 'DELETE', url: versionUrl, headers: as(owner) })).statusCode,
+    ).toBe(204);
+    expect(
+      (await h.app.inject({ method: 'GET', url: versionUrl, headers: as(owner) })).statusCode,
+    ).toBe(404);
+    const actions = (
+      await h.db.auditLog.findMany({ where: { targetId: id }, select: { action: true } })
+    ).map((entry) => entry.action);
+    expect(actions).toEqual(
+      expect.arrayContaining([
+        'strategy.version.create',
+        'strategy.version.restore',
+        'strategy.version.delete',
+      ]),
+    );
+
+    // Limite de 50 versions.
+    await h.db.strategyVersion.createMany({
+      data: Array.from({ length: 49 }, (_, index) => ({
+        strategyId: id,
+        number: 10 + index,
+        name: `V${index}`,
+        title: 'Retake B',
+        document: detail.document,
+      })),
+    });
+    const full = await h.app.inject({
+      method: 'POST',
+      url: `${url}/versions`,
+      headers: as(owner),
+      payload: { name: 'Une de trop' },
+    });
+    expect(full.statusCode).toBe(409);
+    const invalid = await h.app.inject({
+      method: 'POST',
+      url: `${url}/versions`,
+      headers: as(owner),
+      payload: { name: '' },
+    });
+    expect(invalid.statusCode).toBe(400);
+  });
+
+  it('variantes et étages : document accepté, origine invalide refusée', async () => {
+    const owner = await createUser(h, { name: 'Coach Variantes' });
+    const headers = { cookie: owner.cookie, ...CSRF };
+    const base = documentFixture();
+    const layerId = base.layers[2]?.id ?? '';
+    const phase = (phaseId: string, x: number) => ({
+      id: phaseId,
+      name: phaseId,
+      duration: 1000,
+      notes: '',
+      keyframes: { p1: { x, level: 'lower' } },
+    });
+    const document = {
+      ...base,
+      elements: [
+        {
+          id: 'p1',
+          layerId,
+          type: 'player',
+          side: 'T',
+          label: '1',
+          x: 100,
+          y: 100,
+          rotation: null,
+        },
+      ],
+      phases: [phase('main-1', 100), phase('main-2', 200)],
+      branches: [
+        { id: 'b1', name: 'Rotation B', fromPhaseId: 'main-1', phases: [phase('b1-1', 900)] },
+      ],
+    };
+    const created = await h.app.inject({
+      method: 'POST',
+      url: '/api/v1/users/me/strategies',
+      headers,
+      payload: { title: 'Split A', mapSlug: FICTIONAL, side: 'T', document },
+    });
+    expect(created.statusCode).toBe(201);
+    const id = created.json().id as string;
+    const saved = (
+      await h.app.inject({ method: 'GET', url: `/api/v1/strategies/${id}`, headers })
+    ).json();
+    expect(saved.document.branches).toHaveLength(1);
+    expect(saved.document.phases[1].keyframes.p1).toEqual({ x: 200, level: 'lower' });
+
+    const orphan = await h.app.inject({
+      method: 'PATCH',
+      url: `/api/v1/strategies/${id}`,
+      headers,
+      payload: {
+        revision: 1,
+        document: {
+          ...document,
+          branches: [{ ...document.branches[0], fromPhaseId: 'b1-1' }],
+        },
+      },
+    });
+    expect(orphan.statusCode).toBe(400);
+    const badLevel = await h.app.inject({
+      method: 'PATCH',
+      url: `/api/v1/strategies/${id}`,
+      headers,
+      payload: {
+        revision: 1,
+        document: { ...document, elements: [{ ...document.elements[0], level: 'basement' }] },
+      },
+    });
+    expect(badLevel.statusCode).toBe(400);
+  });
+
   it('timeline : document v1 converti, phases enregistrées, image clé invalide refusée', async () => {
     const user = await createUser(h);
     const base = documentFixture();
@@ -418,7 +634,12 @@ describe('stratégies', () => {
       url,
       headers: { cookie: player.cookie },
     });
-    expect(playerView.json().permissions).toEqual({ edit: false, publish: false, delete: false });
+    expect(playerView.json().permissions).toEqual({
+      edit: false,
+      publish: false,
+      delete: false,
+      versions: false,
+    });
     const analystEdit = await h.app.inject({
       method: 'PATCH',
       url,

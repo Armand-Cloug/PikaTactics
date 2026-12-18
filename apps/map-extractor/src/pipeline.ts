@@ -137,7 +137,7 @@ export async function runExtraction(
     if (plan.radars.length === 0) throw new Error('Aucun radar trouvé dans les fichiers du jeu');
 
     const wanted = [
-      ...plan.radars.flatMap((radar) => [radar.radarPath, radar.overviewPath]),
+      ...plan.radars.flatMap((radar) => [radar.radarPath, radar.overviewPath, radar.lowerPath]),
       index.entries.has(LOCALIZATION_FILE) ? LOCALIZATION_FILE : null,
     ].filter((path): path is string => path !== null);
     await report({ step: 'download', done: 0, total: wanted.length });
@@ -149,9 +149,12 @@ export async function runExtraction(
 
     await report({ step: 'decode', done: 0, total: plan.radars.length });
     const textures = new Map<string, Buffer>();
+    const lowerName = (slug: string) => `${slug}_lower`;
     for (const radar of plan.radars) {
       const texture = files.get(radar.radarPath);
       if (texture) textures.set(radar.slug, texture);
+      const lower = radar.lowerPath ? files.get(radar.lowerPath) : undefined;
+      if (lower) textures.set(lowerName(radar.slug), lower);
     }
     const images = await deps.decoder.decode(textures, workDir);
     const localization = files.get(LOCALIZATION_FILE);
@@ -172,6 +175,10 @@ export async function runExtraction(
           logger,
           radar.slug,
         );
+        const lowerImage = images.get(lowerName(radar.slug));
+        if (radar.lowerPath && !lowerImage) {
+          skipped.push({ name: lowerName(radar.slug), reason: 'DECODE_FAILED' });
+        }
         try {
           const outcome = await api.uploadMap(job.id, radar.slug, {
             name: names.get(radar.slug) ?? radar.slug,
@@ -182,6 +189,13 @@ export async function runExtraction(
               : null,
             markers: overview?.markers ?? [],
             image: { mime: 'image/png', data: image.toString('base64') },
+            lower:
+              radar.lowerPath && lowerImage
+                ? {
+                    sourcePath: `${VPK_DIRECTORY_FILE}:${radar.lowerPath}`,
+                    image: { mime: 'image/png', data: lowerImage.toString('base64') },
+                  }
+                : null,
           });
           logger.info({ slug: radar.slug, outcome }, 'radar importé');
         } catch (error) {

@@ -28,6 +28,10 @@ export const mapSummarySchema = z.object({
 });
 
 export const mapDetailSchema = mapSummarySchema.extend({
+  /** Étage inférieur (radar dans le même repère que le principal). */
+  lower: z
+    .object({ url: z.string(), width: z.number().int(), height: z.number().int() })
+    .nullable(),
   callouts: z.array(mapCalloutViewSchema),
   /** Dessin vectoriel (cartes fictives sans image). */
   vector: z
@@ -68,6 +72,7 @@ function builtInDetail(map: MapDefinition): MapDetail {
     name: map.name,
     kind: map.kind === 'fictional' ? 'fictional' : 'official',
     background: null,
+    lower: null,
     callouts: map.callouts.map((callout) => ({
       id: callout.id,
       label: callout.label,
@@ -108,6 +113,14 @@ function gameMapSummary(map: GameMap): MapSummary {
 export function gameMapDetail(map: GameMap): MapDetail {
   return {
     ...gameMapSummary(map),
+    lower:
+      map.lowerKey && map.lowerWidth && map.lowerHeight
+        ? {
+            url: `/api/v1/maps/${map.slug}/background?level=lower&v=${map.lowerKey.slice(0, 16)}`,
+            width: map.lowerWidth,
+            height: map.lowerHeight,
+          }
+        : null,
     callouts: parseCallouts(map.callouts),
     vector: null,
     provenance: {

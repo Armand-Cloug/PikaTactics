@@ -3,7 +3,7 @@
   "info": {
     "title": "Pika Tactics API",
     "description": "API REST de Pika Tactics. Authentification par cookie de session (Steam OpenID). Les mutations exigent l’en-tête `x-pika-csrf: 1`.",
-    "version": "0.3.0-alpha.1"
+    "version": "0.3.0"
   },
   "components": {
     "securitySchemes": {
@@ -1237,6 +1237,13 @@
                                   "type": "string",
                                   "pattern": "^[A-Za-z0-9_-]{1,32}$"
                                 },
+                                "level": {
+                                  "type": "string",
+                                  "enum": [
+                                    "main",
+                                    "lower"
+                                  ]
+                                },
                                 "type": {
                                   "type": "string",
                                   "enum": [
@@ -1300,6 +1307,13 @@
                                   "type": "string",
                                   "pattern": "^[A-Za-z0-9_-]{1,32}$"
                                 },
+                                "level": {
+                                  "type": "string",
+                                  "enum": [
+                                    "main",
+                                    "lower"
+                                  ]
+                                },
                                 "type": {
                                   "type": "string",
                                   "enum": [
@@ -1345,6 +1359,13 @@
                                 "layerId": {
                                   "type": "string",
                                   "pattern": "^[A-Za-z0-9_-]{1,32}$"
+                                },
+                                "level": {
+                                  "type": "string",
+                                  "enum": [
+                                    "main",
+                                    "lower"
+                                  ]
                                 },
                                 "type": {
                                   "type": "string",
@@ -1422,6 +1443,13 @@
                                   "type": "string",
                                   "pattern": "^[A-Za-z0-9_-]{1,32}$"
                                 },
+                                "level": {
+                                  "type": "string",
+                                  "enum": [
+                                    "main",
+                                    "lower"
+                                  ]
+                                },
                                 "type": {
                                   "type": "string",
                                   "enum": [
@@ -1485,6 +1513,13 @@
                                   "type": "string",
                                   "pattern": "^[A-Za-z0-9_-]{1,32}$"
                                 },
+                                "level": {
+                                  "type": "string",
+                                  "enum": [
+                                    "main",
+                                    "lower"
+                                  ]
+                                },
                                 "type": {
                                   "type": "string",
                                   "enum": [
@@ -1545,6 +1580,13 @@
                                 "layerId": {
                                   "type": "string",
                                   "pattern": "^[A-Za-z0-9_-]{1,32}$"
+                                },
+                                "level": {
+                                  "type": "string",
+                                  "enum": [
+                                    "main",
+                                    "lower"
+                                  ]
                                 },
                                 "type": {
                                   "type": "string",
@@ -1651,6 +1693,13 @@
                                   },
                                   "hidden": {
                                     "type": "boolean"
+                                  },
+                                  "level": {
+                                    "type": "string",
+                                    "enum": [
+                                      "main",
+                                      "lower"
+                                    ]
                                   }
                                 },
                                 "additionalProperties": false
@@ -1663,6 +1712,114 @@
                             "duration",
                             "notes",
                             "keyframes"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "branches": {
+                        "maxItems": 8,
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "pattern": "^[A-Za-z0-9_-]{1,32}$"
+                            },
+                            "name": {
+                              "type": "string",
+                              "maxLength": 80
+                            },
+                            "fromPhaseId": {
+                              "type": "string",
+                              "pattern": "^[A-Za-z0-9_-]{1,32}$"
+                            },
+                            "phases": {
+                              "minItems": 1,
+                              "maxItems": 24,
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "pattern": "^[A-Za-z0-9_-]{1,32}$"
+                                  },
+                                  "name": {
+                                    "type": "string",
+                                    "maxLength": 80
+                                  },
+                                  "duration": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 30000
+                                  },
+                                  "notes": {
+                                    "type": "string",
+                                    "maxLength": 2000
+                                  },
+                                  "keyframes": {
+                                    "type": "object",
+                                    "propertyNames": {
+                                      "type": "string",
+                                      "pattern": "^[A-Za-z0-9_-]{1,32}$"
+                                    },
+                                    "additionalProperties": {
+                                      "type": "object",
+                                      "properties": {
+                                        "x": {
+                                          "type": "number",
+                                          "minimum": 0,
+                                          "maximum": 1024
+                                        },
+                                        "y": {
+                                          "type": "number",
+                                          "minimum": 0,
+                                          "maximum": 1024
+                                        },
+                                        "rotation": {
+                                          "anyOf": [
+                                            {
+                                              "type": "integer",
+                                              "minimum": 0,
+                                              "maximum": 359
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
+                                          ]
+                                        },
+                                        "hidden": {
+                                          "type": "boolean"
+                                        },
+                                        "level": {
+                                          "type": "string",
+                                          "enum": [
+                                            "main",
+                                            "lower"
+                                          ]
+                                        }
+                                      },
+                                      "additionalProperties": false
+                                    }
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "name",
+                                  "duration",
+                                  "notes",
+                                  "keyframes"
+                                ],
+                                "additionalProperties": false
+                              }
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "name",
+                            "fromPhaseId",
+                            "phases"
                           ],
                           "additionalProperties": false
                         }
@@ -2858,6 +3015,13 @@
                                   "type": "string",
                                   "pattern": "^[A-Za-z0-9_-]{1,32}$"
                                 },
+                                "level": {
+                                  "type": "string",
+                                  "enum": [
+                                    "main",
+                                    "lower"
+                                  ]
+                                },
                                 "type": {
                                   "type": "string",
                                   "enum": [
@@ -2921,6 +3085,13 @@
                                   "type": "string",
                                   "pattern": "^[A-Za-z0-9_-]{1,32}$"
                                 },
+                                "level": {
+                                  "type": "string",
+                                  "enum": [
+                                    "main",
+                                    "lower"
+                                  ]
+                                },
                                 "type": {
                                   "type": "string",
                                   "enum": [
@@ -2966,6 +3137,13 @@
                                 "layerId": {
                                   "type": "string",
                                   "pattern": "^[A-Za-z0-9_-]{1,32}$"
+                                },
+                                "level": {
+                                  "type": "string",
+                                  "enum": [
+                                    "main",
+                                    "lower"
+                                  ]
                                 },
                                 "type": {
                                   "type": "string",
@@ -3043,6 +3221,13 @@
                                   "type": "string",
                                   "pattern": "^[A-Za-z0-9_-]{1,32}$"
                                 },
+                                "level": {
+                                  "type": "string",
+                                  "enum": [
+                                    "main",
+                                    "lower"
+                                  ]
+                                },
                                 "type": {
                                   "type": "string",
                                   "enum": [
@@ -3106,6 +3291,13 @@
                                   "type": "string",
                                   "pattern": "^[A-Za-z0-9_-]{1,32}$"
                                 },
+                                "level": {
+                                  "type": "string",
+                                  "enum": [
+                                    "main",
+                                    "lower"
+                                  ]
+                                },
                                 "type": {
                                   "type": "string",
                                   "enum": [
@@ -3166,6 +3358,13 @@
                                 "layerId": {
                                   "type": "string",
                                   "pattern": "^[A-Za-z0-9_-]{1,32}$"
+                                },
+                                "level": {
+                                  "type": "string",
+                                  "enum": [
+                                    "main",
+                                    "lower"
+                                  ]
                                 },
                                 "type": {
                                   "type": "string",
@@ -3272,6 +3471,13 @@
                                   },
                                   "hidden": {
                                     "type": "boolean"
+                                  },
+                                  "level": {
+                                    "type": "string",
+                                    "enum": [
+                                      "main",
+                                      "lower"
+                                    ]
                                   }
                                 },
                                 "additionalProperties": false
@@ -3284,6 +3490,114 @@
                             "duration",
                             "notes",
                             "keyframes"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "branches": {
+                        "maxItems": 8,
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "pattern": "^[A-Za-z0-9_-]{1,32}$"
+                            },
+                            "name": {
+                              "type": "string",
+                              "maxLength": 80
+                            },
+                            "fromPhaseId": {
+                              "type": "string",
+                              "pattern": "^[A-Za-z0-9_-]{1,32}$"
+                            },
+                            "phases": {
+                              "minItems": 1,
+                              "maxItems": 24,
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "pattern": "^[A-Za-z0-9_-]{1,32}$"
+                                  },
+                                  "name": {
+                                    "type": "string",
+                                    "maxLength": 80
+                                  },
+                                  "duration": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 30000
+                                  },
+                                  "notes": {
+                                    "type": "string",
+                                    "maxLength": 2000
+                                  },
+                                  "keyframes": {
+                                    "type": "object",
+                                    "propertyNames": {
+                                      "type": "string",
+                                      "pattern": "^[A-Za-z0-9_-]{1,32}$"
+                                    },
+                                    "additionalProperties": {
+                                      "type": "object",
+                                      "properties": {
+                                        "x": {
+                                          "type": "number",
+                                          "minimum": 0,
+                                          "maximum": 1024
+                                        },
+                                        "y": {
+                                          "type": "number",
+                                          "minimum": 0,
+                                          "maximum": 1024
+                                        },
+                                        "rotation": {
+                                          "anyOf": [
+                                            {
+                                              "type": "integer",
+                                              "minimum": 0,
+                                              "maximum": 359
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
+                                          ]
+                                        },
+                                        "hidden": {
+                                          "type": "boolean"
+                                        },
+                                        "level": {
+                                          "type": "string",
+                                          "enum": [
+                                            "main",
+                                            "lower"
+                                          ]
+                                        }
+                                      },
+                                      "additionalProperties": false
+                                    }
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "name",
+                                  "duration",
+                                  "notes",
+                                  "keyframes"
+                                ],
+                                "additionalProperties": false
+                              }
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "name",
+                            "fromPhaseId",
+                            "phases"
                           ],
                           "additionalProperties": false
                         }
@@ -3666,12 +3980,16 @@
                         },
                         "delete": {
                           "type": "boolean"
+                        },
+                        "versions": {
+                          "type": "boolean"
                         }
                       },
                       "required": [
                         "edit",
                         "publish",
-                        "delete"
+                        "delete",
+                        "versions"
                       ],
                       "additionalProperties": false
                     }
@@ -3803,6 +4121,13 @@
                                   "type": "string",
                                   "pattern": "^[A-Za-z0-9_-]{1,32}$"
                                 },
+                                "level": {
+                                  "type": "string",
+                                  "enum": [
+                                    "main",
+                                    "lower"
+                                  ]
+                                },
                                 "type": {
                                   "type": "string",
                                   "enum": [
@@ -3866,6 +4191,13 @@
                                   "type": "string",
                                   "pattern": "^[A-Za-z0-9_-]{1,32}$"
                                 },
+                                "level": {
+                                  "type": "string",
+                                  "enum": [
+                                    "main",
+                                    "lower"
+                                  ]
+                                },
                                 "type": {
                                   "type": "string",
                                   "enum": [
@@ -3911,6 +4243,13 @@
                                 "layerId": {
                                   "type": "string",
                                   "pattern": "^[A-Za-z0-9_-]{1,32}$"
+                                },
+                                "level": {
+                                  "type": "string",
+                                  "enum": [
+                                    "main",
+                                    "lower"
+                                  ]
                                 },
                                 "type": {
                                   "type": "string",
@@ -3988,6 +4327,13 @@
                                   "type": "string",
                                   "pattern": "^[A-Za-z0-9_-]{1,32}$"
                                 },
+                                "level": {
+                                  "type": "string",
+                                  "enum": [
+                                    "main",
+                                    "lower"
+                                  ]
+                                },
                                 "type": {
                                   "type": "string",
                                   "enum": [
@@ -4051,6 +4397,13 @@
                                   "type": "string",
                                   "pattern": "^[A-Za-z0-9_-]{1,32}$"
                                 },
+                                "level": {
+                                  "type": "string",
+                                  "enum": [
+                                    "main",
+                                    "lower"
+                                  ]
+                                },
                                 "type": {
                                   "type": "string",
                                   "enum": [
@@ -4111,6 +4464,13 @@
                                 "layerId": {
                                   "type": "string",
                                   "pattern": "^[A-Za-z0-9_-]{1,32}$"
+                                },
+                                "level": {
+                                  "type": "string",
+                                  "enum": [
+                                    "main",
+                                    "lower"
+                                  ]
                                 },
                                 "type": {
                                   "type": "string",
@@ -4217,6 +4577,13 @@
                                   },
                                   "hidden": {
                                     "type": "boolean"
+                                  },
+                                  "level": {
+                                    "type": "string",
+                                    "enum": [
+                                      "main",
+                                      "lower"
+                                    ]
                                   }
                                 },
                                 "additionalProperties": false
@@ -4229,6 +4596,114 @@
                             "duration",
                             "notes",
                             "keyframes"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "branches": {
+                        "maxItems": 8,
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "pattern": "^[A-Za-z0-9_-]{1,32}$"
+                            },
+                            "name": {
+                              "type": "string",
+                              "maxLength": 80
+                            },
+                            "fromPhaseId": {
+                              "type": "string",
+                              "pattern": "^[A-Za-z0-9_-]{1,32}$"
+                            },
+                            "phases": {
+                              "minItems": 1,
+                              "maxItems": 24,
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "pattern": "^[A-Za-z0-9_-]{1,32}$"
+                                  },
+                                  "name": {
+                                    "type": "string",
+                                    "maxLength": 80
+                                  },
+                                  "duration": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 30000
+                                  },
+                                  "notes": {
+                                    "type": "string",
+                                    "maxLength": 2000
+                                  },
+                                  "keyframes": {
+                                    "type": "object",
+                                    "propertyNames": {
+                                      "type": "string",
+                                      "pattern": "^[A-Za-z0-9_-]{1,32}$"
+                                    },
+                                    "additionalProperties": {
+                                      "type": "object",
+                                      "properties": {
+                                        "x": {
+                                          "type": "number",
+                                          "minimum": 0,
+                                          "maximum": 1024
+                                        },
+                                        "y": {
+                                          "type": "number",
+                                          "minimum": 0,
+                                          "maximum": 1024
+                                        },
+                                        "rotation": {
+                                          "anyOf": [
+                                            {
+                                              "type": "integer",
+                                              "minimum": 0,
+                                              "maximum": 359
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
+                                          ]
+                                        },
+                                        "hidden": {
+                                          "type": "boolean"
+                                        },
+                                        "level": {
+                                          "type": "string",
+                                          "enum": [
+                                            "main",
+                                            "lower"
+                                          ]
+                                        }
+                                      },
+                                      "additionalProperties": false
+                                    }
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "name",
+                                  "duration",
+                                  "notes",
+                                  "keyframes"
+                                ],
+                                "additionalProperties": false
+                              }
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "name",
+                            "fromPhaseId",
+                            "phases"
                           ],
                           "additionalProperties": false
                         }
@@ -4420,12 +4895,16 @@
                         },
                         "delete": {
                           "type": "boolean"
+                        },
+                        "versions": {
+                          "type": "boolean"
                         }
                       },
                       "required": [
                         "edit",
                         "publish",
-                        "delete"
+                        "delete",
+                        "versions"
                       ],
                       "additionalProperties": false
                     }
@@ -4683,6 +5162,585 @@
         }
       }
     },
+    "/api/v1/strategies/{id}/versions": {
+      "get": {
+        "summary": "Versions nommées (sans document), de la plus récente à la plus ancienne",
+        "tags": [
+          "strategies"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9]{20,32}$"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "versions": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "number": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "title": {
+                            "type": "string"
+                          },
+                          "automatic": {
+                            "type": "boolean"
+                          },
+                          "createdBy": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string"
+                                  },
+                                  "name": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "name"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "createdAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "number",
+                          "name",
+                          "title",
+                          "automatic",
+                          "createdBy",
+                          "createdAt"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "versions"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Créer une version à partir du document enregistré",
+        "tags": [
+          "strategies"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "name"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9]{20,32}$"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "number": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "automatic": {
+                      "type": "boolean"
+                    },
+                    "createdBy": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string"
+                            },
+                            "name": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "name"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "number",
+                    "name",
+                    "title",
+                    "automatic",
+                    "createdBy",
+                    "createdAt"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/strategies/{id}/versions/{versionId}": {
+      "get": {
+        "summary": "Version complète (document converti au format courant)",
+        "tags": [
+          "strategies"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9]{20,32}$"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9]{20,32}$"
+            },
+            "in": "path",
+            "name": "versionId",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "number": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "automatic": {
+                      "type": "boolean"
+                    },
+                    "createdBy": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string"
+                            },
+                            "name": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "name"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                    },
+                    "document": {}
+                  },
+                  "required": [
+                    "id",
+                    "number",
+                    "name",
+                    "title",
+                    "automatic",
+                    "createdBy",
+                    "createdAt",
+                    "document"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Supprimer une version",
+        "tags": [
+          "strategies"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9]{20,32}$"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9]{20,32}$"
+            },
+            "in": "path",
+            "name": "versionId",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response"
+          }
+        }
+      }
+    },
+    "/api/v1/strategies/{id}/versions/{versionId}/restore": {
+      "post": {
+        "summary": "Restaurer une version (version automatique de l’état courant, puis remplacement ; 409 si modifiée entre-temps)",
+        "tags": [
+          "strategies"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "revision": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "required": [
+                  "revision"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9]{20,32}$"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9]{20,32}$"
+            },
+            "in": "path",
+            "name": "versionId",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "description": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "mapSlug": {
+                      "type": "string"
+                    },
+                    "side": {
+                      "type": "string",
+                      "enum": [
+                        "T",
+                        "CT"
+                      ]
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "DRAFT",
+                        "PUBLISHED"
+                      ]
+                    },
+                    "tags": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "revision": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "scope": {
+                      "oneOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "type": {
+                              "type": "string",
+                              "enum": [
+                                "team"
+                              ]
+                            },
+                            "slug": {
+                              "type": "string"
+                            },
+                            "name": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "type",
+                            "slug",
+                            "name"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "type": {
+                              "type": "string",
+                              "enum": [
+                                "personal"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "type"
+                          ],
+                          "additionalProperties": false
+                        }
+                      ]
+                    },
+                    "author": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string"
+                            },
+                            "name": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "name"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "updatedBy": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string"
+                            },
+                            "name": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "name"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                    },
+                    "document": {},
+                    "permissions": {
+                      "type": "object",
+                      "properties": {
+                        "edit": {
+                          "type": "boolean"
+                        },
+                        "publish": {
+                          "type": "boolean"
+                        },
+                        "delete": {
+                          "type": "boolean"
+                        },
+                        "versions": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "edit",
+                        "publish",
+                        "delete",
+                        "versions"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "title",
+                    "description",
+                    "mapSlug",
+                    "side",
+                    "status",
+                    "tags",
+                    "revision",
+                    "scope",
+                    "author",
+                    "updatedBy",
+                    "createdAt",
+                    "updatedAt",
+                    "document",
+                    "permissions"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/maps/": {
       "get": {
         "summary": "Cartes disponibles pour les stratégies",
@@ -4835,6 +5893,37 @@
                       ]
                     },
                     "background": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "url": {
+                              "type": "string"
+                            },
+                            "width": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            "height": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            }
+                          },
+                          "required": [
+                            "url",
+                            "width",
+                            "height"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "lower": {
                       "anyOf": [
                         {
                           "type": "object",
@@ -5075,6 +6164,7 @@
                     "name",
                     "kind",
                     "background",
+                    "lower",
                     "callouts",
                     "vector",
                     "provenance"
@@ -5101,6 +6191,19 @@
             },
             "in": "query",
             "name": "v",
+            "required": false
+          },
+          {
+            "schema": {
+              "default": "main",
+              "type": "string",
+              "enum": [
+                "main",
+                "lower"
+              ]
+            },
+            "in": "query",
+            "name": "level",
             "required": false
           },
           {

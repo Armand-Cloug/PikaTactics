@@ -274,6 +274,67 @@ describe('extraction automatique des radars', () => {
     expect(view.results).toEqual([{ slug: 'de_test', name: 'Mon nom', outcome: 'updated' }]);
   });
 
+  it('étage inférieur : importé avec la carte, servi par ?level=lower, conservé si absent', async () => {
+    const { headers } = await admin();
+    await claim();
+    const job = (
+      await h.app.inject({
+        method: 'POST',
+        url: ADMIN_URL,
+        headers,
+        payload: { activateNew: true },
+      })
+    ).json();
+    await claim();
+    const lower = {
+      sourcePath:
+        'game/csgo/pak01_dir.vpk:panorama/images/overheadmaps/de_test_lower_radar_psd.vtex_c',
+      image: { mime: 'image/png', data: fakePng(1024, 1024, 9).toString('base64') },
+    };
+    expect((await upload(job.id, 'de_test', { ...extractedMap(), lower })).json()).toEqual({
+      outcome: 'created',
+    });
+    const detail = (
+      await h.app.inject({ method: 'GET', url: '/api/v1/maps/de_test', headers })
+    ).json();
+    expect(detail.lower).toMatchObject({
+      width: 1024,
+      height: 1024,
+      url: expect.stringContaining('level=lower'),
+    });
+    const lowerFile = await h.app.inject({ method: 'GET', url: detail.lower.url, headers });
+    expect(lowerFile.statusCode).toBe(200);
+    expect(lowerFile.rawPayload.readUInt8(63)).toBe(9);
+    const mainFile = await h.app.inject({ method: 'GET', url: detail.background.url, headers });
+    expect(mainFile.rawPayload.readUInt8(63)).toBe(0);
+
+    // Étage invalide : refus de l'ensemble ; étage absent : l'existant est conservé.
+    const invalid = {
+      ...lower,
+      image: { mime: 'image/png', data: fakePng(1024, 512).toString('base64') },
+    };
+    expect(
+      (await upload(job.id, 'de_test', { ...extractedMap(), lower: invalid })).statusCode,
+    ).toBe(400);
+    expect((await upload(job.id, 'de_test', extractedMap())).json()).toEqual({
+      outcome: 'unchanged',
+    });
+    const row = await h.db.gameMap.findUniqueOrThrow({ where: { slug: 'de_test' } });
+    expect(row.lowerSourcePath).toBe(lower.sourcePath);
+
+    await upload(job.id, 'de_other', extractedMap());
+    const other = (
+      await h.app.inject({ method: 'GET', url: '/api/v1/maps/de_other', headers })
+    ).json();
+    expect(other.lower).toBeNull();
+    const missing = await h.app.inject({
+      method: 'GET',
+      url: '/api/v1/maps/de_other/background?level=lower',
+      headers,
+    });
+    expect(missing.statusCode).toBe(404);
+  });
+
   it('annulation : en attente → annulée ; en cours → arrêt demandé au service', async () => {
     const { headers } = await admin();
     await claim();

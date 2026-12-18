@@ -26,6 +26,7 @@ import {
   strategiesRoutes,
   teamStrategiesRoutes,
 } from './modules/strategies/strategies.routes';
+import { strategyVersionsRoutes } from './modules/strategies/strategy-versions.routes';
 import { registerApiDocs } from './plugins/docs';
 import { registerErrorHandling } from './plugins/errors';
 import { Metrics } from './plugins/metrics';
@@ -171,6 +172,7 @@ export async function buildApp(deps: AppDependencies): Promise<FastifyInstance> 
   await app.register(teamsRoutes, { prefix: '/api/v1/teams' });
   await app.register(teamStrategiesRoutes, { prefix: '/api/v1/teams/:slug/strategies' });
   await app.register(strategiesRoutes, { prefix: '/api/v1/strategies' });
+  await app.register(strategyVersionsRoutes, { prefix: '/api/v1/strategies' });
   await app.register(mapsRoutes, { prefix: '/api/v1/maps' });
   await app.register(adminRoutes, { prefix: '/api/v1/admin' });
   await app.register(adminMapsRoutes, { prefix: '/api/v1/admin/maps' });

@@ -26,8 +26,8 @@ import {
   strategyDetailSchema,
   strategySummarySchema,
   strategySummarySelect,
+  toDetail,
   toSummary,
-  type StrategyAccess,
 } from './strategies.service';
 
 /** Corps des stratégies : document jusqu'à 512 Kio, marge JSON comprise. */
@@ -43,14 +43,6 @@ function listWhere(query: z.infer<typeof strategyListQuerySchema>): Prisma.Strat
     ...(query.status ? { status: query.status } : {}),
     ...(query.q ? { title: { contains: query.q } } : {}),
   };
-}
-
-function toDetail(access: StrategyAccess) {
-  const document = readDocument(access.strategy.document);
-  if (!document) {
-    throw new ApiError('INTERNAL_ERROR', 'Document de stratégie illisible');
-  }
-  return { ...toSummary(access.strategy), document, permissions: access.permissions };
 }
 
 async function createStrategy(

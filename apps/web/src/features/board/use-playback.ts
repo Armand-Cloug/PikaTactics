@@ -1,11 +1,15 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef } from 'react';
+import { getTrack } from '@pika-tactics/tactical-engine';
 import { useBoardApi } from './store';
 
+/** Préférence du système ou du profil (« Réduire les animations »). */
 function prefersReducedMotion(): boolean {
   return (
-    typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    typeof window !== 'undefined' &&
+    (window.matchMedia('(prefers-reduced-motion: reduce)').matches ||
+      document.querySelector('[data-reduced-motion="true"]') !== null)
   );
 }
 
@@ -31,7 +35,7 @@ export function usePlayback() {
     (options: { from?: number; until?: number } = {}) => {
       stop();
       const state = api.getState();
-      const phases = state.history.present.phases;
+      const phases = getTrack(state.history.present, state.branchId).phases;
       const last = Math.min(options.until ?? phases.length - 1, phases.length - 1);
       let start = options.from ?? state.phaseIndex;
       if (start >= last) start = 0;
@@ -50,7 +54,8 @@ export function usePlayback() {
           return;
         }
         started = true;
-        const duration = current.history.present.phases[toIndex]?.duration ?? 0;
+        const duration =
+          getTrack(current.history.present, current.branchId).phases[toIndex]?.duration ?? 0;
         const elapsed = now - began;
         const progress = duration === 0 ? 1 : Math.min(1, elapsed / duration);
         current.setPlayback({ toIndex, progress: reduced && progress < 1 ? 0 : progress });

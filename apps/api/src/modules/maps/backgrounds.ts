@@ -44,6 +44,8 @@ export async function releaseBackground(
   key: string | null,
 ): Promise<void> {
   if (!key) return;
-  const stillUsed = await db.gameMap.count({ where: { backgroundKey: key } });
+  const stillUsed = await db.gameMap.count({
+    where: { OR: [{ backgroundKey: key }, { lowerKey: key }] },
+  });
   if (stillUsed === 0) await store.remove(key);
 }

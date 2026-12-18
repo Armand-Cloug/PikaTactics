@@ -8,7 +8,7 @@ import { teamRoleHas, type TeamRole } from '@pika-tactics/types';
 import { strategyTagsSchema } from '@pika-tactics/validation';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { z } from 'zod';
-import { notFound } from '../../lib/errors';
+import { ApiError, notFound } from '../../lib/errors';
 import { requireAuth } from '../../middleware/guards';
 import type { AuthContext } from '../auth/sessions.service';
 import { displayNameOf } from '../users/users.schemas';
@@ -26,12 +26,14 @@ export async function defaultDocumentFor(db: Database, userId: string): Promise<
   return createDefaultDocument(DEFAULT_LAYER_NAMES[preference?.locale ?? 'fr']);
 }
 
-const personSchema = z.object({ id: z.string(), name: z.string() }).nullable();
+export const personSchema = z.object({ id: z.string(), name: z.string() }).nullable();
 
 export const strategyPermissionsSchema = z.object({
   edit: z.boolean(),
   publish: z.boolean(),
   delete: z.boolean(),
+  /** Consulter l'historique des versions (rôles qui peuvent modifier). */
+  versions: z.boolean(),
 });
 
 export const strategySummarySchema = z.object({
@@ -86,7 +88,7 @@ export const strategySummarySelect = {
 } satisfies Prisma.StrategySelect;
 type SummaryRow = Prisma.StrategyGetPayload<{ select: typeof strategySummarySelect }>;
 
-function person(user: SummaryRow['author']) {
+export function person(user: SummaryRow['author']) {
   return user ? { id: user.id, name: displayNameOf(user) } : null;
 }
 
@@ -120,7 +122,7 @@ export interface StrategyAccess {
   auth: AuthContext;
   strategy: StrategyRow;
   role: TeamRole | null;
-  permissions: { edit: boolean; publish: boolean; delete: boolean };
+  permissions: { edit: boolean; publish: boolean; delete: boolean; versions: boolean };
 }
 
 /**
@@ -139,7 +141,12 @@ export async function loadStrategyAccess(
 
   if (strategy.ownerId) {
     if (strategy.ownerId !== auth.user.id) throw notFound('Stratégie introuvable');
-    return { auth, strategy, role: null, permissions: { edit: true, publish: true, delete: true } };
+    return {
+      auth,
+      strategy,
+      role: null,
+      permissions: { edit: true, publish: true, delete: true, versions: true },
+    };
   }
   if (!strategy.teamId) throw notFound('Stratégie introuvable');
   const membership = await app.db.teamMember.findUnique({
@@ -160,8 +167,17 @@ export async function loadStrategyAccess(
     auth,
     strategy,
     role: membership.role,
-    permissions: { edit: modify, publish: canPublish, delete: modify },
+    permissions: { edit: modify, publish: canPublish, delete: modify, versions: canEdit },
   };
+}
+
+/** Réponse détaillée : document revalidé (jamais renvoyé s'il est corrompu). */
+export function toDetail(access: StrategyAccess) {
+  const document = readDocument(access.strategy.document);
+  if (!document) {
+    throw new ApiError('INTERNAL_ERROR', 'Document de stratégie illisible');
+  }
+  return { ...toSummary(access.strategy), document, permissions: access.permissions };
 }
 
 export function statusAudit(previous: StrategyStatus, next: StrategyStatus | undefined) {

@@ -13,6 +13,7 @@ Source de vérité : `packages/database/prisma/schema.prisma`. Tables en `snake_
 | `TeamMember`       | `team_members`        | Appartenance : rôle d'équipe + rôles in-game (JSON)                  |
 | `GameMap`          | `game_maps`           | Carte réelle importée : radar, provenance, calibration, callouts     |
 | `Strategy`         | `strategies`          | Stratégie d'équipe ou personnelle : métadonnées + document JSON      |
+| `StrategyVersion`  | `strategy_versions`   | Version nommée d'une stratégie : copie du document (0.3.0)           |
 | `MapExtractionJob` | `map_extraction_jobs` | Extraction des radars depuis le jeu : état, étape, résultats (0.2.1) |
 
 ## Points clés
@@ -57,7 +58,16 @@ Source de vérité : `packages/database/prisma/schema.prisma`. Tables en `snake_
   `@pika-tactics/tactical-engine` à l'écriture et à la lecture (v2 avec phases depuis la v0.3,
   un document v1 est converti, [ADR 0013](../adr/0013-timeline-phases-and-keyframes.md)), `revision` (concurrence
   optimiste, [ADR 0011](../adr/0011-tactical-documents-and-map-assets.md)). Index par
-  équipe/propriétaire et date de modification.
+  équipe/propriétaire et date de modification. Variantes et étages (0.3.0) : champs facultatifs
+  du même document v2.
+- **Versions** (`strategy_versions`) : copie côté serveur du document enregistré, `number` unique
+  par stratégie, `name`, `title` au moment de la copie, `automatic` (sauvegarde avant
+  restauration), `createdById` (`NULL` si le compte est supprimé). Supprimées avec la stratégie ;
+  50 au plus par stratégie ([ADR 0014](../adr/0014-strategy-versions.md)). Export personnel :
+  métadonnées seulement.
+- **Étage inférieur des cartes** : colonnes `lower_*` de `game_maps` (fichier, type, dimensions,
+  taille, provenance), remplies par l'extraction (0.3.0) ; un fichier n'est supprimé que s'il
+  n'est plus référencé ni comme radar ni comme étage.
 
 ## Migrations
 
@@ -66,6 +76,8 @@ Source de vérité : `packages/database/prisma/schema.prisma`. Tables en `snake_
 | `20261217144555_init_users_sessions_teams` | Utilisateurs, préférences, sessions, audit, équipes, membres |
 | `20261217192454_tactical_board`            | Cartes importées (`game_maps`), stratégies (`strategies`)    |
 | `20261217212827_map_extraction_jobs`       | Extractions des radars (`map_extraction_jobs`), 0.2.1        |
+| `20261218133715_strategy_versions`         | Versions nommées (`strategy_versions`), 0.3.0                |
+| `20261218134407_map_lower_level`           | Étage inférieur des cartes (`game_maps.lower_*`), 0.3.0      |
 
 Règles :
 
@@ -77,6 +89,6 @@ Règles :
 
 ## Données à venir (non créées)
 
-Timeline/versions (v0.3), invitations et rosters (v0.4),
+Invitations et rosters (v0.4),
 lineups (v0.5), référentiel économique (v0.6), entraînements et matchs (v0.8), publications
 communautaires (v0.9). Les données Leetify (v0.7) **ne seront jamais stockées en base**.

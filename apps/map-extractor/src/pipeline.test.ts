@@ -141,12 +141,11 @@ describe('extraction complète', () => {
     expect(Buffer.from(alpha?.image.data ?? '', 'base64').toString()).toBe(
       'png:texture-alpha-with-some-length',
     );
+    expect(alpha?.lower?.sourcePath).toBe(`game/csgo/pak01_dir.vpk:${RADAR('de_alpha_lower')}`);
+    expect(Buffer.from(alpha?.lower?.image.data ?? '', 'base64').toString()).toBe('png:lower');
     const bravo = api.uploads.find((upload) => upload.slug === 'cs_bravo')?.body;
-    expect(bravo).toMatchObject({ name: 'Bravo', overview: null, markers: [] });
-    expect(api.finished).toEqual({
-      status: 'SUCCEEDED',
-      skipped: [{ name: 'de_alpha_lower', reason: 'LOWER_LEVEL' }],
-    });
+    expect(bravo).toMatchObject({ name: 'Bravo', overview: null, markers: [], lower: null });
+    expect(api.finished).toEqual({ status: 'SUCCEEDED', skipped: [] });
     const steps = [...new Set(api.progressCalls.map((call) => call.step))];
     expect(steps).toEqual(['connect', 'manifest', 'index', 'download', 'decode', 'import']);
     expect(api.progressCalls.some((call) => call.gameBuild === '123456')).toBe(true);
@@ -190,7 +189,7 @@ describe('extraction complète', () => {
           ...gameFiles(),
           { path: RADAR('de_charlie'), data: Buffer.from('texture-charlie') },
         ]),
-        decoder: decoder(['de_charlie']),
+        decoder: decoder(['de_charlie', 'de_alpha_lower']),
         api,
         logger,
         workDir: tmpdir(),
@@ -198,9 +197,11 @@ describe('extraction complète', () => {
     );
     expect(status).toBe('SUCCEEDED');
     expect(api.uploads.map((upload) => upload.slug)).toEqual(['de_alpha']);
+    // Étage non décodé : la carte principale est importée sans lui.
+    expect(api.uploads[0]?.body.lower).toBeNull();
     expect(api.finished?.skipped).toEqual([
-      { name: 'de_alpha_lower', reason: 'LOWER_LEVEL' },
       { name: 'cs_bravo', reason: 'REJECTED' },
+      { name: 'de_alpha_lower', reason: 'DECODE_FAILED' },
       { name: 'de_charlie', reason: 'DECODE_FAILED' },
     ]);
   });

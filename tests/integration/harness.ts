@@ -72,6 +72,7 @@ export async function resetData(h: Harness): Promise<void> {
   await h.db.$transaction([
     h.db.auditLog.deleteMany(),
     h.db.mapExtractionJob.deleteMany(),
+    h.db.strategyVersion.deleteMany(),
     h.db.strategy.deleteMany(),
     h.db.gameMap.deleteMany(),
     h.db.teamMember.deleteMany(),

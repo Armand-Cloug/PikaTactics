@@ -57,7 +57,10 @@ export async function mapsRoutes(fastify: FastifyInstance): Promise<void> {
         tags: ['maps'],
         summary: 'Image de fond (radar) de la carte',
         params: slugParams,
-        querystring: z.object({ v: z.string().max(64).optional() }),
+        querystring: z.object({
+          v: z.string().max(64).optional(),
+          level: z.enum(['main', 'lower']).default('main'),
+        }),
       },
     },
     async (request, reply) => {
@@ -65,18 +68,31 @@ export async function mapsRoutes(fastify: FastifyInstance): Promise<void> {
       const isAdmin = auth.user.platformRole === 'ADMIN';
       const map = await app.db.gameMap.findFirst({
         where: { slug: request.params.slug, ...(isAdmin ? {} : { active: true }) },
-        select: { backgroundKey: true, backgroundMime: true, backgroundBytes: true },
+        select: {
+          backgroundKey: true,
+          backgroundMime: true,
+          backgroundBytes: true,
+          lowerKey: true,
+          lowerMime: true,
+          lowerBytes: true,
+        },
       });
-      if (!map?.backgroundKey || !map.backgroundMime || !(await store.exists(map.backgroundKey))) {
+      const lower = request.query.level === 'lower';
+      const file = map
+        ? lower
+          ? { key: map.lowerKey, mime: map.lowerMime, bytes: map.lowerBytes }
+          : { key: map.backgroundKey, mime: map.backgroundMime, bytes: map.backgroundBytes }
+        : null;
+      if (!file?.key || !file.mime || !(await store.exists(file.key))) {
         throw notFound('Fond de carte introuvable');
       }
       reply
-        .header('content-type', map.backgroundMime)
+        .header('content-type', file.mime)
         .header('x-content-type-options', 'nosniff')
         .header('content-disposition', 'inline')
         .header('cache-control', 'private, max-age=31536000, immutable');
-      if (map.backgroundBytes) reply.header('content-length', String(map.backgroundBytes));
-      return reply.send(store.read(map.backgroundKey));
+      if (file.bytes) reply.header('content-length', String(file.bytes));
+      return reply.send(store.read(file.key));
     },
   );
 }

@@ -84,8 +84,12 @@ importées le restent.
   ajoutés que si la carte n'a aucun callout.
 - **Résultat par carte** : `created`, `updated` (radar, calibrage ou callouts modifiés) ou
   `unchanged`.
-- **Non importés** : `LOWER_LEVEL` (étage inférieur, prévu en v0.3), `DECODE_FAILED` (conversion
-  impossible), `INVALID_IMAGE`, `REJECTED` (refusé par la validation de l'API).
+- **Étage inférieur** (0.3.0) : le radar `<carte>_lower` est envoyé avec sa carte (champ `lower` :
+  provenance et image, mêmes contrôles que le radar principal) et stocké à part (`lower_*`). Un
+  envoi sans étage conserve l'étage existant ; un étage non décodé est signalé
+  (`DECODE_FAILED` sur `<carte>_lower`) sans empêcher l'import de la carte.
+- **Non importés** : `LOWER_LEVEL` (étage inférieur sans carte principale), `DECODE_FAILED`
+  (conversion impossible), `INVALID_IMAGE`, `REJECTED` (refusé par la validation de l'API).
 - La provenance enregistrée a la forme
   `game/csgo/pak01_dir.vpk:panorama/images/overheadmaps/de_dust2_radar_psd.vtex_c` ; le build est
   le `buildid` Steam de la branche publique.

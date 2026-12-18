@@ -83,6 +83,8 @@ export interface MapSummary {
 }
 
 export interface MapDetail extends MapSummary {
+  /** Étage inférieur (même repère que le radar principal). */
+  lower: { url: string; width: number; height: number } | null;
   callouts: MapCalloutView[];
   vector: {
     outline: [number, number][];
@@ -119,7 +121,7 @@ export interface StrategySummary {
 
 export interface StrategyDetail extends StrategySummary {
   document: unknown;
-  permissions: { edit: boolean; publish: boolean; delete: boolean };
+  permissions: { edit: boolean; publish: boolean; delete: boolean; versions: boolean };
 }
 
 export interface AdminMap {
@@ -129,6 +131,7 @@ export interface AdminMap {
   active: boolean;
   background: { url: string; mime: string; width: number; height: number; bytes: number } | null;
   sourcePath: string | null;
+  lowerSourcePath: string | null;
   gameBuild: string | null;
   extractedAt: string | null;
   overviewPosX: number | null;

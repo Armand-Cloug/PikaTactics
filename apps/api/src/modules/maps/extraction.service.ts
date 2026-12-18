@@ -198,8 +198,21 @@ export async function importExtractedMap(
   input: ExtractedMapInput,
   content: Buffer,
   image: ImageInfo,
+  lower: { content: Buffer; image: ImageInfo; sourcePath: string } | null = null,
 ): Promise<MapExtractionOutcome> {
   const key = await store.put(content, image.extension);
+  const lowerKey = lower ? await store.put(lower.content, lower.image.extension) : null;
+  // Étage inférieur : remplacé s'il est fourni, conservé sinon.
+  const lowerLevel = lower
+    ? {
+        lowerKey,
+        lowerMime: lower.image.mime,
+        lowerWidth: lower.image.width,
+        lowerHeight: lower.image.height,
+        lowerBytes: lower.content.length,
+        lowerSourcePath: lower.sourcePath,
+      }
+    : {};
   const background = {
     backgroundKey: key,
     backgroundMime: image.mime,
@@ -230,6 +243,7 @@ export async function importExtractedMap(
         name: input.name,
         active: job.activateNew,
         ...background,
+        ...lowerLevel,
         ...provenance,
         ...calibration,
         callouts: markers,
@@ -238,6 +252,7 @@ export async function importExtractedMap(
     outcome = 'created';
   } else {
     const imageChanged = existing.backgroundKey !== key;
+    const lowerChanged = lowerKey !== null && existing.lowerKey !== lowerKey;
     const calibrationChanged =
       input.overview !== null &&
       (existing.overviewPosX !== input.overview.posX ||
@@ -248,13 +263,16 @@ export async function importExtractedMap(
       where: { id: existing.id },
       data: {
         ...(imageChanged ? background : {}),
+        ...(lowerChanged ? lowerLevel : {}),
         ...provenance,
         ...calibration,
         ...(seedCallouts ? { callouts: markers } : {}),
       },
     });
     if (imageChanged) await releaseBackground(db, store, existing.backgroundKey);
-    outcome = imageChanged || calibrationChanged || seedCallouts ? 'updated' : 'unchanged';
+    if (lowerChanged) await releaseBackground(db, store, existing.lowerKey);
+    outcome =
+      imageChanged || lowerChanged || calibrationChanged || seedCallouts ? 'updated' : 'unchanged';
   }
 
   await db.$transaction(async (tx) => {
