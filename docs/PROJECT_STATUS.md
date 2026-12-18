@@ -1,8 +1,37 @@
 # État du projet
 
-Dernière mise à jour : 2026-12-17 (session 2, suite). Version : **0.2.1** (`VERSION`). Préproduction
-en 0.2.0 (conteneurs sains). La 0.2.1 ajoute l'**extraction automatique des radars** (service
-`map-extractor`, [ADR 0012](adr/0012-map-extraction-service.md)) : **non commitée, non déployée**.
+Dernière mise à jour : 2026-12-18 (session 2, suite). Version : **0.3.0-alpha.1** (`VERSION`).
+Préproduction en **0.2.1** (commit `a7c4def`, vérifié par `/api/v1/version`). Non commités, non
+déployés : le correctif du profil Steam (prévu en 0.2.2) et la **timeline** de la v0.3
+([ADR 0013](adr/0013-timeline-phases-and-keyframes.md)), livrés ensemble en 0.3.0-alpha.1.
+
+## 0.3.0-alpha.1 — timeline du Tactical Engine (vérifié le 18/12/2026)
+
+- Document v2 : phases (1–24 : nom, transition, notes) et images clés par phase (position,
+  orientation, visibilité). Document v1 accepté et converti (création, enregistrement, lecture),
+  sans migration de base. Spécification : [tactical-engine-v0.3.md](specifications/tactical-engine-v0.3.md).
+- Éditeur : barre de timeline (lecture animée, navigation, ajout), panneau « Phase »,
+  propriétés par phase, élément posé en phase k masqué avant k, raccourcis `Page ↑/↓` et `K`,
+  mouvement réduit respecté.
+- Tests : moteur 25/25 (dont 13 timeline), turbo 35/35, Prettier, intégration 39/39 (dont
+  conversion v1 et refus des images clés invalides), E2E 18/18 contre le build de production
+  (nouveau scénario timeline, 3 passages stables), captures 1440/820/390 px revues (phase 1 et
+  phase 2).
+- Corrigé au passage : l'E2E d'extraction n'était pas rejouable sur une base déjà utilisée
+  (historique des exécutions précédentes) ; il supprime désormais ses anciens travaux.
+- Reste en v0.3 : Briefing Mode, versionnement, variantes/embranchements, lasso,
+  alignement/distribution, étages des cartes (voir ROADMAP).
+
+## Profil Steam sans clé d'API (prévu 0.2.2, inclus dans 0.3.0-alpha.1)
+
+- Symptôme : « Bonjour 76561198… » au lieu du pseudo (aucune `STEAM_WEB_API_KEY` configurée).
+- Correctif : sans clé (ou si l'API officielle échoue), lecture du profil public
+  `steamcommunity.com/profiles/<id>/?xml=1` (pseudo, avatar) : réponse bornée à 256 Kio, sans
+  redirection, délai 4 s, SteamID vérifié, avatar limité à `*.steamstatic.com`. Profil relu à
+  chaque connexion : **se déconnecter puis se reconnecter** après déploiement.
+- Tests : 7 unitaires (CDATA, entités, avatar hors CDN, autre ID, erreurs, repli après 403),
+  intégration (connexion complète, pseudo et avatar enregistrés) ; essai réel sur l'ID d'exemple
+  de la documentation Valve.
 
 ## 0.2.1 — extraction des radars (vérifié le 17/12/2026)
 

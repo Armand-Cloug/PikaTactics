@@ -154,6 +154,93 @@ test.describe('Tactical Board', () => {
     await expect(page.getByRole('link', { name: 'E2E Exec B' })).toBeVisible();
   });
 
+  test('timeline : phases, déplacement par phase, apparition, lecture, persistance', async ({
+    page,
+    context,
+    baseURL,
+  }) => {
+    const session = await seedSession(PLANNER);
+    await signIn(context, baseURL!, session.token);
+    await page.goto('/fr/board');
+    await page.getByRole('button', { name: 'Nouvelle stratégie' }).first().click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByLabel('Titre').fill('E2E Timeline');
+    await dialog.getByLabel('Carte').selectOption({ label: 'Terrain d’entraînement (fictif)' });
+    await dialog.getByRole('button', { name: 'Créer et ouvrir' }).click();
+    await expect(page).toHaveURL(/\/fr\/board\/[a-z0-9]+$/, { timeout: 30_000 });
+    const strategyId = page.url().split('/').pop()!;
+
+    const phases = page.getByRole('list', { name: 'Phases' });
+    await expect(phases.getByRole('button')).toHaveCount(1);
+    await page.getByRole('button', { name: 'Joueur (P)' }).click();
+    await clickBoard(page, 500, 500);
+
+    // Phase 2 : même état de départ, le joueur y est déplacé (image clé).
+    await page.getByRole('button', { name: 'Ajouter une phase' }).click();
+    await expect(phases.getByRole('button', { name: /^2 Phase 2/ })).toHaveAttribute(
+      'aria-current',
+      'step',
+    );
+    await page.getByRole('button', { name: 'Sélection (V)' }).click();
+    await page.getByRole('button', { name: /^Joueur\s*T 1/ }).click();
+    for (let step = 0; step < 5; step += 1) await page.keyboard.press('Shift+ArrowRight');
+    const clear = page.getByRole('button', { name: 'Annuler les changements ici' });
+    await expect(clear).toBeVisible();
+    await page.getByLabel('Nom', { exact: true }).fill('Exec');
+    await page.getByLabel('Nom', { exact: true }).press('Enter');
+    await expect(phases.getByRole('button', { name: /^2 Exec/ })).toBeVisible();
+
+    // Fumigène posé en phase 2 : masqué en phase 1.
+    await page.getByRole('button', { name: 'Grenade (G)' }).click();
+    await clickBoard(page, 300, 300);
+    await page.getByRole('button', { name: 'Phase précédente' }).click();
+    await expect(phases.getByRole('button', { name: /^1 Phase 1/ })).toHaveAttribute(
+      'aria-current',
+      'step',
+    );
+    await page.getByRole('button', { name: /^Joueur\s*T 1/ }).click();
+    await expect(clear).toHaveCount(0);
+
+    // Lecture : bouton Arrêter pendant l'animation, fin sur la dernière phase.
+    await page.getByRole('button', { name: 'Lire les phases' }).click();
+    await expect(page.getByRole('button', { name: 'Arrêter la lecture' })).toBeVisible();
+    await expect(phases.getByRole('button', { name: /^2 Exec/ })).toHaveAttribute(
+      'aria-current',
+      'step',
+      { timeout: 10_000 },
+    );
+    await expect(page.getByRole('button', { name: 'Lire les phases' })).toBeVisible();
+
+    await page.keyboard.press('Control+s');
+    await expect(page.getByRole('status')).toHaveText(/Enregistré à/);
+    const stored = await e2eDatabase().strategy.findUniqueOrThrow({ where: { id: strategyId } });
+    const document = stored.document as {
+      elements: { id: string; type: string; x: number }[];
+      phases: { name: string; keyframes: Record<string, Record<string, unknown>> }[];
+    };
+    const player = document.elements.find((element) => element.type === 'player')!;
+    const smoke = document.elements.find((element) => element.type === 'grenade')!;
+    expect(document.phases.map((phase) => phase.name)).toEqual(['Phase 1', 'Exec']);
+    expect(document.phases[1]!.keyframes[player.id]).toMatchObject({ x: player.x + 50 });
+    expect(document.phases[0]!.keyframes[smoke.id]).toEqual({ hidden: true });
+    expect(document.phases[1]!.keyframes[smoke.id]).toEqual({ hidden: false });
+
+    await page.reload();
+    await expect(phases.getByRole('button')).toHaveCount(2);
+    // Canevas rendu côté client : l'éditeur est hydraté, raccourcis actifs.
+    await expect(
+      page
+        .getByRole('img', { name: /Tableau tactique/ })
+        .locator('canvas')
+        .first(),
+    ).toBeVisible();
+    await page.keyboard.press('PageDown');
+    await expect(phases.getByRole('button', { name: /^2 Exec/ })).toHaveAttribute(
+      'aria-current',
+      'step',
+    );
+  });
+
   test('administration : déclarer une carte, importer le radar, activer, placer un callout', async ({
     page,
     context,

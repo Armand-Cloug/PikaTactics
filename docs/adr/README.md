@@ -16,3 +16,4 @@ Format : contexte, décision, conséquences. Une décision remplacée est marqu�
 | 0010 | [Ressources du jeu (Valve) autorisées](0010-valve-game-assets.md)                                      | Acceptée |
 | 0011 | [Documents tactiques, révisions et fonds de carte importés](0011-tactical-documents-and-map-assets.md) | Acceptée |
 | 0012 | [Extraction automatique des radars : service map-extractor](0012-map-extraction-service.md)            | Acceptée |
+| 0013 | [Timeline : phases et images clés différentielles](0013-timeline-phases-and-keyframes.md)              | Acceptée |

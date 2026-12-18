@@ -49,7 +49,7 @@ const envSchema = z
         'MAP_EXTRACTOR_TOKEN : 32 caractères minimum',
       ),
 
-    /** Clé Steam Web API (optionnelle) : nom et avatar publics. Sans clé, le SteamID est affiché. */
+    /** Clé Steam Web API (optionnelle). Sans clé : profil public steamcommunity.com (pseudo, avatar). */
     STEAM_WEB_API_KEY: z
       .string()
       .optional()

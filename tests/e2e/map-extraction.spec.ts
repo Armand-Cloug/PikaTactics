@@ -42,6 +42,10 @@ test.beforeAll(async () => {
     data: { status: 'CANCELLED', finishedAt: new Date() },
   });
   await db.gameMap.deleteMany({ where: { slug: SLUG } });
+  // Historique des exécutions précédentes de ce test (résumés identiques).
+  await db.mapExtractionJob.deleteMany({
+    where: { requestedBy: { steamId64: ADMIN.steamId64 } },
+  });
 });
 
 test.afterAll(async () => {

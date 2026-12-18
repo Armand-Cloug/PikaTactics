@@ -7,6 +7,7 @@ import {
   type Layer,
   type Side,
 } from './document';
+import { copyKeyframes, pruneKeyframes } from './keyframe-utils';
 
 /**
  * Commandes pures : chaque fonction retourne un nouveau document (jamais de
@@ -56,7 +57,9 @@ export function removeElements(document: BoardDocument, ids: readonly string[]):
   if (ids.length === 0) return document;
   const remove = new Set(ids);
   const elements = document.elements.filter((element) => !remove.has(element.id));
-  return elements.length === document.elements.length ? document : { ...document, elements };
+  return elements.length === document.elements.length
+    ? document
+    : pruneKeyframes({ ...document, elements });
 }
 
 function translate(element: BoardElement, dx: number, dy: number): BoardElement {
@@ -110,12 +113,19 @@ export function duplicateElements(
     (element) => ids.includes(element.id) && isEditableLayer(document, element.layerId),
   );
   const room = DOCUMENT_LIMITS.elements - document.elements.length;
-  const copies = source
+  const pairs = source
     .slice(0, Math.max(0, room))
-    .map((element) => ({ ...translate(element, offset, offset), id: createId() }));
-  if (copies.length === 0) return { document, ids: [] };
+    .map(
+      (element) => [element, { ...translate(element, offset, offset), id: createId() }] as const,
+    );
+  if (pairs.length === 0) return { document, ids: [] };
+  const copies = pairs.map(([, copy]) => copy);
   return {
-    document: { ...document, elements: [...document.elements, ...copies] },
+    document: copyKeyframes(
+      { ...document, elements: [...document.elements, ...copies] },
+      pairs.map(([element, copy]) => [element.id, copy.id] as const),
+      offset,
+    ),
     ids: copies.map((copy) => copy.id),
   };
 }
@@ -162,11 +172,11 @@ export function updateLayer(
 /** Supprime un calque et ses éléments (le dernier calque est conservé). */
 export function removeLayer(document: BoardDocument, id: string): BoardDocument {
   if (document.layers.length <= 1 || !getLayer(document, id)) return document;
-  return {
+  return pruneKeyframes({
     ...document,
     layers: document.layers.filter((layer) => layer.id !== id),
     elements: document.elements.filter((element) => element.layerId !== id),
-  };
+  });
 }
 
 /** Monte (vers le dessus) ou descend un calque dans l'ordre d'affichage. */

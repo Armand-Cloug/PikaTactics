@@ -243,14 +243,15 @@
     "services": "Services",
     "database": "MariaDB",
     "cache": "Redis",
-    "steamApi": "Steam Web API",
+    "steamApi": "Steam profile",
     "leetify": "Leetify",
     "status": {
       "ok": "Operational",
       "error": "Failing",
       "configured": "Configured",
       "not_configured": "Not configured",
-      "not_implemented": "Not implemented (v0.7)"
+      "not_implemented": "Not implemented (v0.7)",
+      "public_profile": "Public profile (no key)"
     },
     "counts": {
       "users": "Users",
@@ -503,12 +504,44 @@
       "delete": "Delete selection",
       "duplicate": "Duplicate selection",
       "nudge": "Move selection (Shift: ×10)",
-      "escape": "Deselect / Select tool"
+      "escape": "Deselect / Select tool",
+      "phases": "Previous / next phase",
+      "play": "Play / stop the timeline"
     },
     "detailsTitle": "Strategy details",
     "detailsDescription": "Title, side, description and tags.",
     "deleteStrategy": "Delete strategy",
-    "backToPlaybook": "Playbook"
+    "backToPlaybook": "Playbook",
+    "timeline": {
+      "label": "Timeline",
+      "phases": "Phases",
+      "phase": "Phase",
+      "play": "Play phases",
+      "stop": "Stop playback",
+      "previous": "Previous phase",
+      "next": "Next phase",
+      "position": "Phase {current} / {total}",
+      "add": "Phase",
+      "addHint": "Add a phase after the current one (same starting state)",
+      "newPhase": "Phase {number}",
+      "limit": "{max} phase limit reached.",
+      "name": "Name",
+      "duration": "Transition",
+      "durationHint": "Animation length from the previous phase.",
+      "durationFirst": "First phase: no transition.",
+      "seconds": "{value} s",
+      "notes": "Phase notes",
+      "notesPlaceholder": "Calls, timings, instructions…",
+      "moveLeft": "Move phase earlier",
+      "moveRight": "Move phase later",
+      "delete": "Delete phase",
+      "phaseHint": "Position, facing and visibility changed here apply from this phase on. Other settings apply to every phase.",
+      "hiddenHere": "Hidden at this phase.",
+      "hideFrom": "Hide from here",
+      "showFrom": "Show from here",
+      "clearKeyframe": "Undo changes here",
+      "addLabel": "Add a phase"
+    }
   },
   "adminMaps": {
     "tab": "Maps",

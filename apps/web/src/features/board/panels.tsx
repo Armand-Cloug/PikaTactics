@@ -7,22 +7,32 @@ import {
   OBJECT_KINDS,
   SIDES,
   addLayer,
+  clearKeyframes,
   duplicateElements,
+  hasKeyframe,
   isEditableLayer,
   moveLayer,
+  movePhase,
   removeElements,
   removeLayer,
+  removePhase,
   reorderElement,
+  resolveScene,
+  setHiddenAtPhase,
+  setRotationAtPhase,
   updateElement,
   updateLayer,
+  updatePhase,
   type BoardColor,
   type BoardElement,
   type ElementPatch,
 } from '@pika-tactics/tactical-engine';
-import { Button, Input, Label, NativeSelect, cn } from '@pika-tactics/ui';
+import { Button, Input, Label, NativeSelect, Textarea, cn } from '@pika-tactics/ui';
 import {
   BringToFront,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   ChevronUp,
   Copy,
   Eye,
@@ -30,11 +40,12 @@ import {
   Lock,
   LockOpen,
   Plus,
+  RotateCcw,
   SendToBack,
   Trash2,
 } from 'lucide-react';
-import { useTranslations } from 'next-intl';
-import { useId, useState, type ReactNode } from 'react';
+import { useFormatter, useTranslations } from 'next-intl';
+import { useId, useMemo, useState, type ReactNode } from 'react';
 import { BOARD_COLORS } from './palette';
 import { selectDocument, useBoard, useBoardApi, type Tool } from './store';
 
@@ -314,8 +325,19 @@ export function InspectorPanel() {
   const document = useBoard(selectDocument);
   const selection = useBoard((state) => state.selection);
   const readOnly = useBoard((state) => state.readOnly);
+  const phaseIndex = useBoard((state) => state.phaseIndex);
   const elements = document.elements.filter((element) => selection.includes(element.id));
   const [element] = elements;
+  // État des éléments sélectionnés à la phase affichée.
+  const scene = useMemo(
+    () =>
+      new Map(
+        resolveScene(document, phaseIndex)
+          .filter((item) => selection.includes(item.id))
+          .map((item) => [item.id, item]),
+      ),
+    [document, phaseIndex, selection],
+  );
 
   function apply(next: typeof document, ids?: string[]) {
     api.getState().apply(next, ids);
@@ -335,6 +357,41 @@ export function InspectorPanel() {
 
   const locked = !elements.every((item) => isEditableLayer(document, item.layerId));
   const disabled = readOnly || locked;
+  const allHidden = elements.every((item) => scene.get(item.id)?.hidden);
+  const changedHere =
+    phaseIndex > 0 && elements.some((item) => hasKeyframe(document, phaseIndex, item.id));
+  const phaseActions = (
+    <div className="grid gap-1.5 border-t border-line pt-2.5">
+      {phaseIndex > 0 ? <p className="text-xs text-fg-2">{t('timeline.phaseHint')}</p> : null}
+      {allHidden ? (
+        <p className="text-xs font-medium text-accent">{t('timeline.hiddenHere')}</p>
+      ) : null}
+      <div className="flex flex-wrap gap-1.5">
+        <Button
+          size="sm"
+          variant="secondary"
+          className="h-auto min-h-8 whitespace-normal py-1.5 text-left"
+          disabled={disabled}
+          onClick={() => apply(setHiddenAtPhase(document, phaseIndex, selection, !allHidden))}
+        >
+          {allHidden ? <Eye aria-hidden /> : <EyeOff aria-hidden />}
+          {allHidden ? t('timeline.showFrom') : t('timeline.hideFrom')}
+        </Button>
+        {changedHere ? (
+          <Button
+            size="sm"
+            variant="ghost"
+            className="h-auto min-h-8 whitespace-normal py-1.5 text-left"
+            disabled={disabled}
+            onClick={() => apply(clearKeyframes(document, phaseIndex, selection))}
+          >
+            <RotateCcw aria-hidden />
+            {t('timeline.clearKeyframe')}
+          </Button>
+        ) : null}
+      </div>
+    </div>
+  );
   const actions = (
     <div className="flex flex-wrap gap-1.5 pt-1">
       <Button
@@ -365,7 +422,10 @@ export function InspectorPanel() {
     return (
       <PanelSection title={t('inspector')}>
         <p className="mb-2 text-sm text-fg">{t('multiSelection', { count: elements.length })}</p>
-        {actions}
+        <div className="grid gap-2.5">
+          {actions}
+          {phaseActions}
+        </div>
       </PanelSection>
     );
   }
@@ -412,11 +472,20 @@ export function InspectorPanel() {
                   id={id}
                   className="h-8 text-sm"
                   disabled={disabled}
-                  value={element.rotation === null ? 'none' : String(element.rotation)}
+                  value={(() => {
+                    const current = scene.get(element.id);
+                    const rotation = current?.type === 'player' ? current.rotation : null;
+                    return rotation === null ? 'none' : String(rotation);
+                  })()}
                   onChange={(event) =>
-                    patch({
-                      rotation: event.target.value === 'none' ? null : Number(event.target.value),
-                    })
+                    apply(
+                      setRotationAtPhase(
+                        document,
+                        phaseIndex,
+                        element.id,
+                        event.target.value === 'none' ? null : Number(event.target.value),
+                      ),
+                    )
                   }
                 >
                   <option value="none">{t('noRotation')}</option>
@@ -597,6 +666,169 @@ export function InspectorPanel() {
           </Button>
         </div>
         {actions}
+        {phaseActions}
+      </div>
+    </PanelSection>
+  );
+}
+
+/** Durées de transition proposées (ms). */
+const PHASE_DURATIONS = [
+  0, 500, 1000, 1500, 2000, 3000, 4000, 5000, 7500, 10_000, 15_000, 20_000, 30_000,
+];
+
+/** Champ multiligne validé à la sortie (une seule entrée d'historique par saisie). */
+function CommitTextarea({
+  value,
+  maxLength,
+  onCommit,
+  disabled,
+  id,
+  placeholder,
+}: {
+  value: string;
+  maxLength: number;
+  onCommit: (value: string) => void;
+  disabled?: boolean;
+  id?: string;
+  placeholder?: string;
+}) {
+  const [draft, setDraft] = useState(value);
+  const [source, setSource] = useState(value);
+  if (source !== value) {
+    setSource(value);
+    setDraft(value);
+  }
+  return (
+    <Textarea
+      id={id}
+      value={draft}
+      maxLength={maxLength}
+      disabled={disabled}
+      placeholder={placeholder}
+      rows={3}
+      className="min-h-20 text-sm"
+      onChange={(event) => setDraft(event.target.value)}
+      onBlur={() => draft !== value && onCommit(draft)}
+      onKeyDown={(event) => {
+        if (event.key === 'Escape') {
+          setDraft(value);
+          (event.target as HTMLTextAreaElement).blur();
+        }
+      }}
+    />
+  );
+}
+
+export function PhasePanel() {
+  const t = useTranslations('board.timeline');
+  const format = useFormatter();
+  const api = useBoardApi();
+  const document = useBoard(selectDocument);
+  const phaseIndex = useBoard((state) => state.phaseIndex);
+  const readOnly = useBoard((state) => state.readOnly);
+  const phase = document.phases[phaseIndex];
+  const notesId = useId();
+  if (!phase) return null;
+  const count = document.phases.length;
+  const durations = PHASE_DURATIONS.includes(phase.duration)
+    ? PHASE_DURATIONS
+    : [...PHASE_DURATIONS, phase.duration].sort((a, b) => a - b);
+
+  function apply(next: typeof document, index = phaseIndex) {
+    const state = api.getState();
+    state.apply(next);
+    if (index !== state.phaseIndex) state.setPhase(index);
+  }
+
+  return (
+    <PanelSection title={`${t('phase')} ${phaseIndex + 1} · ${phase.name}`}>
+      <div className="grid gap-2.5">
+        <Row label={t('name')}>
+          {(id) => (
+            <CommitInput
+              id={id}
+              value={phase.name}
+              maxLength={DOCUMENT_LIMITS.phaseName}
+              disabled={readOnly}
+              onCommit={(name) => {
+                const value = name.replace(/\s+/g, ' ').trim();
+                if (value) apply(updatePhase(document, phase.id, { name: value }));
+              }}
+            />
+          )}
+        </Row>
+        <Row label={t('duration')}>
+          {(id) => (
+            <NativeSelect
+              id={id}
+              className="h-8 text-sm"
+              disabled={readOnly || phaseIndex === 0}
+              value={String(phase.duration)}
+              aria-describedby={`${id}-hint`}
+              onChange={(event) =>
+                apply(updatePhase(document, phase.id, { duration: Number(event.target.value) }))
+              }
+            >
+              {durations.map((duration) => (
+                <option key={duration} value={duration}>
+                  {t('seconds', {
+                    value: format.number(duration / 1000, { maximumFractionDigits: 1 }),
+                  })}
+                </option>
+              ))}
+            </NativeSelect>
+          )}
+        </Row>
+        <p className="-mt-1 text-xs text-fg-2">
+          {phaseIndex === 0 ? t('durationFirst') : t('durationHint')}
+        </p>
+        <div className="grid gap-1.5">
+          <Label htmlFor={notesId} className="text-xs text-fg-2">
+            {t('notes')}
+          </Label>
+          <CommitTextarea
+            id={notesId}
+            value={phase.notes}
+            maxLength={DOCUMENT_LIMITS.phaseNotes}
+            disabled={readOnly}
+            placeholder={readOnly ? undefined : t('notesPlaceholder')}
+            onCommit={(notes) => apply(updatePhase(document, phase.id, { notes: notes.trim() }))}
+          />
+        </div>
+        {!readOnly ? (
+          <div className="flex flex-wrap gap-1.5">
+            <Button
+              size="icon"
+              variant="ghost"
+              aria-label={t('moveLeft')}
+              title={t('moveLeft')}
+              disabled={phaseIndex === 0}
+              onClick={() => apply(movePhase(document, phase.id, 'left'), phaseIndex - 1)}
+            >
+              <ChevronLeft aria-hidden />
+            </Button>
+            <Button
+              size="icon"
+              variant="ghost"
+              aria-label={t('moveRight')}
+              title={t('moveRight')}
+              disabled={phaseIndex >= count - 1}
+              onClick={() => apply(movePhase(document, phase.id, 'right'), phaseIndex + 1)}
+            >
+              <ChevronRight aria-hidden />
+            </Button>
+            <Button
+              size="sm"
+              variant="danger"
+              disabled={count <= 1}
+              onClick={() => apply(removePhase(document, phase.id), Math.max(0, phaseIndex - 1))}
+            >
+              <Trash2 aria-hidden />
+              {t('delete')}
+            </Button>
+          </div>
+        ) : null}
       </div>
     </PanelSection>
   );

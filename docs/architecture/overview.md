@@ -61,8 +61,9 @@
    contrôle strict de l'assertion (`ns`, `mode`, `op_endpoint`, `return_to` exact, `claimed_id` =
    `identity` au format Steam, champs signés, âge du nonce ≤ 5 min), anti-rejeu du nonce (Redis),
    puis **vérification directe** `check_authentication` auprès de Steam.
-3. Profil public facultatif via Steam Web API (`STEAM_WEB_API_KEY`), avatar limité à
-   `*.steamstatic.com`.
+3. Pseudo et avatar Steam, relus à chaque connexion : API officielle si `STEAM_WEB_API_KEY` est
+   définie, sinon (ou en cas d'échec) profil public `steamcommunity.com/profiles/<id>?xml=1`.
+   Avatar limité à `*.steamstatic.com` ; en cas d'échec, le SteamID64 est affiché.
 4. Création/mise à jour de l'utilisateur, session, audit `auth.login`, redirection vers `returnTo`
    (chemin local validé uniquement).
 

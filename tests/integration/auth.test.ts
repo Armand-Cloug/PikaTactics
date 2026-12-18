@@ -3,6 +3,8 @@ import { createHarness, createUser, CSRF, PUBLIC_URL, resetData, type Harness } 
 
 const STEAM_ID = '76561197960287930';
 const VALID = 'ns:http://specs.openid.net/auth/2.0\nis_valid:true\n';
+/** Profil public Steam simulé (format de steamcommunity.com/profiles/<id>?xml=1). */
+const PROFILE = `<profile><steamID64>${STEAM_ID}</steamID64><steamID><![CDATA[Pika Player]]></steamID><avatarFull><![CDATA[https://avatars.steamstatic.com/test_full.jpg]]></avatarFull></profile>`;
 
 function cookieValue(setCookie: string | string[] | undefined, name: string): string | undefined {
   const list = Array.isArray(setCookie) ? setCookie : setCookie ? [setCookie] : [];
@@ -43,7 +45,11 @@ describe('authentification Steam et sessions', () => {
   beforeEach(async () => {
     await resetData(h);
     h.steam.mockReset();
-    h.steam.mockImplementation(async () => new Response(VALID));
+    h.steam.mockImplementation(async (url) =>
+      url.startsWith('https://steamcommunity.com/profiles/')
+        ? new Response(PROFILE)
+        : new Response(VALID),
+    );
   });
 
   async function startLogin(returnTo = '/en/teams') {
@@ -68,12 +74,18 @@ describe('authentification Steam et sessions', () => {
     expect(callback.headers.location).toBe(`${PUBLIC_URL}/en/teams`);
     const token = cookieValue(callback.headers['set-cookie'], 'pika_session');
     expect(token).toMatch(/^[A-Za-z0-9_-]{43}$/);
-    expect(h.steam).toHaveBeenCalledTimes(1);
+    // Vérification OpenID puis profil public (pas de clé Steam Web API configurée).
+    expect(h.steam).toHaveBeenCalledTimes(2);
+    expect(h.steam.mock.calls[1]?.[0]).toBe(
+      `https://steamcommunity.com/profiles/${STEAM_ID}/?xml=1`,
+    );
 
     const user = await h.db.user.findUniqueOrThrow({
       where: { steamId64: STEAM_ID },
       include: { preference: true },
     });
+    expect(user.personaName).toBe('Pika Player');
+    expect(user.avatarUrl).toBe('https://avatars.steamstatic.com/test_full.jpg');
     expect(user.platformRole).toBe('USER');
     expect(user.preference?.locale).toBe('en');
     const stored = await h.db.session.findFirstOrThrow({ where: { userId: user.id } });

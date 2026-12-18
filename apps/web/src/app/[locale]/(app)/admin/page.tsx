@@ -9,7 +9,7 @@ interface SystemStatus {
   services: {
     database: 'ok' | 'error';
     cache: 'ok' | 'error';
-    steamProfileApi: 'configured' | 'not_configured';
+    steamProfileApi: 'configured' | 'public_profile';
     leetify: 'not_implemented';
   };
   counts: { users: number; activeSessions: number; teams: number };
@@ -21,6 +21,7 @@ const TONE = {
   configured: 'success',
   error: 'danger',
   not_configured: 'neutral',
+  public_profile: 'neutral',
   not_implemented: 'neutral',
 } as const;
 

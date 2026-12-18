@@ -3,14 +3,16 @@
 import {
   BOARD_SIZE,
   DOCUMENT_LIMITS,
-  addElement,
+  addElementAtPhase,
   clampCoordinate,
   createId,
   isEditableLayer,
   nextPlayerLabel,
   removeElements,
+  interpolateScene,
+  resolveScene,
   simplifyPoints,
-  translateElements,
+  translateAtPhase,
   updateElement,
   type BoardElement,
 } from '@pika-tactics/tactical-engine';
@@ -466,6 +468,16 @@ export default function BoardStage({
   const view = useBoard((state) => state.view);
   const readOnly = useBoard((state) => state.readOnly);
   const showCallouts = useBoard((state) => state.showCallouts);
+  const phaseIndex = useBoard((state) => state.phaseIndex);
+  const playback = useBoard((state) => state.playback);
+  // État affiché : phase courante, ou transition interpolée pendant la lecture.
+  const scene = useMemo(
+    () =>
+      playback
+        ? interpolateScene(document, playback.toIndex, playback.progress)
+        : resolveScene(document, phaseIndex),
+    [document, phaseIndex, playback],
+  );
 
   const containerRef = useRef<HTMLDivElement>(null);
   const nodes = useRef(new Map<string, Konva.Group>());
@@ -515,7 +527,7 @@ export default function BoardStage({
   const stageY = baseY + view.y;
 
   const panning = tool === 'pan' || spaceHeld;
-  const editable = !readOnly;
+  const editable = !readOnly && !playback;
 
   function boardPoint(stage: Konva.Stage): Point | null {
     const point = stage.getRelativePointerPosition();
@@ -531,7 +543,7 @@ export default function BoardStage({
       return;
     }
     if (!isEditableLayer(current, element.layerId)) return;
-    state.apply(addElement(current, element));
+    state.apply(addElementAtPhase(current, state.phaseIndex, element));
   }
 
   function onPointerDown(event: KonvaEventObject<MouseEvent | TouchEvent>) {
@@ -737,7 +749,9 @@ export default function BoardStage({
     for (const other of ids) nodes.current.get(other)?.position({ x: 0, y: 0 });
     setDragging(false);
     const state = api.getState();
-    state.apply(translateElements(state.history.present, ids, Math.round(x), Math.round(y)));
+    state.apply(
+      translateAtPhase(state.history.present, state.phaseIndex, ids, Math.round(x), Math.round(y)),
+    );
   }
 
   function onElementDoubleClick(element: BoardElement) {
@@ -826,8 +840,10 @@ export default function BoardStage({
             {document.layers.map((layer) =>
               layer.visible ? (
                 <Group key={layer.id}>
-                  {document.elements
-                    .filter((element) => element.layerId === layer.id)
+                  {scene
+                    .filter(
+                      (element) => element.layerId === layer.id && (editable || !element.hidden),
+                    )
                     .map((element) => {
                       const canDrag = editable && tool === 'select' && !panning && !layer.locked;
                       return (
@@ -846,7 +862,11 @@ export default function BoardStage({
                           onDragStart={() => setDragging(true)}
                           onDragMove={(event) => onDragMove(event, element.id)}
                           onDragEnd={(event) => onDragEnd(event, element.id)}
-                          opacity={layer.locked ? 0.85 : 1}
+                          opacity={
+                            element.opacity *
+                            (layer.locked ? 0.85 : 1) *
+                            (element.hidden ? 0.25 : 1)
+                          }
                         >
                           <ElementShape element={element} />
                         </Group>
@@ -858,7 +878,7 @@ export default function BoardStage({
           </Layer>
           <Layer listening={false}>
             {!dragging
-              ? document.elements
+              ? scene
                   .filter(
                     (element) =>
                       selected.has(element.id) && layerById.get(element.layerId)?.visible,

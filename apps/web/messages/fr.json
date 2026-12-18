@@ -243,14 +243,15 @@
     "services": "Services",
     "database": "MariaDB",
     "cache": "Redis",
-    "steamApi": "Steam Web API",
+    "steamApi": "Profil Steam",
     "leetify": "Leetify",
     "status": {
       "ok": "Opérationnel",
       "error": "En erreur",
       "configured": "Configurée",
       "not_configured": "Non configurée",
-      "not_implemented": "Non implémenté (v0.7)"
+      "not_implemented": "Non implémenté (v0.7)",
+      "public_profile": "Profil public (sans clé)"
     },
     "counts": {
       "users": "Utilisateurs",
@@ -503,12 +504,44 @@
       "delete": "Supprimer la sélection",
       "duplicate": "Dupliquer la sélection",
       "nudge": "Déplacer la sélection (Maj : ×10)",
-      "escape": "Désélectionner / outil Sélection"
+      "escape": "Désélectionner / outil Sélection",
+      "phases": "Phase précédente / suivante",
+      "play": "Lire / arrêter la timeline"
     },
     "detailsTitle": "Détails de la stratégie",
     "detailsDescription": "Titre, camp, description et tags.",
     "deleteStrategy": "Supprimer la stratégie",
-    "backToPlaybook": "Playbook"
+    "backToPlaybook": "Playbook",
+    "timeline": {
+      "label": "Timeline",
+      "phases": "Phases",
+      "phase": "Phase",
+      "play": "Lire les phases",
+      "stop": "Arrêter la lecture",
+      "previous": "Phase précédente",
+      "next": "Phase suivante",
+      "position": "Phase {current} / {total}",
+      "add": "Phase",
+      "addHint": "Ajouter une phase après la phase affichée (même état de départ)",
+      "newPhase": "Phase {number}",
+      "limit": "Limite de {max} phases atteinte.",
+      "name": "Nom",
+      "duration": "Transition",
+      "durationHint": "Durée de l’animation depuis la phase précédente.",
+      "durationFirst": "Première phase : pas de transition.",
+      "seconds": "{value} s",
+      "notes": "Notes de la phase",
+      "notesPlaceholder": "Consignes, timings, appels…",
+      "moveLeft": "Déplacer la phase avant",
+      "moveRight": "Déplacer la phase après",
+      "delete": "Supprimer la phase",
+      "phaseHint": "Position, orientation et visibilité modifiées ici s’appliquent à partir de cette phase. Les autres réglages valent pour toutes les phases.",
+      "hiddenHere": "Masqué à cette phase.",
+      "hideFrom": "Masquer à partir d’ici",
+      "showFrom": "Afficher à partir d’ici",
+      "clearKeyframe": "Annuler les changements ici",
+      "addLabel": "Ajouter une phase"
+    }
   },
   "adminMaps": {
     "tab": "Cartes",

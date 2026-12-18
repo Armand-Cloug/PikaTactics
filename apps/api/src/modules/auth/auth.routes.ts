@@ -12,7 +12,7 @@ import { requireAuth } from '../../middleware/guards';
 import { clearSessionCookie, setSessionCookie } from '../../plugins/security';
 import { currentUserSchema } from '../users/users.schemas';
 import { getCurrentUser } from '../users/users.service';
-import { fetchSteamProfile } from './steam-profile';
+import { loadSteamProfile } from './steam-profile';
 import { buildSteamLoginUrl, SteamAuthError, verifySteamAssertion } from './steam-openid';
 
 const STATE_TTL_SECONDS = 600;
@@ -137,9 +137,7 @@ export async function authRoutes(fastify: FastifyInstance): Promise<void> {
       }
 
       // 4. Profil public Steam (optionnel, non bloquant).
-      const profile = env.STEAM_WEB_API_KEY
-        ? await fetchSteamProfile(steamId64, env.STEAM_WEB_API_KEY, app.fetchImpl)
-        : null;
+      const profile = await loadSteamProfile(steamId64, env.STEAM_WEB_API_KEY, app.fetchImpl);
 
       const user = await app.db.user.upsert({
         where: { steamId64 },

@@ -3,7 +3,7 @@
   "info": {
     "title": "Pika Tactics API",
     "description": "API REST de Pika Tactics. Authentification par cookie de session (Steam OpenID). Les mutations exigent l’en-tête `x-pika-csrf: 1`.",
-    "version": "0.2.1"
+    "version": "0.3.0-alpha.1"
   },
   "components": {
     "securitySchemes": {
@@ -1187,7 +1187,7 @@
                       "schemaVersion": {
                         "type": "number",
                         "enum": [
-                          1
+                          2
                         ]
                       },
                       "layers": {
@@ -1593,12 +1593,86 @@
                             }
                           ]
                         }
+                      },
+                      "phases": {
+                        "minItems": 1,
+                        "maxItems": 24,
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "pattern": "^[A-Za-z0-9_-]{1,32}$"
+                            },
+                            "name": {
+                              "type": "string",
+                              "maxLength": 80
+                            },
+                            "duration": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 30000
+                            },
+                            "notes": {
+                              "type": "string",
+                              "maxLength": 2000
+                            },
+                            "keyframes": {
+                              "type": "object",
+                              "propertyNames": {
+                                "type": "string",
+                                "pattern": "^[A-Za-z0-9_-]{1,32}$"
+                              },
+                              "additionalProperties": {
+                                "type": "object",
+                                "properties": {
+                                  "x": {
+                                    "type": "number",
+                                    "minimum": 0,
+                                    "maximum": 1024
+                                  },
+                                  "y": {
+                                    "type": "number",
+                                    "minimum": 0,
+                                    "maximum": 1024
+                                  },
+                                  "rotation": {
+                                    "anyOf": [
+                                      {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 359
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "hidden": {
+                                    "type": "boolean"
+                                  }
+                                },
+                                "additionalProperties": false
+                              }
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "name",
+                            "duration",
+                            "notes",
+                            "keyframes"
+                          ],
+                          "additionalProperties": false
+                        }
                       }
                     },
                     "required": [
                       "schemaVersion",
                       "layers",
-                      "elements"
+                      "elements",
+                      "phases"
                     ],
                     "additionalProperties": false
                   }
@@ -2734,7 +2808,7 @@
                       "schemaVersion": {
                         "type": "number",
                         "enum": [
-                          1
+                          2
                         ]
                       },
                       "layers": {
@@ -3140,12 +3214,86 @@
                             }
                           ]
                         }
+                      },
+                      "phases": {
+                        "minItems": 1,
+                        "maxItems": 24,
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "pattern": "^[A-Za-z0-9_-]{1,32}$"
+                            },
+                            "name": {
+                              "type": "string",
+                              "maxLength": 80
+                            },
+                            "duration": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 30000
+                            },
+                            "notes": {
+                              "type": "string",
+                              "maxLength": 2000
+                            },
+                            "keyframes": {
+                              "type": "object",
+                              "propertyNames": {
+                                "type": "string",
+                                "pattern": "^[A-Za-z0-9_-]{1,32}$"
+                              },
+                              "additionalProperties": {
+                                "type": "object",
+                                "properties": {
+                                  "x": {
+                                    "type": "number",
+                                    "minimum": 0,
+                                    "maximum": 1024
+                                  },
+                                  "y": {
+                                    "type": "number",
+                                    "minimum": 0,
+                                    "maximum": 1024
+                                  },
+                                  "rotation": {
+                                    "anyOf": [
+                                      {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 359
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "hidden": {
+                                    "type": "boolean"
+                                  }
+                                },
+                                "additionalProperties": false
+                              }
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "name",
+                            "duration",
+                            "notes",
+                            "keyframes"
+                          ],
+                          "additionalProperties": false
+                        }
                       }
                     },
                     "required": [
                       "schemaVersion",
                       "layers",
-                      "elements"
+                      "elements",
+                      "phases"
                     ],
                     "additionalProperties": false
                   }
@@ -3605,7 +3753,7 @@
                       "schemaVersion": {
                         "type": "number",
                         "enum": [
-                          1
+                          2
                         ]
                       },
                       "layers": {
@@ -4011,12 +4159,86 @@
                             }
                           ]
                         }
+                      },
+                      "phases": {
+                        "minItems": 1,
+                        "maxItems": 24,
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "pattern": "^[A-Za-z0-9_-]{1,32}$"
+                            },
+                            "name": {
+                              "type": "string",
+                              "maxLength": 80
+                            },
+                            "duration": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 30000
+                            },
+                            "notes": {
+                              "type": "string",
+                              "maxLength": 2000
+                            },
+                            "keyframes": {
+                              "type": "object",
+                              "propertyNames": {
+                                "type": "string",
+                                "pattern": "^[A-Za-z0-9_-]{1,32}$"
+                              },
+                              "additionalProperties": {
+                                "type": "object",
+                                "properties": {
+                                  "x": {
+                                    "type": "number",
+                                    "minimum": 0,
+                                    "maximum": 1024
+                                  },
+                                  "y": {
+                                    "type": "number",
+                                    "minimum": 0,
+                                    "maximum": 1024
+                                  },
+                                  "rotation": {
+                                    "anyOf": [
+                                      {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 359
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "hidden": {
+                                    "type": "boolean"
+                                  }
+                                },
+                                "additionalProperties": false
+                              }
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "name",
+                            "duration",
+                            "notes",
+                            "keyframes"
+                          ],
+                          "additionalProperties": false
+                        }
                       }
                     },
                     "required": [
                       "schemaVersion",
                       "layers",
-                      "elements"
+                      "elements",
+                      "phases"
                     ],
                     "additionalProperties": false
                   }

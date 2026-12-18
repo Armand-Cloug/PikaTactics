@@ -274,6 +274,84 @@ describe('stratégies', () => {
     expect(unknownMap.statusCode).toBe(400);
   });
 
+  it('timeline : document v1 converti, phases enregistrées, image clé invalide refusée', async () => {
+    const user = await createUser(h);
+    const base = documentFixture();
+    const layerId = base.layers[2]?.id ?? '';
+    const player = {
+      id: 'p1',
+      layerId,
+      type: 'player',
+      side: 'T',
+      label: '1',
+      x: 100,
+      y: 100,
+      rotation: null,
+    };
+    const { phases: _phases, ...v1 } = { ...base, schemaVersion: 1, elements: [player] };
+    const created = await h.app.inject({
+      method: 'POST',
+      url: '/api/v1/users/me/strategies',
+      headers: { cookie: user.cookie, ...CSRF },
+      payload: { title: 'Ancien format', mapSlug: FICTIONAL, side: 'T', document: v1 },
+    });
+    expect(created.statusCode).toBe(201);
+    const url = `/api/v1/strategies/${created.json().id}`;
+    const detail = (
+      await h.app.inject({ method: 'GET', url, headers: { cookie: user.cookie } })
+    ).json().document;
+    expect(detail).toMatchObject({ schemaVersion: 2, elements: [player] });
+    expect(detail.phases).toHaveLength(1);
+
+    const phases = [
+      ...detail.phases,
+      {
+        id: 'exec',
+        name: 'Exec',
+        duration: 1500,
+        notes: 'Smoke CT\nFlash A',
+        keyframes: { p1: { x: 400, rotation: 90 } },
+      },
+    ];
+    const saved = await h.app.inject({
+      method: 'PATCH',
+      url,
+      headers: { cookie: user.cookie, ...CSRF },
+      payload: { revision: 1, document: { ...detail, phases } },
+    });
+    expect(saved.statusCode).toBe(200);
+    const stored = await h.db.strategy.findUniqueOrThrow({ where: { id: created.json().id } });
+    expect((stored.document as { phases: unknown[] }).phases[1]).toMatchObject({
+      name: 'Exec',
+      keyframes: { p1: { x: 400, rotation: 90 } },
+    });
+
+    for (const keyframes of [
+      { ghost: { hidden: true } },
+      { p1: { x: 99_999 } },
+      { p1: { color: 'red' } },
+    ]) {
+      const invalid = await h.app.inject({
+        method: 'PATCH',
+        url,
+        headers: { cookie: user.cookie, ...CSRF },
+        payload: {
+          revision: 2,
+          document: { ...detail, phases: [{ ...phases[1], keyframes }] },
+        },
+      });
+      expect(invalid.statusCode).toBe(400);
+    }
+    const tooMany = Array.from({ length: 25 }, (_, index) => ({ ...phases[0], id: `ph${index}` }));
+    const rejected = await h.app.inject({
+      method: 'PATCH',
+      url,
+      headers: { cookie: user.cookie, ...CSRF },
+      payload: { revision: 2, document: { ...detail, phases: tooMany } },
+    });
+    expect(rejected.statusCode).toBe(400);
+  });
+
   it('droits : non-membre 404, joueur ne voit que le publié, publication réservée', async () => {
     const { owner, analyst, player, outsider } = await setupTeam();
     const strategy = (

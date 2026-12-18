@@ -28,6 +28,9 @@ annotations ; organiser en calques ; sauvegarder dans une bibliothèque d'équip
 
 ## Document
 
+> Depuis 0.3.0-alpha.1, le document est en `schemaVersion: 2` (phases et images clés, voir la
+> [spécification v0.3](tactical-engine-v0.3.md)) ; un document v1 reste accepté et converti.
+
 `packages/tactical-engine` (`schemaVersion: 1`) : calques ordonnés (nom, visible, verrouillé ;
 12 max) et éléments (600 max) :
 

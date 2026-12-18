@@ -2,15 +2,21 @@ import { COORDINATE_SPACE } from '@pika-tactics/cs2-data';
 import { z } from 'zod';
 
 /**
- * Document tactique (Tactical Board), version 1.
+ * Document tactique (Tactical Board), version 2.
  *
  * Coordonnées dans le repère normalisé du référentiel (1024 × 1024, origine en
  * haut à gauche) : indépendantes de l'image de fond. Ordre d'affichage : les
  * calques du premier (dessous) au dernier (dessus), puis les éléments d'un
  * calque dans l'ordre du tableau.
+ *
+ * Timeline (v2, ADR 0013) : les éléments décrivent l'état de base ; chaque
+ * phase porte des images clés (position, orientation, visibilité) qui
+ * s'appliquent à partir de cette phase. L'état à la phase k est l'état de base
+ * complété par les images clés des phases 0 à k (la dernière valeur l'emporte).
+ * Un document v1 (sans phases) est converti à la lecture en une phase unique.
  */
 export const BOARD_SIZE = COORDINATE_SPACE.width;
-export const DOCUMENT_SCHEMA_VERSION = 1;
+export const DOCUMENT_SCHEMA_VERSION = 2;
 
 export const DOCUMENT_LIMITS = {
   layers: 12,
@@ -18,7 +24,17 @@ export const DOCUMENT_LIMITS = {
   pathPoints: 400,
   text: 160,
   label: 4,
+  phases: 24,
+  phaseName: 40,
+  phaseNotes: 1000,
+  /** Durée de la transition vers une phase (ms). */
+  phaseDuration: { min: 0, max: 30_000, default: 2000 },
 } as const;
+
+/** Types dont la position et l'orientation peuvent varier d'une phase à l'autre. */
+export const ANIMATED_TYPES = ['player', 'object', 'text', 'zone'] as const;
+/** Identifiant et nom de la phase créée lors de la conversion d'un document v1. */
+export const MIGRATED_PHASE = { id: 'phase-1', name: 'Phase 1' } as const;
 
 export const SIDES = ['T', 'CT'] as const;
 export type Side = (typeof SIDES)[number];
@@ -51,6 +67,23 @@ function plainText(min: number, max: number) {
         .max(max)
         // eslint-disable-next-line no-control-regex
         .refine((value) => !/[\u0000-\u001F\u007F]/.test(value), {
+          message: 'Caractères de contrôle interdits',
+        }),
+    );
+}
+
+/** Texte sur plusieurs lignes (notes), sans autre caractère de contrôle. */
+function multilineText(max: number) {
+  return z
+    .string()
+    .max(max * 2)
+    .transform((value) => value.normalize('NFC').replace(/\r\n?/g, '\n').trim())
+    .pipe(
+      z
+        .string()
+        .max(max)
+        // eslint-disable-next-line no-control-regex
+        .refine((value) => !/[\u0000-\u0009\u000B-\u001F\u007F]/.test(value), {
           message: 'Caractères de contrôle interdits',
         }),
     );
@@ -156,16 +189,42 @@ export const elementSchema = z.discriminatedUnion('type', [
   zoneSchema,
 ]);
 
-export const boardDocumentSchema = z
+/** Image clé d'un élément dans une phase (seuls les champs présents s'appliquent). */
+export const keyframeSchema = z
+  .object({
+    x: coordinate.optional(),
+    y: coordinate.optional(),
+    rotation: z.number().int().min(0).max(359).nullable().optional(),
+    hidden: z.boolean().optional(),
+  })
+  .strict();
+
+export const phaseSchema = z
+  .object({
+    id: identifier,
+    name: plainText(1, DOCUMENT_LIMITS.phaseName),
+    /** Durée de la transition depuis la phase précédente (ignorée pour la première). */
+    duration: z
+      .number()
+      .int()
+      .min(DOCUMENT_LIMITS.phaseDuration.min)
+      .max(DOCUMENT_LIMITS.phaseDuration.max),
+    notes: multilineText(DOCUMENT_LIMITS.phaseNotes),
+    keyframes: z.record(identifier, keyframeSchema),
+  })
+  .strict();
+
+const documentV2Schema = z
   .object({
     schemaVersion: z.literal(DOCUMENT_SCHEMA_VERSION),
     layers: z.array(layerSchema).min(1).max(DOCUMENT_LIMITS.layers),
     elements: z.array(elementSchema).max(DOCUMENT_LIMITS.elements),
+    phases: z.array(phaseSchema).min(1).max(DOCUMENT_LIMITS.phases),
   })
   .strict()
   .superRefine((document, context) => {
     const ids = new Set<string>();
-    for (const item of [...document.layers, ...document.elements]) {
+    for (const item of [...document.layers, ...document.elements, ...document.phases]) {
       if (ids.has(item.id)) {
         context.addIssue({ code: 'custom', message: `Identifiant dupliqué : ${item.id}` });
       }
@@ -180,7 +239,55 @@ export const boardDocumentSchema = z
         });
       }
     }
+    const types = new Map(document.elements.map((element) => [element.id, element.type]));
+    for (const phase of document.phases) {
+      for (const [elementId, keyframe] of Object.entries(phase.keyframes)) {
+        const type = types.get(elementId);
+        if (!type) {
+          context.addIssue({
+            code: 'custom',
+            message: `Image clé sans élément : ${elementId} (${phase.id})`,
+          });
+          continue;
+        }
+        const animated = (ANIMATED_TYPES as readonly string[]).includes(type);
+        const moves = keyframe.x !== undefined || keyframe.y !== undefined;
+        if ((moves && !animated) || (keyframe.rotation !== undefined && type !== 'player')) {
+          context.addIssue({
+            code: 'custom',
+            message: `Propriété non animable pour ${elementId} (${type})`,
+          });
+        }
+      }
+    }
   });
+
+/** Convertit un document v1 (sans phases) : une phase unique, sans image clé. */
+export function upgradeDocument(value: unknown): unknown {
+  if (
+    typeof value === 'object' &&
+    value !== null &&
+    (value as { schemaVersion?: unknown }).schemaVersion === 1 &&
+    !('phases' in value)
+  ) {
+    return {
+      ...value,
+      schemaVersion: DOCUMENT_SCHEMA_VERSION,
+      phases: [
+        {
+          ...MIGRATED_PHASE,
+          duration: DOCUMENT_LIMITS.phaseDuration.default,
+          notes: '',
+          keyframes: {},
+        },
+      ],
+    };
+  }
+  return value;
+}
+
+/** Schéma du document : accepte un document v1 ou v2, produit toujours un v2. */
+export const boardDocumentSchema = z.preprocess(upgradeDocument, documentV2Schema);
 
 export type Layer = z.infer<typeof layerSchema>;
 export type PlayerElement = z.infer<typeof playerSchema>;
@@ -190,7 +297,9 @@ export type PathElement = z.infer<typeof pathSchema>;
 export type TextElement = z.infer<typeof textSchema>;
 export type ZoneElement = z.infer<typeof zoneSchema>;
 export type BoardElement = z.infer<typeof elementSchema>;
-export type BoardDocument = z.infer<typeof boardDocumentSchema>;
+export type Keyframe = z.infer<typeof keyframeSchema>;
+export type Phase = z.infer<typeof phaseSchema>;
+export type BoardDocument = z.infer<typeof documentV2Schema>;
 
 /** Identifiant aléatoire court (Web Crypto : navigateur et Node 22). */
 export function createId(): string {
@@ -205,6 +314,15 @@ export interface DefaultLayerNames {
   players: string;
   utility: string;
   notes: string;
+  /** Nom de la première phase (« Phase 1 » par défaut). */
+  phase?: string;
+}
+
+export function createPhase(
+  name: string,
+  duration: number = DOCUMENT_LIMITS.phaseDuration.default,
+): Phase {
+  return { id: createId(), name, duration, notes: '', keyframes: {} };
 }
 
 export function createDefaultDocument(names: DefaultLayerNames): BoardDocument {
@@ -216,6 +334,7 @@ export function createDefaultDocument(names: DefaultLayerNames): BoardDocument {
       { id: createId(), name: names.players, visible: true, locked: false },
     ],
     elements: [],
+    phases: [createPhase(names.phase ?? MIGRATED_PHASE.name)],
   };
 }
 

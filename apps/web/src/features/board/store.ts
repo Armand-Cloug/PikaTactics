@@ -82,8 +82,14 @@ export interface BoardState {
   selection: string[];
   view: { zoom: number; x: number; y: number };
   showCallouts: boolean;
+  /** Phase affichée et éditée (index dans document.phases). */
+  phaseIndex: number;
+  /** Lecture en cours : transition vers `toIndex`, avancement 0–1. */
+  playback: { toIndex: number; progress: number } | null;
 
   apply(next: BoardDocument, selection?: string[]): void;
+  setPhase(index: number): void;
+  setPlayback(playback: BoardState['playback']): void;
   undo(): void;
   redo(): void;
   setTool(tool: Tool): void;
@@ -133,7 +139,18 @@ export function createBoardStore(init: BoardInit): StoreApi<BoardState> {
     selection: [],
     view: { zoom: 1, x: 0, y: 0 },
     showCallouts: true,
+    phaseIndex: 0,
+    playback: null,
 
+    setPhase(index) {
+      const count = get().history.present.phases.length;
+      set({ phaseIndex: Math.min(Math.max(0, index), count - 1), playback: null });
+    },
+    setPlayback(playback) {
+      set(
+        playback ? { playback, phaseIndex: Math.max(0, playback.toIndex - 1) } : { playback: null },
+      );
+    },
     apply(next, selection) {
       const { history, readOnly } = get();
       if (readOnly || next === history.present) {
@@ -146,6 +163,9 @@ export function createBoardStore(init: BoardInit): StoreApi<BoardState> {
         history: commit(history, next),
         selection: (selection ?? state.selection).filter((id) => ids.has(id)),
         activeLayerId: layerIds.has(state.activeLayerId) ? state.activeLayerId : topLayerId(next),
+        phaseIndex: Math.min(state.phaseIndex, next.phases.length - 1),
+        // Toute modification interrompt la lecture.
+        playback: null,
       }));
     },
     undo() {
@@ -216,6 +236,8 @@ function syncAfterTimeTravel(state: BoardState, history: History): Partial<Board
     activeLayerId: layerIds.has(state.activeLayerId)
       ? state.activeLayerId
       : topLayerId(history.present),
+    phaseIndex: Math.min(state.phaseIndex, history.present.phases.length - 1),
+    playback: null,
   };
 }
 

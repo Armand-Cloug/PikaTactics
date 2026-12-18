@@ -54,7 +54,8 @@ Source de vérité : `packages/database/prisma/schema.prisma`. Tables en `snake_
   l'auteur supprime son compte. `mapSlug` (carte intégrée ou `game_maps.slug`, sans clé étrangère :
   une carte utilisée ne peut pas être supprimée par l'API), `side` (`T`/`CT`), `status`
   (`DRAFT`/`PUBLISHED`), `tags` JSON (≤ 8), `document` JSON validé par
-  `@pika-tactics/tactical-engine` à l'écriture et à la lecture, `revision` (concurrence
+  `@pika-tactics/tactical-engine` à l'écriture et à la lecture (v2 avec phases depuis la v0.3,
+  un document v1 est converti, [ADR 0013](../adr/0013-timeline-phases-and-keyframes.md)), `revision` (concurrence
   optimiste, [ADR 0011](../adr/0011-tactical-documents-and-map-assets.md)). Index par
   équipe/propriétaire et date de modification.
 

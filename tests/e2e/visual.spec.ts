@@ -47,7 +47,7 @@ test('captures des pages principales', async ({ browser, baseURL }, testInfo) =>
       side: 'T',
       tags: ['exec'],
       document: {
-        schemaVersion: 1,
+        schemaVersion: 2,
         layers: [{ id: 'players', name: 'Joueurs', visible: true, locked: false }],
         elements: [1, 2, 3, 4, 5].map((n) => ({
           id: `p${n}`,
@@ -59,6 +59,19 @@ test('captures des pages principales', async ({ browser, baseURL }, testInfo) =>
           y: 850,
           rotation: null,
         })),
+        phases: [
+          { id: 'setup', name: 'Setup', duration: 2000, notes: 'Default lent.', keyframes: {} },
+          {
+            id: 'exec',
+            name: 'Exec B',
+            duration: 2500,
+            notes: 'Smoke CT, flash par-dessus.',
+            keyframes: Object.fromEntries(
+              [1, 2, 3, 4, 5].map((n) => [`p${n}`, { x: 300 + n * 30, y: 500, rotation: 270 }]),
+            ),
+          },
+          { id: 'post', name: 'Post-plant', duration: 2000, notes: '', keyframes: {} },
+        ],
       },
     },
   });
@@ -105,6 +118,15 @@ test('captures des pages principales', async ({ browser, baseURL }, testInfo) =>
         fullPage: true,
       });
     }
+    // Timeline : phase 2 (positions des images clés), joueur sélectionné.
+    await page.goto(`/fr/board/${strategyId}`);
+    await page.locator('canvas').first().waitFor();
+    await page.getByRole('list', { name: 'Phases' }).getByRole('button', { name: /^2 / }).click();
+    await page.getByRole('button', { name: /^Joueur\s*T 1/ }).click();
+    await page.screenshot({
+      path: testInfo.outputPath(`${viewport.name}_board_phase2.png`),
+      fullPage: true,
+    });
     if (viewport.name === 'mobile') {
       await page.goto('/fr/dashboard');
       await page.getByRole('button', { name: 'Ouvrir le menu' }).click();

@@ -61,7 +61,21 @@ inférieurs et callouts nommés du jeu : plus tard (v0.3).
 
 Timeline complète, keyframes, animations, phases, événements, variantes, embranchements,
 versionnement, Briefing Mode. Reportés de la v0.2 : alignement/distribution, sélection au lasso,
-étages des cartes (`de_nuke_lower`…, déjà repérés par l'extraction).
+étages des cartes (`de_nuke_lower`…, déjà repérés par l'extraction). Spécification :
+[tactical-engine-v0.3.md](specifications/tactical-engine-v0.3.md).
+
+- [x] Phases, images clés (position, orientation, visibilité), animation entre phases, notes de
+      phase — **0.3.0-alpha.1** ([ADR 0013](adr/0013-timeline-phases-and-keyframes.md)) :
+      unitaires, intégration, E2E.
+- [ ] Briefing Mode (présentation plein écran, lecture seule).
+- [ ] Versionnement (instantanés nommés, restauration).
+- [ ] Variantes et embranchements.
+- [ ] Lasso, alignement et distribution.
+- [ ] Étages des cartes.
+- [ ] Déployée et vérifiée en préproduction.
+
+Interprétation documentée : les « événements » sont les apparitions / disparitions d'éléments
+à une phase et les notes de phase (pas d'événement minuté à l'intérieur d'une phase).
 
 ## 0.4.0 — Teams & Collaboration
 

@@ -4,7 +4,7 @@ import {
   duplicateElements,
   isEditableLayer,
   removeElements,
-  translateElements,
+  translateAtPhase,
   DOCUMENT_LIMITS,
   type BoardDocument,
 } from '@pika-tactics/tactical-engine';
@@ -52,7 +52,9 @@ import { Link, useRouter } from '@/i18n/navigation';
 import { ApiClientError, apiFetch } from '@/lib/api-client';
 import type { MapDetail, StrategyDetail } from '@/lib/api-types';
 import { DetailsDialog, type DetailsInput } from './details-dialog';
-import { ElementsPanel, InspectorPanel, LayersPanel, ToolOptionsPanel } from './panels';
+import { ElementsPanel, InspectorPanel, LayersPanel, PhasePanel, ToolOptionsPanel } from './panels';
+import { TimelineBar } from './timeline-bar';
+import { usePlayback } from './use-playback';
 import {
   BoardStoreContext,
   TOOLS,
@@ -143,6 +145,7 @@ function EditorLayout({
   const toMessage = useErrorMessage();
   const router = useRouter();
   const api = useBoardApi();
+  const playback = usePlayback();
   const meta = useBoard((state) => state.meta);
   const readOnly = useBoard((state) => state.readOnly);
   const tool = useBoard((state) => state.tool);
@@ -282,6 +285,18 @@ function EditorLayout({
         return;
       }
       if (mod || event.altKey) return;
+      if (key === 'pageup' || key === 'pagedown') {
+        event.preventDefault();
+        const shown = state.playback ? state.playback.toIndex : state.phaseIndex;
+        state.setPhase(shown + (key === 'pageup' ? -1 : 1));
+        return;
+      }
+      if (key === 'k') {
+        event.preventDefault();
+        if (state.playback) playback.stop();
+        else playback.play();
+        return;
+      }
       if ((key === 'delete' || key === 'backspace') && editableSelection.length > 0) {
         event.preventDefault();
         state.apply(removeElements(document, editableSelection), []);
@@ -298,7 +313,13 @@ function EditorLayout({
         event.preventDefault();
         const step = event.shiftKey ? 10 : 1;
         state.apply(
-          translateElements(document, editableSelection, arrow[0] * step, arrow[1] * step),
+          translateAtPhase(
+            document,
+            state.phaseIndex,
+            editableSelection,
+            arrow[0] * step,
+            arrow[1] * step,
+          ),
         );
         return;
       }
@@ -317,7 +338,7 @@ function EditorLayout({
     return () => window.removeEventListener('keydown', onKey);
     // save/patchMeta lisent l'état à l'exécution via api.getState().
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [api, t]);
+  }, [api, t, playback]);
 
   const status = readOnly
     ? null
@@ -477,53 +498,56 @@ function EditorLayout({
       ) : null}
 
       <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
-        <div className="flex h-[min(calc(100vw+0.5rem),75dvh)] min-h-80 sm:h-[70dvh] lg:h-auto lg:min-h-0 lg:flex-1">
-          <div
-            role="toolbar"
-            aria-label={t('tools.label')}
-            aria-orientation="vertical"
-            className="flex w-12 shrink-0 flex-col items-center gap-1 border-r border-line bg-bg-2 py-2"
-          >
-            {availableTools.map((candidate) => {
-              const Icon = TOOL_ICONS[candidate];
-              const active = tool === candidate;
-              return (
-                <Tooltip
-                  key={candidate}
-                  side="right"
-                  content={
-                    <span className="flex items-center gap-2">
-                      {t(`tools.${candidate}`)} <Kbd>{TOOL_SHORTCUTS[candidate]}</Kbd>
-                    </span>
-                  }
-                >
-                  <button
-                    type="button"
-                    aria-label={`${t(`tools.${candidate}`)} (${TOOL_SHORTCUTS[candidate]})`}
-                    aria-pressed={active}
-                    onClick={() => setTool(candidate)}
-                    className={cn(
-                      'grid size-9 place-items-center rounded-md border transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [&_svg]:size-[18px]',
-                      active
-                        ? 'border-accent bg-accent/15 text-accent'
-                        : 'border-transparent text-fg-2 hover:bg-raised hover:text-fg',
-                    )}
+        <div className="flex min-w-0 flex-col lg:min-h-0 lg:flex-1">
+          <div className="flex h-[min(calc(100vw+0.5rem),75dvh)] min-h-80 sm:h-[70dvh] lg:h-auto lg:min-h-0 lg:flex-1">
+            <div
+              role="toolbar"
+              aria-label={t('tools.label')}
+              aria-orientation="vertical"
+              className="flex w-12 shrink-0 flex-col items-center gap-1 border-r border-line bg-bg-2 py-2"
+            >
+              {availableTools.map((candidate) => {
+                const Icon = TOOL_ICONS[candidate];
+                const active = tool === candidate;
+                return (
+                  <Tooltip
+                    key={candidate}
+                    side="right"
+                    content={
+                      <span className="flex items-center gap-2">
+                        {t(`tools.${candidate}`)} <Kbd>{TOOL_SHORTCUTS[candidate]}</Kbd>
+                      </span>
+                    }
                   >
-                    <Icon aria-hidden />
-                  </button>
-                </Tooltip>
-              );
-            })}
+                    <button
+                      type="button"
+                      aria-label={`${t(`tools.${candidate}`)} (${TOOL_SHORTCUTS[candidate]})`}
+                      aria-pressed={active}
+                      onClick={() => setTool(candidate)}
+                      className={cn(
+                        'grid size-9 place-items-center rounded-md border transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [&_svg]:size-[18px]',
+                        active
+                          ? 'border-accent bg-accent/15 text-accent'
+                          : 'border-transparent text-fg-2 hover:bg-raised hover:text-fg',
+                      )}
+                    >
+                      <Icon aria-hidden />
+                    </button>
+                  </Tooltip>
+                );
+              })}
+            </div>
+            <div className="min-w-0 flex-1">
+              <BoardStage
+                map={map}
+                locale={locale}
+                ariaLabel={t('canvasLabel', { map: mapName })}
+                textPlaceholder={t('textPrompt')}
+                onLimit={() => setNotice(t('limitReached', { max: DOCUMENT_LIMITS.elements }))}
+              />
+            </div>
           </div>
-          <div className="min-w-0 flex-1">
-            <BoardStage
-              map={map}
-              locale={locale}
-              ariaLabel={t('canvasLabel', { map: mapName })}
-              textPlaceholder={t('textPrompt')}
-              onLimit={() => setNotice(t('limitReached', { max: DOCUMENT_LIMITS.elements }))}
-            />
-          </div>
+          <TimelineBar controls={playback} />
         </div>
         <aside
           aria-label={t('inspector')}
@@ -531,6 +555,7 @@ function EditorLayout({
         >
           <ToolOptionsPanel />
           <InspectorPanel />
+          <PhasePanel />
           <LayersPanel />
           <ElementsPanel />
         </aside>
@@ -574,6 +599,8 @@ function EditorLayout({
               ['Suppr', t('shortcutList.delete')],
               ['Ctrl+D', t('shortcutList.duplicate')],
               ['← ↑ → ↓', t('shortcutList.nudge')],
+              ['Page ↑ / Page ↓', t('shortcutList.phases')],
+              ['K', t('shortcutList.play')],
               ['Échap / Esc', t('shortcutList.escape')],
               ['Espace / Space', t('tools.pan')],
               ...TOOLS.map((candidate) => [TOOL_SHORTCUTS[candidate], t(`tools.${candidate}`)]),
