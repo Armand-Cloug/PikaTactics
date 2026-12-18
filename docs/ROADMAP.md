@@ -81,7 +81,22 @@ Interprétation documentée : les « événements » sont les apparitions / disp
 ## 0.4.0 — Teams & Collaboration
 
 Équipes (complément), roster, invitations, RBAC avancé (gestion des rôles, transfert de propriété),
-édition collaborative (Yjs), présence, playbooks partagés, présentation synchronisée.
+édition collaborative (Yjs), présence, playbooks partagés, présentation synchronisée. Livrée en
+deux temps : gestion d'équipe d'abord (**0.4.0-alpha.1**), collaboration en temps réel ensuite
+(**0.4.0**).
+
+- [x] Invitations par lien secret (durée, utilisations, réservation à un SteamID, révocation)
+      — **0.4.0-alpha.1** ([ADR 0015](adr/0015-team-management-and-playbooks.md)).
+- [x] Gestion des membres : rôle d'équipe, rôles in-game, retrait, selon la hiérarchie
+      — **0.4.0-alpha.1**.
+- [x] Transfert de propriété — **0.4.0-alpha.1**.
+- [x] Rosters (titulaires, remplaçants, encadrement) — **0.4.0-alpha.1**.
+- [x] Playbooks partagés (sélections ordonnées de stratégies, notes) et partage d'une stratégie
+      personnelle avec une équipe — **0.4.0-alpha.1**.
+- [ ] Édition collaborative (Yjs/Hocuspocus), présence, curseurs, sélections — 0.4.0.
+- [ ] Commentaires sur les stratégies — 0.4.0.
+- [ ] Présentation synchronisée (le présentateur pilote le Briefing) — 0.4.0.
+- [ ] Déployée et vérifiée en préproduction.
 
 ## 0.5.0 — Utility Lab
 

@@ -282,7 +282,7 @@ export async function strategiesRoutes(fastify: FastifyInstance): Promise<void> 
       config: { rateLimit: { max: 60, timeWindow: '1 hour' } },
       schema: {
         tags: ['strategies'],
-        summary: 'Dupliquer (copie en brouillon dans le même espace)',
+        summary: 'Dupliquer en brouillon (même espace, ou vers l’espace personnel ou une équipe)',
         params: idParams,
         body: duplicateStrategySchema,
         response: { 201: strategySummarySchema },
@@ -291,15 +291,32 @@ export async function strategiesRoutes(fastify: FastifyInstance): Promise<void> 
     async (request, reply) => {
       const access = await loadStrategyAccess(app, request, request.params.id);
       const { strategy, auth } = access;
-      const canCreate = strategy.ownerId
+      // Copier une stratégie d'équipe (dans l'équipe ou hors d'elle) exige le
+      // droit de modifier les stratégies de cette équipe.
+      const canCopy = strategy.ownerId
         ? true
         : access.role !== null && teamRoleHas(access.role, 'team.strategies.edit');
-      if (!canCreate) throw forbidden();
+      if (!canCopy) throw forbidden();
       const document = readDocument(strategy.document);
       if (!document) throw new ApiError('INTERNAL_ERROR', 'Document de stratégie illisible');
-      const scope = strategy.ownerId
-        ? { ownerId: strategy.ownerId }
-        : { teamId: strategy.teamId ?? '' };
+      const target = request.body.target;
+      let scope: { ownerId: string } | { teamId: string };
+      if (!target) {
+        scope = strategy.ownerId
+          ? { ownerId: strategy.ownerId }
+          : { teamId: strategy.teamId ?? '' };
+      } else if (target.kind === 'personal') {
+        scope = { ownerId: auth.user.id };
+      } else {
+        // Équipe de destination : membre avec droit de modification (404 sinon).
+        const { membership } = await requireTeamPermission(
+          app,
+          request,
+          target.slug,
+          'team.strategies.edit',
+        );
+        scope = { teamId: membership.teamId };
+      }
       const copy = await app.db.$transaction(async (tx) => {
         const count = await tx.strategy.count({ where: scope });
         const max = 'teamId' in scope ? MAX_TEAM_STRATEGIES : MAX_PERSONAL_STRATEGIES;
@@ -323,7 +340,7 @@ export async function strategiesRoutes(fastify: FastifyInstance): Promise<void> 
           action: 'strategy.duplicate',
           targetType: 'strategy',
           targetId: created.id,
-          metadata: { sourceId: strategy.id },
+          metadata: { sourceId: strategy.id, target: target?.kind ?? 'same' },
           requestId: request.id,
         });
         return created;

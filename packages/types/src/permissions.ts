@@ -103,3 +103,15 @@ export function canAssignTeamRole(actor: TeamRole, target: TeamRole): boolean {
     teamRoleHas(actor, 'team.members.manage') && TEAM_ROLE_RANK[actor] > TEAM_ROLE_RANK[target]
   );
 }
+
+/**
+ * Gérer un membre (changer son rôle, le retirer) : permission de gestion des
+ * membres et rang strictement supérieur au sien. Le propriétaire n'est jamais
+ * géré ainsi (transfert de propriété dédié).
+ */
+export function canManageMember(actor: TeamRole, target: TeamRole): boolean {
+  if (target === 'OWNER') return false;
+  return (
+    teamRoleHas(actor, 'team.members.manage') && TEAM_ROLE_RANK[actor] > TEAM_ROLE_RANK[target]
+  );
+}

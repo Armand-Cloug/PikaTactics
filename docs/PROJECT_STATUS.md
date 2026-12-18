@@ -1,8 +1,48 @@
 # État du projet
 
-Dernière mise à jour : 2026-12-18 (session 2, suite). Version : **0.3.0** (`VERSION`).
-Préproduction vérifiée en **0.2.1** (commit `a7c4def`). 0.3.0-alpha.1 commitée (`f00b52b`) ; son
-déploiement en préproduction n'a pas été vérifié ici. 0.3.0 : non commitée, non déployée.
+Dernière mise à jour : 2026-12-18 (session 2, suite). Version : **0.4.0-alpha.1** (`VERSION`).
+Préproduction vérifiée en **0.2.1** (commit `a7c4def`). 0.3.0 commitée (`9d85017`) ; son
+déploiement en préproduction n'a pas été vérifié ici. 0.4.0-alpha.1 : non commitée, non déployée.
+
+## 0.4.0-alpha.1 — gestion d'équipe et playbooks (vérifié le 18/12/2026)
+
+Première moitié de la v0.4 ([ADR 0015](adr/0015-team-management-and-playbooks.md)) ; la
+collaboration en temps réel (Yjs, présence, commentaires, présentation synchronisée) suit en
+0.4.0.
+
+- **Invitations** par lien `/{langue}/invite#jeton` : jeton de 256 bits affiché une fois (seule
+  son empreinte HMAC est en base), rôle à l'arrivée borné par celui de l'auteur, validité 1 h à
+  7 j, 1 à 50 utilisations, réservation facultative à un SteamID64, révocation, liste avec
+  statut. Aperçu puis acceptation après connexion Steam (le lien survit à l'aller-retour de
+  connexion). Toute invitation inutilisable : même 404. Limites de débit, plafonds (50 membres,
+  20 équipes par compte, 20 invitations actives), consommation atomique.
+- **Membres** : changement de rôle et retrait selon la hiérarchie (rang strictement supérieur,
+  jamais le propriétaire ni soi-même), rôles in-game (soi-même ou encadrement).
+- **Transfert de propriété** (confirmation par l'identifiant de l'équipe) ; l'ancien
+  propriétaire devient manager et peut alors quitter l'équipe.
+- **Rosters** : 5 par équipe, titulaires (5 au plus), remplaçants, encadrement.
+- **Playbooks** : sélections ordonnées de stratégies d'un espace (personnel ou équipe), notes,
+  ordre, lien direct vers le Briefing ; brouillons masqués aux rôles qui ne les voient pas.
+  **Partager** une stratégie personnelle avec une équipe = copie en brouillon dans l'équipe ; un
+  joueur ne peut pas copier une stratégie de son équipe hors de l'équipe.
+- Migration `20261218143339_teams_rosters_playbooks` ; export RGPD complété (playbooks,
+  invitations créées, jamais de jeton).
+- Mobile : rôle et actions des membres regroupés dans une colonne (les boutons sortaient de
+  l'écran sur les captures 390 px).
+- `turbo.json` : le typage du web (`next typegen && tsc`) passe avant son build, sinon il lisait
+  des types de routes périmés quand une page est ajoutée.
+- Tests : Prettier ; turbo lint/typecheck/test/build 35/35 ; unitaires 141/141 (validation 23,
+  dont 9 nouveaux ; types 9, dont `canManageMember`) ; intégration 48/48 (dont
+  `team-management.test.ts` : 6 scénarios d'accès interdits, isolation entre équipes, jeton
+  jamais stocké, usage unique, réservation, expiration, révocation, transfert, rosters, playbooks,
+  duplication entre espaces) ; E2E 21/21 (+1 visuel) dont `teams.spec.ts` (lien créé par le
+  propriétaire, ouvert déconnecté, connexion, acceptation, lien refusé ensuite, rôle IGL, roster,
+  playbook d'équipe, accès Briefing par l'invité) ; captures 1440/820/390 px revues (page
+  d'équipe, invitation, playbook) ; `migrate:check` aligné ; OpenAPI régénéré.
+- Non testé : flux réel avec Steam (les E2E créent les sessions en base) ; dialogues de
+  transfert de propriété et de retrait de membre dans le navigateur (couverts par l'intégration
+  côté API seulement).
+- Déploiement : une **migration** (image `migrate`), aucune nouvelle variable dans `.env`.
 
 ## 0.3.0 — Tactical Engine complet (vérifié le 18/12/2026)
 
@@ -123,7 +163,7 @@ déploiement en préproduction n'a pas été vérifié ici. 0.3.0 : non commité
 
 ## Non commencé
 
-Tactical Engine (v0.3), collaboration documentaire (v0.4), Utility Lab, Economy Manager, Analytics
+Collaboration en temps réel (v0.4.0 : Yjs, présence, commentaires, présentation synchronisée), Utility Lab, Economy Manager, Analytics
 Leetify, Training & Match Center, Community & Academy. Voir [ROADMAP.md](ROADMAP.md).
 
 ## Blocages (décisions du propriétaire)
@@ -189,8 +229,9 @@ Docker v0.2, pile `--profile stack`, Trivy, Gitleaks. `npm audit --omit=dev` : 0
 
 ## Prochaine étape recommandée
 
-1. Le propriétaire relit et commite la v0.2, pousse, laisse passer la CI puis le build (tag
-   flottant `0.2.0`), et déploie en préproduction.
-2. Sur la préproduction : connexion Steam, `grant-role` ADMIN, import d'un premier radar réel
-   (ex. `de_mirage`) avec sa provenance, création d'une stratégie dessus.
-3. Puis v0.3 Tactical Engine (timeline, keyframes, Briefing Mode).
+1. Le propriétaire relit et commite la 0.4.0-alpha.1, pousse, laisse passer la CI puis le build,
+   et déploie en préproduction (une migration).
+2. Sur la préproduction : créer une équipe, inviter un second compte Steam par lien, vérifier
+   rôles, roster et playbook.
+3. Puis 0.4.0 : édition collaborative (Hocuspocus/Yjs, une seule autorité de sauvegarde),
+   présence et curseurs, commentaires, présentation synchronisée du Briefing.

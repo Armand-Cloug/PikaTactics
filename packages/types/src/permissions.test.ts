@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   canAssignTeamRole,
+  canManageMember,
   platformRoleHas,
   TEAM_PERMISSIONS,
   teamPermissionsFor,
@@ -55,5 +56,13 @@ describe('attribution de rôles', () => {
     expect(canAssignTeamRole('MANAGER', 'COACH')).toBe(true);
     expect(canAssignTeamRole('OWNER', 'MANAGER')).toBe(true);
     expect(canAssignTeamRole('COACH', 'PLAYER')).toBe(false);
+  });
+
+  it('gestion d’un membre : rang strictement supérieur, jamais le propriétaire', () => {
+    expect(canManageMember('OWNER', 'MANAGER')).toBe(true);
+    expect(canManageMember('MANAGER', 'COACH')).toBe(true);
+    expect(canManageMember('MANAGER', 'MANAGER')).toBe(false);
+    expect(canManageMember('COACH', 'PLAYER')).toBe(false);
+    expect(canManageMember('OWNER', 'OWNER')).toBe(false);
   });
 });

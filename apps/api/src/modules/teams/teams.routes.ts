@@ -1,22 +1,32 @@
 import {
+  canAssignTeamRole,
+  canManageMember,
   IN_GAME_ROLES,
   TEAM_PERMISSIONS,
   TEAM_ROLES,
   teamPermissionsFor,
+  teamRoleHas,
 } from '@pika-tactics/types';
-import { createTeamSchema, slugSchema, updateTeamSchema } from '@pika-tactics/validation';
+import {
+  createTeamSchema,
+  idSchema,
+  slugSchema,
+  transferOwnershipSchema,
+  updateMemberSchema,
+  updateTeamSchema,
+} from '@pika-tactics/validation';
 import { Prisma } from '@pika-tactics/database';
 import type { FastifyInstance } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { writeAudit } from '../../lib/audit';
-import { ApiError, conflict } from '../../lib/errors';
+import { ApiError, conflict, forbidden, notFound } from '../../lib/errors';
 import { requireAuth, requireTeamPermission } from '../../middleware/guards';
 import { displayNameOf, userSummarySchema } from '../users/users.schemas';
 
 const MAX_TEAMS_PER_USER = 20;
 
-const teamSchema = z.object({
+export const teamSchema = z.object({
   id: z.string(),
   slug: z.string(),
   name: z.string(),
@@ -28,7 +38,7 @@ const teamSchema = z.object({
   myPermissions: z.array(z.enum(TEAM_PERMISSIONS)),
 });
 
-const memberSchema = z.object({
+export const memberSchema = z.object({
   id: z.string(),
   role: z.enum(TEAM_ROLES),
   inGameRoles: z.array(z.enum(IN_GAME_ROLES)),
@@ -37,7 +47,35 @@ const memberSchema = z.object({
 });
 
 const slugParams = z.object({ slug: slugSchema });
-const inGameRolesSchema = z.array(z.enum(IN_GAME_ROLES)).catch([]);
+const memberParams = z.object({ slug: slugSchema, memberId: idSchema });
+export const inGameRolesSchema = z.array(z.enum(IN_GAME_ROLES)).catch([]);
+
+export const memberUserSelect = {
+  id: true,
+  steamId64: true,
+  displayName: true,
+  personaName: true,
+  avatarUrl: true,
+} as const;
+
+type MemberRow = Prisma.TeamMemberGetPayload<{
+  include: { user: { select: typeof memberUserSelect } };
+}>;
+
+export function toMember(member: MemberRow) {
+  return {
+    id: member.id,
+    role: member.role,
+    inGameRoles: inGameRolesSchema.parse(member.inGameRoles),
+    joinedAt: member.joinedAt.toISOString(),
+    user: {
+      id: member.user.id,
+      steamId64: member.user.steamId64,
+      name: displayNameOf(member.user),
+      avatarUrl: member.user.avatarUrl,
+    },
+  };
+}
 
 type TeamRow = Prisma.TeamGetPayload<{ include: { _count: { select: { members: true } } } }>;
 
@@ -239,33 +277,174 @@ export async function teamsRoutes(fastify: FastifyInstance): Promise<void> {
       );
       const members = await app.db.teamMember.findMany({
         where: { teamId: membership.teamId },
-        include: {
-          user: {
-            select: {
-              id: true,
-              steamId64: true,
-              displayName: true,
-              personaName: true,
-              avatarUrl: true,
-            },
-          },
-        },
+        include: { user: { select: memberUserSelect } },
         orderBy: { joinedAt: 'asc' },
       });
-      return {
-        members: members.map((member) => ({
-          id: member.id,
-          role: member.role,
-          inGameRoles: inGameRolesSchema.parse(member.inGameRoles),
-          joinedAt: member.joinedAt.toISOString(),
-          user: {
-            id: member.user.id,
-            steamId64: member.user.steamId64,
-            name: displayNameOf(member.user),
-            avatarUrl: member.user.avatarUrl,
+      return { members: members.map(toMember) };
+    },
+  );
+
+  /**
+   * Modifier un membre. Rôle : permission de gestion des membres, rang
+   * strictement supérieur à l'ancien et au nouveau rôle, jamais soi-même.
+   * Rôles in-game : soi-même, ou permission de gérer les rosters.
+   */
+  app.patch(
+    '/:slug/members/:memberId',
+    {
+      schema: {
+        tags: ['teams'],
+        summary: 'Modifier le rôle d’équipe ou les rôles in-game d’un membre',
+        params: memberParams,
+        body: updateMemberSchema,
+        response: { 200: memberSchema },
+      },
+    },
+    async (request) => {
+      const { auth, membership } = await requireTeamPermission(
+        app,
+        request,
+        request.params.slug,
+        'team.members.view',
+      );
+      const target = await app.db.teamMember.findFirst({
+        where: { id: request.params.memberId, teamId: membership.teamId },
+      });
+      if (!target) throw notFound('Membre introuvable');
+      const self = target.id === membership.id;
+      const { role, inGameRoles } = request.body;
+      if (role !== undefined && role !== target.role) {
+        if (self) throw forbidden('Vous ne pouvez pas modifier votre propre rôle');
+        if (
+          !canManageMember(membership.role, target.role) ||
+          !canAssignTeamRole(membership.role, role)
+        ) {
+          throw forbidden();
+        }
+      }
+      if (
+        inGameRoles !== undefined &&
+        !self &&
+        !teamRoleHas(membership.role, 'team.rosters.manage')
+      ) {
+        throw forbidden();
+      }
+      const updated = await app.db.$transaction(async (tx) => {
+        const row = await tx.teamMember.update({
+          where: { id: target.id },
+          data: {
+            ...(role !== undefined ? { role } : {}),
+            ...(inGameRoles !== undefined ? { inGameRoles } : {}),
           },
-        })),
-      };
+          include: { user: { select: memberUserSelect } },
+        });
+        await writeAudit(tx, {
+          actorId: auth.user.id,
+          action: 'team.member.update',
+          targetType: 'team',
+          targetId: membership.teamId,
+          metadata: {
+            memberId: target.id,
+            ...(role !== undefined ? { from: target.role, role } : {}),
+            ...(inGameRoles !== undefined ? { inGameRoles } : {}),
+          },
+          requestId: request.id,
+        });
+        return row;
+      });
+      return toMember(updated);
+    },
+  );
+
+  app.delete(
+    '/:slug/members/:memberId',
+    {
+      schema: {
+        tags: ['teams'],
+        summary: 'Retirer un membre (rang strictement supérieur requis)',
+        params: memberParams,
+      },
+    },
+    async (request, reply) => {
+      const { auth, membership } = await requireTeamPermission(
+        app,
+        request,
+        request.params.slug,
+        'team.members.manage',
+      );
+      const target = await app.db.teamMember.findFirst({
+        where: { id: request.params.memberId, teamId: membership.teamId },
+      });
+      if (!target) throw notFound('Membre introuvable');
+      if (target.id === membership.id) {
+        throw forbidden('Pour partir, utilisez « Quitter l’équipe »');
+      }
+      if (!canManageMember(membership.role, target.role)) throw forbidden();
+      await app.db.$transaction(async (tx) => {
+        await tx.teamMember.delete({ where: { id: target.id } });
+        await writeAudit(tx, {
+          actorId: auth.user.id,
+          action: 'team.member.remove',
+          targetType: 'team',
+          targetId: membership.teamId,
+          metadata: { memberId: target.id, role: target.role },
+          requestId: request.id,
+        });
+      });
+      return reply.status(204).send();
+    },
+  );
+
+  /** Transfert de propriété : le nouveau propriétaire est un membre, l'ancien devient MANAGER. */
+  app.post(
+    '/:slug/ownership',
+    {
+      config: { rateLimit: { max: 10, timeWindow: '1 hour' } },
+      schema: {
+        tags: ['teams'],
+        summary: 'Transférer la propriété (OWNER, confirmation par l’identifiant de l’équipe)',
+        params: slugParams,
+        body: transferOwnershipSchema,
+        response: { 200: teamSchema },
+      },
+    },
+    async (request) => {
+      const { auth, membership, team } = await requireTeamPermission(
+        app,
+        request,
+        request.params.slug,
+        'team.ownership.transfer',
+      );
+      if (request.body.confirmation !== team.slug) {
+        throw new ApiError('VALIDATION_FAILED', 'Confirmation incorrecte');
+      }
+      const target = await app.db.teamMember.findFirst({
+        where: { id: request.body.memberId, teamId: membership.teamId },
+      });
+      if (!target) throw notFound('Membre introuvable');
+      if (target.id === membership.id) throw conflict('Vous êtes déjà propriétaire');
+      const updated = await app.db.$transaction(async (tx) => {
+        // Invariant : un seul OWNER. L'ancien propriétaire doit l'être encore.
+        const demoted = await tx.teamMember.updateMany({
+          where: { id: membership.id, role: 'OWNER' },
+          data: { role: 'MANAGER' },
+        });
+        if (demoted.count !== 1) throw conflict('La propriété a changé entre-temps');
+        await tx.teamMember.update({ where: { id: target.id }, data: { role: 'OWNER' } });
+        await writeAudit(tx, {
+          actorId: auth.user.id,
+          action: 'team.ownership.transfer',
+          targetType: 'team',
+          targetId: membership.teamId,
+          metadata: { to: target.id, previousRole: target.role },
+          requestId: request.id,
+        });
+        return tx.team.findUniqueOrThrow({
+          where: { id: membership.teamId },
+          include: { _count: { select: { members: true } } },
+        });
+      });
+      return toTeam(updated, 'MANAGER');
     },
   );
 

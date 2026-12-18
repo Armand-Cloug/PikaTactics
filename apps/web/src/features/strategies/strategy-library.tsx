@@ -10,14 +10,22 @@ import {
   SideBadge,
   cn,
 } from '@pika-tactics/ui';
-import { BookOpen, Copy, Search } from 'lucide-react';
+import { BookOpen, Copy, Search, Share2 } from 'lucide-react';
 import { useFormatter, useLocale, useTranslations } from 'next-intl';
 import { useMemo, useState, useTransition } from 'react';
 import { useErrorMessage } from '@/hooks/use-error-message';
 import { Link, useRouter } from '@/i18n/navigation';
 import { apiFetch } from '@/lib/api-client';
-import type { Localized, MapSummary, StrategySummary, TeamSummary } from '@/lib/api-types';
+import type {
+  Localized,
+  MapSummary,
+  PlaybookSummary,
+  StrategySummary,
+  TeamSummary,
+} from '@/lib/api-types';
+import { PlaybookStrip } from '../playbooks/playbook-strip';
 import { CreateStrategyDialog, type SpaceOption } from './create-strategy-dialog';
+import { ShareStrategyDialog } from './share-strategy-dialog';
 
 export interface LibrarySpace {
   key: string;
@@ -25,6 +33,7 @@ export interface LibrarySpace {
   team: Pick<TeamSummary, 'slug' | 'name' | 'tag'> | null;
   canCreate: boolean;
   strategies: StrategySummary[];
+  playbooks: PlaybookSummary[];
 }
 
 export function StrategyLibrary({
@@ -52,7 +61,13 @@ export function StrategyLibrary({
   const [statusFilter, setStatusFilter] = useState('');
   const [query, setQuery] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [sharing, setSharing] = useState<StrategySummary | null>(null);
   const [pending, startTransition] = useTransition();
+  const shareTargets = spaces.flatMap((candidate) =>
+    candidate.kind === 'team' && candidate.canCreate && candidate.team
+      ? [{ slug: candidate.team.slug, name: candidate.team.name }]
+      : [],
+  );
 
   const space = spaces.find((candidate) => candidate.key === spaceKey) ?? spaces[0];
   const mapNames = useMemo(
@@ -125,6 +140,14 @@ export function StrategyLibrary({
       </nav>
 
       <div className="min-w-0 space-y-4">
+        <PlaybookStrip
+          key={space.key}
+          playbooks={space.playbooks}
+          canCreate={space.canCreate}
+          createUrl={
+            space.team ? `/api/v1/teams/${space.team.slug}/playbooks` : '/api/v1/users/me/playbooks'
+          }
+        />
         <div className="flex flex-wrap items-end gap-3">
           <label className="relative min-w-48 flex-1">
             <span className="sr-only">{t('playbook.search')}</span>
@@ -246,24 +269,44 @@ export function StrategyLibrary({
                       ? ` · ${t('strategies.updatedBy', { name: strategy.updatedBy.name })}`
                       : ''}
                   </span>
-                  {space.canCreate ? (
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      className="relative z-10 h-7 px-2"
-                      disabled={pending}
-                      onClick={() => duplicate(strategy)}
-                    >
-                      <Copy aria-hidden />
-                      {t('playbook.duplicate')}
-                    </Button>
-                  ) : null}
+                  <span className="relative z-10 flex shrink-0 gap-1">
+                    {space.kind === 'personal' && shareTargets.length > 0 ? (
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        className="h-7 px-2"
+                        onClick={() => setSharing(strategy)}
+                      >
+                        <Share2 aria-hidden />
+                        {t('playbook.share.action')}
+                      </Button>
+                    ) : null}
+                    {space.canCreate ? (
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        className="h-7 px-2"
+                        disabled={pending}
+                        onClick={() => duplicate(strategy)}
+                      >
+                        <Copy aria-hidden />
+                        {t('playbook.duplicate')}
+                      </Button>
+                    ) : null}
+                  </span>
                 </div>
               </li>
             ))}
           </ul>
         )}
       </div>
+      {sharing ? (
+        <ShareStrategyDialog
+          strategy={sharing}
+          teams={shareTargets}
+          onClose={() => setSharing(null)}
+        />
+      ) : null}
     </div>
   );
 }

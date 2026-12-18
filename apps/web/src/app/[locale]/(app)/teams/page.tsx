@@ -1,4 +1,4 @@
-import { Badge, Callout, EmptyState, Panel } from '@pika-tactics/ui';
+import { Badge, EmptyState, Panel } from '@pika-tactics/ui';
 import { ChevronRight, Users } from 'lucide-react';
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
@@ -37,7 +37,6 @@ export default async function TeamsPage({
         lead={t('lead')}
         actions={<CreateTeamDialog defaultOpen={create === '1'} />}
       />
-      <Callout tone="info">{t('invitationsPlanned')}</Callout>
       {teams.length === 0 ? (
         <EmptyState icon={<Users />} title={t('emptyTitle')} description={t('emptyText')} />
       ) : (

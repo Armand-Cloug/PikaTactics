@@ -21,28 +21,35 @@ interactive : `/api/docs` (activée par défaut hors production, `API_DOCS_ENABL
 - Pagination par curseur : `?cursor=<id>&limit=1..100` → `{ items…, nextCursor }`.
 - Ressource d'équipe inaccessible (non-membre) : 404, jamais 403.
 
-## Points d'accès (v0.1.0)
+## Points d'accès (v0.4.0-alpha.1)
 
-| Méthode et chemin                                                                                                    | Accès                                  | Rôle                                              |
-| -------------------------------------------------------------------------------------------------------------------- | -------------------------------------- | ------------------------------------------------- |
-| `GET /api/health/live`, `/api/health/ready`, `/api/version`                                                          | public                                 | Santé, version                                    |
-| `GET /api/metrics`                                                                                                   | Bearer `METRICS_TOKEN`                 | Métriques (404 sans jeton configuré)              |
-| `GET /api/v1/auth/steam/login` · `/steam/callback`                                                                   | public                                 | Connexion Steam OpenID 2.0                        |
-| `GET /api/v1/auth/session`                                                                                           | public                                 | Utilisateur courant ou `null`                     |
-| `POST /api/v1/auth/logout`                                                                                           | connecté                               | Déconnexion                                       |
-| `GET /api/v1/auth/sessions` · `DELETE /sessions/:id` · `POST /sessions/revoke-others`                                | connecté                               | Sessions actives                                  |
-| `GET/PATCH /api/v1/users/me` · `PATCH /me/preferences`                                                               | connecté                               | Profil, préférences                               |
-| `GET /api/v1/users/me/export` · `DELETE /api/v1/users/me`                                                            | connecté                               | Export, suppression (`{"confirmation":"DELETE"}`) |
-| `GET/POST /api/v1/teams`                                                                                             | connecté                               | Mes équipes, création                             |
-| `GET/PATCH/DELETE /api/v1/teams/:slug`                                                                               | membre (`team.view`/`update`/`delete`) | Équipe                                            |
-| `GET /api/v1/teams/:slug/members` · `DELETE /members/me`                                                             | membre                                 | Membres, quitter                                  |
-| `GET /api/v1/admin/users` · `POST /users/:id/ban` · `/unban` · `PATCH /users/:id/role`                               | permissions admin                      | Utilisateurs                                      |
-| `GET /api/v1/admin/audit` · `GET /api/v1/admin/system`                                                               | permissions admin                      | Audit, état                                       |
-| `GET/POST /api/v1/strategies/:id/versions` · `GET/DELETE /versions/:versionId` · `POST /versions/:versionId/restore` | droit de modification de la stratégie  | Versions nommées (ADR 0014)                       |
-| `GET /api/v1/maps/:slug/background?level=main\|lower`                                                                | connecté                               | Radar ou étage inférieur                          |
-| `GET/POST /api/v1/admin/map-extractions` · `GET /:id` · `POST /:id/cancel`                                           | `admin.referential.manage`             | Extraction des radars (ADR 0012)                  |
-| `POST /internal/map-extractor/claim` · `/jobs/:id/progress` · `PUT /jobs/:id/maps/:slug` · `POST /jobs/:id/finish`   | Bearer `MAP_EXTRACTOR_TOKEN`           | Service map-extractor (masquées dans OpenAPI)     |
-| `POST /internal/collab/authorize`                                                                                    | Bearer interne                         | Autorisation d'un document collaboratif           |
+| Méthode et chemin                                                                                                    | Accès                                           | Rôle                                              |
+| -------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- | ------------------------------------------------- |
+| `GET /api/health/live`, `/api/health/ready`, `/api/version`                                                          | public                                          | Santé, version                                    |
+| `GET /api/metrics`                                                                                                   | Bearer `METRICS_TOKEN`                          | Métriques (404 sans jeton configuré)              |
+| `GET /api/v1/auth/steam/login` · `/steam/callback`                                                                   | public                                          | Connexion Steam OpenID 2.0                        |
+| `GET /api/v1/auth/session`                                                                                           | public                                          | Utilisateur courant ou `null`                     |
+| `POST /api/v1/auth/logout`                                                                                           | connecté                                        | Déconnexion                                       |
+| `GET /api/v1/auth/sessions` · `DELETE /sessions/:id` · `POST /sessions/revoke-others`                                | connecté                                        | Sessions actives                                  |
+| `GET/PATCH /api/v1/users/me` · `PATCH /me/preferences`                                                               | connecté                                        | Profil, préférences                               |
+| `GET /api/v1/users/me/export` · `DELETE /api/v1/users/me`                                                            | connecté                                        | Export, suppression (`{"confirmation":"DELETE"}`) |
+| `GET/POST /api/v1/teams`                                                                                             | connecté                                        | Mes équipes, création                             |
+| `GET/PATCH/DELETE /api/v1/teams/:slug`                                                                               | membre (`team.view`/`update`/`delete`)          | Équipe                                            |
+| `GET /api/v1/teams/:slug/members` · `DELETE /members/me`                                                             | membre                                          | Membres, quitter                                  |
+| `PATCH/DELETE /api/v1/teams/:slug/members/:memberId`                                                                 | rang supérieur + `team.members.manage`          | Rôle, rôles in-game, retrait (ADR 0015)           |
+| `POST /api/v1/teams/:slug/ownership`                                                                                 | propriétaire (`{memberId, confirmation: slug}`) | Transfert de propriété                            |
+| `GET/POST /api/v1/teams/:slug/invitations` · `DELETE /invitations/:invitationId`                                     | `team.invitations.manage`                       | Liens d'invitation (jeton renvoyé une fois)       |
+| `POST /api/v1/invitations/preview` · `/accept`                                                                       | connecté (jeton dans le corps)                  | Aperçu, acceptation d'une invitation              |
+| `GET/POST /api/v1/teams/:slug/rosters` · `PATCH/DELETE /rosters/:rosterId`                                           | membre · `team.rosters.manage`                  | Rosters                                           |
+| `GET/POST /api/v1/users/me/playbooks` · `/teams/:slug/playbooks` · `GET/PATCH/DELETE /api/v1/playbooks/:id`          | propriétaire · `team.strategies.view`/`edit`    | Playbooks (liste ordonnée de stratégies)          |
+| `POST /api/v1/strategies/:id/duplicate` (`target: personal \| team`)                                                 | droit de copie + `team.strategies.edit` cible   | Duplication, partage avec une équipe              |
+| `GET /api/v1/admin/users` · `POST /users/:id/ban` · `/unban` · `PATCH /users/:id/role`                               | permissions admin                               | Utilisateurs                                      |
+| `GET /api/v1/admin/audit` · `GET /api/v1/admin/system`                                                               | permissions admin                               | Audit, état                                       |
+| `GET/POST /api/v1/strategies/:id/versions` · `GET/DELETE /versions/:versionId` · `POST /versions/:versionId/restore` | droit de modification de la stratégie           | Versions nommées (ADR 0014)                       |
+| `GET /api/v1/maps/:slug/background?level=main\|lower`                                                                | connecté                                        | Radar ou étage inférieur                          |
+| `GET/POST /api/v1/admin/map-extractions` · `GET /:id` · `POST /:id/cancel`                                           | `admin.referential.manage`                      | Extraction des radars (ADR 0012)                  |
+| `POST /internal/map-extractor/claim` · `/jobs/:id/progress` · `PUT /jobs/:id/maps/:slug` · `POST /jobs/:id/finish`   | Bearer `MAP_EXTRACTOR_TOKEN`                    | Service map-extractor (masquées dans OpenAPI)     |
+| `POST /internal/collab/authorize`                                                                                    | Bearer interne                                  | Autorisation d'un document collaboratif           |
 
 Leetify (v0.7) : endpoints et limites de l'API publique **non vérifiés** à ce jour (documentation
 Swagger non lisible sans navigateur) ; à confirmer avant implémentation.

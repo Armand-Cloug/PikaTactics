@@ -1,6 +1,6 @@
 import { boardDocumentSchema, SIDES } from '@pika-tactics/tactical-engine';
 import { z } from 'zod';
-import { safeText } from './common';
+import { idSchema, safeText, slugSchema } from './common';
 import { mapSlugSchema } from './maps';
 
 export const STRATEGY_STATUSES = ['DRAFT', 'PUBLISHED'] as const;
@@ -61,7 +61,21 @@ export const updateStrategySchema = z
   .refine((value) => Object.keys(value).length > 1, { message: 'Aucune modification' });
 export type UpdateStrategyInput = z.infer<typeof updateStrategySchema>;
 
-export const duplicateStrategySchema = z.object({ title: safeText(2, 80) }).strict();
+export const duplicateStrategySchema = z
+  .object({
+    title: safeText(2, 80),
+    /**
+     * Espace de destination (v0.4) : même espace par défaut, sinon l'espace
+     * personnel ou une équipe (partage d'une stratégie personnelle avec l'équipe).
+     */
+    target: z
+      .discriminatedUnion('kind', [
+        z.object({ kind: z.literal('personal') }).strict(),
+        z.object({ kind: z.literal('team'), slug: slugSchema }).strict(),
+      ])
+      .optional(),
+  })
+  .strict();
 
 /** Versions nommées par stratégie (v0.3), restaurations automatiques comprises. */
 export const MAX_STRATEGY_VERSIONS = 50;
@@ -79,3 +93,29 @@ export const strategyListQuerySchema = z.object({
   status: z.enum(STRATEGY_STATUSES).optional(),
   q: z.string().trim().max(80).optional(),
 });
+
+/** Playbooks : sélections ordonnées de stratégies d'un même espace (v0.4). */
+export const PLAYBOOK_LIMITS = { perSpace: 30, items: 100 } as const;
+
+export const createPlaybookSchema = z
+  .object({ name: safeText(1, 60), description: safeText(0, 500).optional() })
+  .strict();
+export type CreatePlaybookInput = z.infer<typeof createPlaybookSchema>;
+
+export const updatePlaybookSchema = z
+  .object({
+    name: safeText(1, 60).optional(),
+    description: safeText(0, 500).nullable().optional(),
+    /** Liste complète et ordonnée (remplace la précédente). */
+    items: z
+      .array(z.object({ strategyId: idSchema, note: safeText(0, 200).optional() }).strict())
+      .max(PLAYBOOK_LIMITS.items)
+      .refine(
+        (items) => new Set(items.map((item) => item.strategyId)).size === items.length,
+        'Stratégie en double',
+      )
+      .optional(),
+  })
+  .strict()
+  .refine((value) => Object.keys(value).length > 0, { message: 'Aucune modification' });
+export type UpdatePlaybookInput = z.infer<typeof updatePlaybookSchema>;

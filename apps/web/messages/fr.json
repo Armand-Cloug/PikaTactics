@@ -157,7 +157,7 @@
     "tagHint": "Optionnel, 6 caractères alphanumériques maximum.",
     "description": "Description",
     "emptyTitle": "Vous n’appartenez à aucune équipe",
-    "emptyText": "Créez votre équipe. Les invitations de membres arrivent avec la v0.4.",
+    "emptyText": "Créez votre équipe, ou rejoignez-en une grâce au lien d’invitation envoyé par son encadrement.",
     "yourRole": "Votre rôle",
     "membersTitle": "Membres",
     "member": "Membre",
@@ -170,8 +170,7 @@
     "leaveConfirm": "Quitter définitivement cette équipe ?",
     "deleteTeam": "Supprimer l’équipe",
     "deleteConfirm": "Supprimer l’équipe « {name} » et toutes ses données ? Cette action est irréversible.",
-    "ownerCannotLeave": "En tant que propriétaire, transférez la propriété (v0.4) ou supprimez l’équipe.",
-    "invitationsPlanned": "Invitations, rosters et transfert de propriété : prévus en v0.4.",
+    "ownerCannotLeave": "En tant que propriétaire, transférez la propriété ou supprimez l’équipe pour partir.",
     "roles": {
       "OWNER": "Propriétaire",
       "MANAGER": "Manager",
@@ -190,7 +189,80 @@
       "ANCHOR": "Anchor",
       "FLEX": "Flex"
     },
-    "none": "—"
+    "none": "—",
+    "you": "Vous",
+    "roleOf": "Rôle de {name}",
+    "editInGame": "Rôles in-game de {name}",
+    "remove": "Retirer {name}",
+    "removeTitle": "Retirer de l’équipe",
+    "removeConfirm": "Retirer {name} de l’équipe ? Ses accès aux stratégies de l’équipe sont coupés immédiatement.",
+    "inGameTitle": "Rôles in-game · {name}",
+    "inGameDescription": "Informations tactiques, sans effet sur les permissions.",
+    "playbook": "Playbook de l’équipe",
+    "invitations": {
+      "title": "Invitations",
+      "role": "Rôle à l’arrivée",
+      "duration": "Validité",
+      "durations": {
+        "1": "1 heure",
+        "24": "24 heures",
+        "72": "3 jours",
+        "168": "7 jours"
+      },
+      "uses": "Utilisations",
+      "usesValue": "{count, plural, one {# personne} other {# personnes}}",
+      "steamId": "Réservée à (SteamID64)",
+      "steamIdHint": "Facultatif : seul ce compte pourra l’utiliser.",
+      "create": "Créer un lien d’invitation",
+      "linkOnce": "Copiez ce lien maintenant : il ne sera plus affiché (seule une empreinte est conservée).",
+      "link": "Lien d’invitation",
+      "copy": "Copier",
+      "copied": "Copié",
+      "empty": "Aucune invitation ces 30 derniers jours.",
+      "list": "Invitations récentes",
+      "status": {
+        "active": "Active",
+        "expired": "Expirée",
+        "revoked": "Révoquée",
+        "used": "Utilisée"
+      },
+      "usage": "{uses} / {max}",
+      "reserved": "réservée à {id}",
+      "expires": "expire le {date}",
+      "revoke": "Révoquer"
+    },
+    "rosters": {
+      "title": "Rosters",
+      "create": "Nouveau roster",
+      "emptyTitle": "Aucun roster",
+      "emptyManage": "Composez vos lineups : titulaires, remplaçants et encadrement.",
+      "emptyText": "L’encadrement n’a pas encore composé de roster.",
+      "edit": "Modifier le roster {name}",
+      "slots": {
+        "STARTER": "Titulaires",
+        "SUBSTITUTE": "Remplaçants",
+        "STAFF": "Encadrement"
+      },
+      "editTitle": "Modifier le roster",
+      "createTitle": "Nouveau roster",
+      "dialogDescription": "{members} membres au plus, dont {starters} titulaires.",
+      "name": "Nom",
+      "description": "Description",
+      "members": "Membres",
+      "slotOf": "Place de {name}",
+      "notInRoster": "Hors roster",
+      "count": "{count} membre(s) · {starters} titulaire(s)",
+      "tooManyStarters": "{max} titulaires au plus.",
+      "delete": "Supprimer le roster"
+    },
+    "transfer": {
+      "action": "Transférer la propriété",
+      "title": "Transférer la propriété",
+      "description": "Le membre choisi devient propriétaire ; vous devenez manager. Action immédiate.",
+      "newOwner": "Nouveau propriétaire",
+      "confirm": "Saisissez « {slug} » pour confirmer",
+      "submit": "Transférer"
+    }
   },
   "settings": {
     "eyebrow": "Compte",
@@ -371,7 +443,15 @@
     "draftsHidden": "Les brouillons de l’équipe ne sont visibles que des rôles qui peuvent les modifier.",
     "duplicate": "Dupliquer",
     "copySuffix": "(copie)",
-    "deleteConfirm": "Supprimer définitivement « {title} » ?"
+    "deleteConfirm": "Supprimer définitivement « {title} » ?",
+    "share": {
+      "action": "Partager",
+      "title": "Partager avec une équipe",
+      "description": "Une copie en brouillon est créée dans l’espace de l’équipe ; votre stratégie personnelle reste inchangée.",
+      "team": "Équipe",
+      "titleLabel": "Titre de la copie",
+      "submit": "Partager"
+    }
   },
   "board": {
     "eyebrow": "Tactical Board",
@@ -744,5 +824,48 @@
     "fullscreen": "Plein écran",
     "exitFullscreen": "Quitter le plein écran",
     "keyboardHint": "→ / Espace : phase suivante (animée) · ← : précédente · K : tout lire · F : plein écran"
+  },
+  "invite": {
+    "eyebrow": "Invitation d’équipe",
+    "title": "Rejoindre une équipe",
+    "missing": "Lien d’invitation incomplet. Demandez un nouveau lien à l’encadrement de l’équipe.",
+    "loginFirst": "Connectez-vous avec Steam pour voir cette invitation. Vous reviendrez ici ensuite.",
+    "login": "Se connecter avec Steam",
+    "loading": "Vérification de l’invitation…",
+    "invalid": "Cette invitation est invalide, expirée, déjà utilisée ou réservée à un autre compte.",
+    "details": "Rôle : {role} · {count, plural, one {# membre} other {# membres}}",
+    "expires": "Valable jusqu’au {date}",
+    "alreadyMember": "Vous êtes déjà membre de cette équipe.",
+    "openTeam": "Ouvrir l’équipe",
+    "join": "Rejoindre l’équipe"
+  },
+  "playbooks": {
+    "title": "Playbooks",
+    "empty": "Aucun playbook : regroupez des stratégies pour un entraînement ou un match.",
+    "count": "{count, plural, =0 {Vide} one {# stratégie} other {# stratégies}}",
+    "create": "Nouveau playbook",
+    "createTitle": "Nouveau playbook",
+    "createDescription": "Sélection ordonnée de stratégies de cet espace, partagée avec ses membres.",
+    "name": "Nom",
+    "description": "Description",
+    "createSubmit": "Créer",
+    "back": "Playbook",
+    "edit": "Modifier",
+    "delete": "Supprimer le playbook",
+    "deleteConfirm": "Supprimer le playbook « {name} » ? Les stratégies ne sont pas supprimées.",
+    "hidden": "{count, plural, one {# brouillon n’est pas visible} other {# brouillons ne sont pas visibles}} avec votre rôle.",
+    "add": "Ajouter une stratégie de cet espace",
+    "choose": "Choisir une stratégie…",
+    "addSubmit": "Ajouter",
+    "emptyItemsTitle": "Playbook vide",
+    "emptyItemsEdit": "Ajoutez des stratégies dans l’ordre où vous les jouerez.",
+    "emptyItemsText": "Aucune stratégie visible pour l’instant.",
+    "items": "Stratégies du playbook",
+    "noteOf": "Note pour {title}",
+    "notePlaceholder": "Note (ex. : round 1, pistol)",
+    "briefing": "Briefing",
+    "moveUp": "Monter {title}",
+    "moveDown": "Descendre {title}",
+    "removeItem": "Retirer {title}"
   }
 }

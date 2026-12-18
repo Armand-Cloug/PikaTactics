@@ -47,6 +47,53 @@ export interface TeamMemberView {
   user: { id: string; steamId64: string; name: string; avatarUrl: string | null };
 }
 
+export type InvitationStatus = 'active' | 'expired' | 'revoked' | 'used';
+
+export interface TeamInvitationView {
+  id: string;
+  role: TeamRole;
+  steamId64: string | null;
+  maxUses: number;
+  uses: number;
+  expiresAt: string;
+  createdAt: string;
+  createdBy: { id: string; name: string } | null;
+  status: InvitationStatus;
+}
+
+export interface InvitationPreview {
+  team: { name: string; tag: string | null; memberCount: number; slug: string | null };
+  role: TeamRole;
+  expiresAt: string;
+  alreadyMember: boolean;
+}
+
+export type RosterSlot = 'STARTER' | 'SUBSTITUTE' | 'STAFF';
+
+export interface RosterView {
+  id: string;
+  name: string;
+  description: string | null;
+  members: { slot: RosterSlot; position: number; member: TeamMemberView }[];
+  updatedAt: string;
+}
+
+export interface PlaybookSummary {
+  id: string;
+  name: string;
+  description: string | null;
+  space: { kind: 'personal' | 'team'; team: { slug: string; name: string } | null };
+  itemCount: number;
+  createdBy: { id: string; name: string } | null;
+  updatedAt: string;
+  permissions: { edit: boolean };
+}
+
+export interface PlaybookDetail extends PlaybookSummary {
+  items: { position: number; note: string | null; strategy: StrategySummary }[];
+  hiddenCount: number;
+}
+
 export interface SessionView {
   id: string;
   userAgent: string | null;

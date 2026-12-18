@@ -157,7 +157,7 @@
     "tagHint": "Optional, up to 6 alphanumeric characters.",
     "description": "Description",
     "emptyTitle": "You are not part of any team",
-    "emptyText": "Create your team. Member invitations arrive with v0.4.",
+    "emptyText": "Create your team, or join one with the invitation link sent by its staff.",
     "yourRole": "Your role",
     "membersTitle": "Members",
     "member": "Member",
@@ -170,8 +170,7 @@
     "leaveConfirm": "Permanently leave this team?",
     "deleteTeam": "Delete team",
     "deleteConfirm": "Delete the team “{name}” and all its data? This cannot be undone.",
-    "ownerCannotLeave": "As the owner, transfer ownership (v0.4) or delete the team.",
-    "invitationsPlanned": "Invitations, rosters and ownership transfer: planned for v0.4.",
+    "ownerCannotLeave": "As the owner, transfer ownership or delete the team to leave.",
     "roles": {
       "OWNER": "Owner",
       "MANAGER": "Manager",
@@ -190,7 +189,80 @@
       "ANCHOR": "Anchor",
       "FLEX": "Flex"
     },
-    "none": "—"
+    "none": "—",
+    "you": "You",
+    "roleOf": "Role of {name}",
+    "editInGame": "In-game roles of {name}",
+    "remove": "Remove {name}",
+    "removeTitle": "Remove from team",
+    "removeConfirm": "Remove {name} from the team? Their access to team strategies ends immediately.",
+    "inGameTitle": "In-game roles · {name}",
+    "inGameDescription": "Tactical information, no effect on permissions.",
+    "playbook": "Team playbook",
+    "invitations": {
+      "title": "Invitations",
+      "role": "Role on arrival",
+      "duration": "Valid for",
+      "durations": {
+        "1": "1 hour",
+        "24": "24 hours",
+        "72": "3 days",
+        "168": "7 days"
+      },
+      "uses": "Uses",
+      "usesValue": "{count, plural, one {# person} other {# people}}",
+      "steamId": "Reserved for (SteamID64)",
+      "steamIdHint": "Optional: only this account can use it.",
+      "create": "Create an invitation link",
+      "linkOnce": "Copy this link now: it will not be shown again (only a fingerprint is kept).",
+      "link": "Invitation link",
+      "copy": "Copy",
+      "copied": "Copied",
+      "empty": "No invitations in the last 30 days.",
+      "list": "Recent invitations",
+      "status": {
+        "active": "Active",
+        "expired": "Expired",
+        "revoked": "Revoked",
+        "used": "Used"
+      },
+      "usage": "{uses} / {max}",
+      "reserved": "reserved for {id}",
+      "expires": "expires {date}",
+      "revoke": "Revoke"
+    },
+    "rosters": {
+      "title": "Rosters",
+      "create": "New roster",
+      "emptyTitle": "No rosters",
+      "emptyManage": "Build your lineups: starters, substitutes and staff.",
+      "emptyText": "The staff has not built a roster yet.",
+      "edit": "Edit roster {name}",
+      "slots": {
+        "STARTER": "Starters",
+        "SUBSTITUTE": "Substitutes",
+        "STAFF": "Staff"
+      },
+      "editTitle": "Edit roster",
+      "createTitle": "New roster",
+      "dialogDescription": "Up to {members} members, including {starters} starters.",
+      "name": "Name",
+      "description": "Description",
+      "members": "Members",
+      "slotOf": "Slot of {name}",
+      "notInRoster": "Not in roster",
+      "count": "{count} member(s) · {starters} starter(s)",
+      "tooManyStarters": "{max} starters at most.",
+      "delete": "Delete roster"
+    },
+    "transfer": {
+      "action": "Transfer ownership",
+      "title": "Transfer ownership",
+      "description": "The chosen member becomes the owner; you become a manager. Takes effect immediately.",
+      "newOwner": "New owner",
+      "confirm": "Type “{slug}” to confirm",
+      "submit": "Transfer"
+    }
   },
   "settings": {
     "eyebrow": "Account",
@@ -371,7 +443,15 @@
     "draftsHidden": "Team drafts are only visible to roles allowed to edit them.",
     "duplicate": "Duplicate",
     "copySuffix": "(copy)",
-    "deleteConfirm": "Permanently delete “{title}”?"
+    "deleteConfirm": "Permanently delete “{title}”?",
+    "share": {
+      "action": "Share",
+      "title": "Share with a team",
+      "description": "A draft copy is created in the team space; your personal strategy stays unchanged.",
+      "team": "Team",
+      "titleLabel": "Copy title",
+      "submit": "Share"
+    }
   },
   "board": {
     "eyebrow": "Tactical Board",
@@ -744,5 +824,48 @@
     "fullscreen": "Full screen",
     "exitFullscreen": "Exit full screen",
     "keyboardHint": "→ / Space: next phase (animated) · ←: previous · K: play all · F: full screen"
+  },
+  "invite": {
+    "eyebrow": "Team invitation",
+    "title": "Join a team",
+    "missing": "Incomplete invitation link. Ask the team staff for a new link.",
+    "loginFirst": "Sign in with Steam to see this invitation. You will come back here afterwards.",
+    "login": "Sign in with Steam",
+    "loading": "Checking the invitation…",
+    "invalid": "This invitation is invalid, expired, already used or reserved for another account.",
+    "details": "Role: {role} · {count, plural, one {# member} other {# members}}",
+    "expires": "Valid until {date}",
+    "alreadyMember": "You are already a member of this team.",
+    "openTeam": "Open the team",
+    "join": "Join the team"
+  },
+  "playbooks": {
+    "title": "Playbooks",
+    "empty": "No playbooks: group strategies for a practice or a match.",
+    "count": "{count, plural, =0 {Empty} one {# strategy} other {# strategies}}",
+    "create": "New playbook",
+    "createTitle": "New playbook",
+    "createDescription": "Ordered selection of this space’s strategies, shared with its members.",
+    "name": "Name",
+    "description": "Description",
+    "createSubmit": "Create",
+    "back": "Playbook",
+    "edit": "Edit",
+    "delete": "Delete playbook",
+    "deleteConfirm": "Delete the playbook “{name}”? Strategies are not deleted.",
+    "hidden": "{count, plural, one {# draft is} other {# drafts are}} not visible with your role.",
+    "add": "Add a strategy from this space",
+    "choose": "Choose a strategy…",
+    "addSubmit": "Add",
+    "emptyItemsTitle": "Empty playbook",
+    "emptyItemsEdit": "Add strategies in the order you will play them.",
+    "emptyItemsText": "No visible strategies yet.",
+    "items": "Playbook strategies",
+    "noteOf": "Note for {title}",
+    "notePlaceholder": "Note (e.g. round 1, pistol)",
+    "briefing": "Briefing",
+    "moveUp": "Move {title} up",
+    "moveDown": "Move {title} down",
+    "removeItem": "Remove {title}"
   }
 }

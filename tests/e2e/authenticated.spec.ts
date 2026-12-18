@@ -76,7 +76,7 @@ test.describe('espace connecté', () => {
 
     await expect(page).toHaveURL(/\/fr\/teams\/e2e-squad$/);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('E2E Squad');
-    await expect(page.getByRole('cell', { name: PLAYER.name })).toBeVisible();
+    await expect(page.getByRole('table').getByText(PLAYER.name, { exact: true })).toBeVisible();
 
     await page.getByRole('button', { name: 'Supprimer l’équipe' }).click();
     await page.getByRole('dialog').getByRole('button', { name: 'Confirmer' }).click();

@@ -1,4 +1,4 @@
-# Modèle de données (v0.2.0)
+# Modèle de données (v0.4.0-alpha.1)
 
 Source de vérité : `packages/database/prisma/schema.prisma`. Tables en `snake_case`, identifiants
 `cuid`, dates en UTC, jeu de caractères `utf8mb4`.
@@ -15,6 +15,11 @@ Source de vérité : `packages/database/prisma/schema.prisma`. Tables en `snake_
 | `Strategy`         | `strategies`          | Stratégie d'équipe ou personnelle : métadonnées + document JSON      |
 | `StrategyVersion`  | `strategy_versions`   | Version nommée d'une stratégie : copie du document (0.3.0)           |
 | `MapExtractionJob` | `map_extraction_jobs` | Extraction des radars depuis le jeu : état, étape, résultats (0.2.1) |
+| `TeamInvitation`   | `team_invitations`    | Lien d'invitation : **empreinte** du jeton, rôle, bornes (0.4)       |
+| `Roster`           | `rosters`             | Lineup nommé d'une équipe (0.4)                                      |
+| `RosterMember`     | `roster_members`      | Place d'un membre dans un roster : titulaire, remplaçant, staff      |
+| `Playbook`         | `playbooks`           | Sélection ordonnée de stratégies d'un espace (0.4)                   |
+| `PlaybookItem`     | `playbook_items`      | Stratégie d'un playbook : position et note                           |
 
 ## Points clés
 
@@ -30,7 +35,8 @@ Source de vérité : `packages/database/prisma/schema.prisma`. Tables en `snake_
   via l'interface (protection contre la prise de contrôle).
 - **Équipes** : unicité `(teamId, userId)`. Rôles hiérarchisés OWNER > MANAGER > COACH >
   ANALYST = IGL > PLAYER > SUBSTITUTE ; rôles in-game indépendants (IGL, ENTRY, AWPER, SUPPORT,
-  LURKER, ANCHOR, FLEX). Un propriétaire ne peut pas quitter son équipe (transfert prévu v0.4).
+  LURKER, ANCHOR, FLEX). Un propriétaire ne peut pas quitter son équipe : il transfère d'abord la
+  propriété (0.4).
 - **Suppression de compte** : refusée tant que l'utilisateur possède une équipe ayant d'autres
   membres ; supprime ses équipes dont il est seul membre ; ses entrées d'audit restent avec un
   acteur `NULL`.
@@ -69,6 +75,19 @@ Source de vérité : `packages/database/prisma/schema.prisma`. Tables en `snake_
   taille, provenance), remplies par l'extraction (0.3.0) ; un fichier n'est supprimé que s'il
   n'est plus référencé ni comme radar ni comme étage.
 
+- **Invitations** (`team_invitations`, [ADR 0015](../adr/0015-team-management-and-playbooks.md)) :
+  `tokenHash` `CHAR(64)` unique (HMAC du jeton, jamais le jeton), `role` à l'arrivée, `steamId64`
+  facultatif (réservation), `maxUses`/`uses`, `expiresAt`, `revokedAt`, `createdById` (`NULL` si
+  le compte est supprimé). Supprimées avec l'équipe. Index `(teamId, expiresAt)`.
+- **Rosters** (`rosters`, `roster_members`) : nom unique par équipe (≤ 40), description ;
+  `roster_members` (clé `(rosterId, memberId)`) référence `team_members` : retirer un membre de
+  l'équipe le retire de ses rosters. `slot` (`STARTER`, `SUBSTITUTE`, `STAFF`), `position`.
+- **Playbooks** (`playbooks`, `playbook_items`) : comme les stratégies, soit `teamId`, soit
+  `ownerId` ; `createdById` (`NULL` si le compte est supprimé). `playbook_items` (clé
+  `(playbookId, strategyId)`) : `position`, `note` (≤ 200) ; supprimé avec la stratégie ou le
+  playbook. Une stratégie d'un autre espace est refusée par l'API. Export personnel : playbooks
+  personnels.
+
 ## Migrations
 
 | Migration                                  | Contenu                                                      |
@@ -78,6 +97,7 @@ Source de vérité : `packages/database/prisma/schema.prisma`. Tables en `snake_
 | `20261217212827_map_extraction_jobs`       | Extractions des radars (`map_extraction_jobs`), 0.2.1        |
 | `20261218133715_strategy_versions`         | Versions nommées (`strategy_versions`), 0.3.0                |
 | `20261218134407_map_lower_level`           | Étage inférieur des cartes (`game_maps.lower_*`), 0.3.0      |
+| `20261218143339_teams_rosters_playbooks`   | Invitations, rosters, playbooks, 0.4.0-alpha.1               |
 
 Règles :
 
@@ -89,6 +109,5 @@ Règles :
 
 ## Données à venir (non créées)
 
-Invitations et rosters (v0.4),
-lineups (v0.5), référentiel économique (v0.6), entraînements et matchs (v0.8), publications
+État collaboratif des stratégies et commentaires (v0.4.0), lineups (v0.5), référentiel économique (v0.6), entraînements et matchs (v0.8), publications
 communautaires (v0.9). Les données Leetify (v0.7) **ne seront jamais stockées en base**.

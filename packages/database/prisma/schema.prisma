@@ -65,6 +65,9 @@ model User {
   editedStrategies   Strategy[]         @relation("StrategyEditor")
   strategyVersions   StrategyVersion[]  @relation("StrategyVersionAuthor")
   mapExtractions     MapExtractionJob[] @relation("MapExtractionRequester")
+  teamInvitations    TeamInvitation[]   @relation("TeamInvitationCreator")
+  playbooks          Playbook[]         @relation("PlaybookOwner")
+  createdPlaybooks   Playbook[]         @relation("PlaybookCreator")
 
   @@index([platformRole])
   @@map("users")
@@ -148,8 +151,11 @@ model Team {
   createdAt   DateTime @default(now()) @map("created_at")
   updatedAt   DateTime @updatedAt @map("updated_at")
 
-  members    TeamMember[]
-  strategies Strategy[]
+  members     TeamMember[]
+  strategies  Strategy[]
+  invitations TeamInvitation[]
+  rosters     Roster[]
+  playbooks   Playbook[]
 
   @@map("teams")
 }
@@ -166,12 +172,74 @@ model TeamMember {
   joinedAt    DateTime @default(now()) @map("joined_at")
   updatedAt   DateTime @updatedAt @map("updated_at")
 
-  team Team @relation(fields: [teamId], references: [id], onDelete: Cascade)
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  team    Team           @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  user    User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  rosters RosterMember[]
 
   @@unique([teamId, userId])
   @@index([userId])
   @@map("team_members")
+}
+
+/// Invitation par lien (v0.4). Le lien porte un jeton aléatoire de 256 bits ;
+/// seule son empreinte SHA-256 est stockée. Facultativement réservée à un compte
+/// Steam. Jamais de rôle OWNER (transfert de propriété dédié).
+model TeamInvitation {
+  id          String    @id @default(cuid())
+  teamId      String    @map("team_id")
+  tokenHash   String    @unique @map("token_hash") @db.Char(64)
+  role        TeamRole  @default(PLAYER)
+  /// Réservée à ce SteamID64 (chaîne), sinon utilisable par tout compte connecté.
+  steamId64   String?   @map("steam_id64") @db.VarChar(20)
+  maxUses     Int       @map("max_uses")
+  uses        Int       @default(0)
+  expiresAt   DateTime  @map("expires_at")
+  revokedAt   DateTime? @map("revoked_at")
+  createdById String?   @map("created_by_id")
+  createdAt   DateTime  @default(now()) @map("created_at")
+
+  team      Team  @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  createdBy User? @relation("TeamInvitationCreator", fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@index([teamId, expiresAt])
+  @@map("team_invitations")
+}
+
+enum RosterSlot {
+  STARTER
+  SUBSTITUTE
+  STAFF
+}
+
+/// Roster (v0.4) : sous-ensemble nommé des membres d'une équipe (titulaires,
+/// remplaçants, encadrement). Une équipe peut en avoir plusieurs.
+model Roster {
+  id          String   @id @default(cuid())
+  teamId      String   @map("team_id")
+  name        String   @db.VarChar(40)
+  description String?  @db.VarChar(200)
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  team    Team           @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  members RosterMember[]
+
+  @@unique([teamId, name])
+  @@map("rosters")
+}
+
+model RosterMember {
+  rosterId String     @map("roster_id")
+  memberId String     @map("member_id")
+  slot     RosterSlot @default(STARTER)
+  position Int        @default(0)
+
+  roster Roster     @relation(fields: [rosterId], references: [id], onDelete: Cascade)
+  member TeamMember @relation(fields: [memberId], references: [id], onDelete: Cascade)
+
+  @@id([rosterId, memberId])
+  @@index([memberId])
+  @@map("roster_members")
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -287,11 +355,12 @@ model Strategy {
   createdAt   DateTime       @default(now()) @map("created_at")
   updatedAt   DateTime       @updatedAt @map("updated_at")
 
-  team      Team? @relation(fields: [teamId], references: [id], onDelete: Cascade)
-  owner     User? @relation("StrategyOwner", fields: [ownerId], references: [id], onDelete: Cascade)
-  author    User? @relation("StrategyAuthor", fields: [authorId], references: [id], onDelete: SetNull)
-  updatedBy User? @relation("StrategyEditor", fields: [updatedById], references: [id], onDelete: SetNull)
+  team      Team?             @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  owner     User?             @relation("StrategyOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  author    User?             @relation("StrategyAuthor", fields: [authorId], references: [id], onDelete: SetNull)
+  updatedBy User?             @relation("StrategyEditor", fields: [updatedById], references: [id], onDelete: SetNull)
   versions  StrategyVersion[]
+  playbooks PlaybookItem[]
 
   @@index([teamId, updatedAt])
   @@index([ownerId, updatedAt])
@@ -319,4 +388,42 @@ model StrategyVersion {
 
   @@unique([strategyId, number])
   @@map("strategy_versions")
+}
+
+/// Playbook (v0.4) : sélection ordonnée de stratégies d'un même espace
+/// (équipe ou personnel), par exemple pour un entraînement ou un match.
+model Playbook {
+  id          String   @id @default(cuid())
+  /// Exactement un des deux : teamId (partagé avec l'équipe) ou ownerId (personnel).
+  teamId      String?  @map("team_id")
+  ownerId     String?  @map("owner_id")
+  name        String   @db.VarChar(60)
+  description String?  @db.VarChar(500)
+  createdById String?  @map("created_by_id")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  team      Team?          @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  owner     User?          @relation("PlaybookOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  createdBy User?          @relation("PlaybookCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  items     PlaybookItem[]
+
+  @@index([teamId, updatedAt])
+  @@index([ownerId, updatedAt])
+  @@map("playbooks")
+}
+
+model PlaybookItem {
+  playbookId String   @map("playbook_id")
+  strategyId String   @map("strategy_id")
+  position   Int
+  note       String?  @db.VarChar(200)
+  addedAt    DateTime @default(now()) @map("added_at")
+
+  playbook Playbook @relation(fields: [playbookId], references: [id], onDelete: Cascade)
+  strategy Strategy @relation(fields: [strategyId], references: [id], onDelete: Cascade)
+
+  @@id([playbookId, strategyId])
+  @@index([strategyId])
+  @@map("playbook_items")
 }

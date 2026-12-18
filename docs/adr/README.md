@@ -18,3 +18,4 @@ Format : contexte, décision, conséquences. Une décision remplacée est marqu�
 | 0012 | [Extraction automatique des radars : service map-extractor](0012-map-extraction-service.md)            | Acceptée |
 | 0013 | [Timeline : phases et images clés différentielles](0013-timeline-phases-and-keyframes.md)              | Acceptée |
 | 0014 | [Versions nommées des stratégies](0014-strategy-versions.md)                                           | Acceptée |
+| 0015 | [Gestion d'équipe, invitations, rosters et playbooks](0015-team-management-and-playbooks.md)           | Acceptée |

@@ -15,6 +15,7 @@ const VIEWPORTS = [
 
 const OWNER = { steamId64: '76561198900000011', name: 'Visual Owner', role: 'ADMIN' as const };
 const MATE = { steamId64: '76561198900000012', name: 'Visual Mate' };
+const GUEST = { steamId64: '76561198900000013', name: 'Visual Guest' };
 
 test('captures des pages principales', async ({ browser, baseURL }, testInfo) => {
   test.setTimeout(240_000);
@@ -22,7 +23,9 @@ test('captures des pages principales', async ({ browser, baseURL }, testInfo) =>
   await db.team.deleteMany({ where: { slug: 'e2e-visual' } });
   const owner = await seedSession(OWNER);
   const mate = await seedSession(MATE);
-  await db.team.create({
+  const guest = await seedSession(GUEST);
+  const team = await db.team.create({
+    include: { members: true },
     data: {
       slug: 'e2e-visual',
       name: 'Visual Five',
@@ -94,6 +97,31 @@ test('captures des pages principales', async ({ browser, baseURL }, testInfo) =>
     },
   });
   const strategyId = strategy.id;
+  // v0.4 : roster et playbook personnel contenant la stratégie de démonstration.
+  await db.roster.create({
+    data: {
+      teamId: team.id,
+      name: 'Main',
+      description: 'Lineup des matchs officiels.',
+      members: {
+        create: team.members.map((member, position) => ({
+          memberId: member.id,
+          slot: member.role === 'OWNER' ? 'STAFF' : 'STARTER',
+          position,
+        })),
+      },
+    },
+  });
+  await db.playbook.deleteMany({ where: { ownerId: owner.userId } });
+  const playbook = await db.playbook.create({
+    data: {
+      ownerId: owner.userId,
+      createdById: owner.userId,
+      name: 'Match vs Bravo',
+      description: 'Ordre prévu pour le BO1 de samedi.',
+      items: { create: { strategyId, position: 0, note: 'Round 2 après pistol gagné' } },
+    },
+  });
   const url = new URL(baseURL!);
   for (const viewport of VIEWPORTS) {
     const context = await browser.newContext({ viewport, locale: 'fr-FR' });
@@ -125,6 +153,7 @@ test('captures des pages principales', async ({ browser, baseURL }, testInfo) =>
       '/fr/admin/maps',
       '/fr/board',
       '/fr/playbook',
+      `/fr/playbook/${playbook.id}`,
       `/fr/board/${strategyId}`,
       '/en/dashboard',
     ]) {
@@ -162,6 +191,28 @@ test('captures des pages principales', async ({ browser, baseURL }, testInfo) =>
     await page.keyboard.press('ArrowRight');
     await page.waitForTimeout(3000);
     await page.screenshot({ path: testInfo.outputPath(`${viewport.name}_briefing.png`) });
+    // Invitation : lien créé par le propriétaire, ouvert par un autre compte.
+    const created = await context.request.post('/api/v1/teams/e2e-visual/invitations', {
+      headers: { 'x-pika-csrf': '1' },
+      data: {},
+    });
+    const { token } = (await created.json()) as { token: string };
+    const guestContext = await browser.newContext({ viewport, locale: 'fr-FR' });
+    await guestContext.addCookies([
+      {
+        name: 'pika_session',
+        value: guest.token,
+        domain: url.hostname,
+        path: '/',
+        httpOnly: true,
+        sameSite: 'Lax',
+      },
+    ]);
+    const guestPage = await guestContext.newPage();
+    await guestPage.goto(`/fr/invite#${token}`);
+    await guestPage.getByRole('button', { name: 'Rejoindre l’équipe' }).waitFor();
+    await guestPage.screenshot({ path: testInfo.outputPath(`${viewport.name}_invite.png`) });
+    await guestContext.close();
     if (viewport.name === 'mobile') {
       await page.goto('/fr/dashboard');
       await page.getByRole('button', { name: 'Ouvrir le menu' }).click();

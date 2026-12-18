@@ -121,6 +121,31 @@ export async function exportUserData(db: Database, userId: string) {
         where: { teamId: { not: null } },
         select: { id: true, title: true, createdAt: true, team: { select: { slug: true } } },
       },
+      // Playbooks personnels (v0.4) : nom, description et stratégies référencées.
+      playbooks: {
+        select: {
+          id: true,
+          name: true,
+          description: true,
+          createdAt: true,
+          updatedAt: true,
+          items: {
+            select: { strategyId: true, position: true, note: true },
+            orderBy: { position: 'asc' },
+          },
+        },
+      },
+      // Invitations d'équipe créées (sans jeton : seule une empreinte existe).
+      teamInvitations: {
+        select: {
+          role: true,
+          maxUses: true,
+          uses: true,
+          expiresAt: true,
+          createdAt: true,
+          team: { select: { slug: true } },
+        },
+      },
     },
   });
   if (!user) throw notFound('Utilisateur introuvable');

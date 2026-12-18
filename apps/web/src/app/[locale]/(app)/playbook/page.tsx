@@ -36,6 +36,7 @@ export default async function PlaybookPage({
             : null,
           canCreate: space.canCreate,
           strategies: space.strategies,
+          playbooks: space.playbooks,
         }))}
         maps={maps}
         initialSpace={initialSpace}

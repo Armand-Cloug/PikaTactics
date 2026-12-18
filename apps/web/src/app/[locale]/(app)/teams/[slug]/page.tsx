@@ -1,35 +1,35 @@
-import {
-  Avatar,
-  Badge,
-  Panel,
-  PanelBody,
-  PanelHeader,
-  Table,
-  TBody,
-  TD,
-  TH,
-  THead,
-  TR,
-} from '@pika-tactics/ui';
+import { Badge, Button, Panel, PanelBody, PanelHeader } from '@pika-tactics/ui';
+import { BookOpen } from 'lucide-react';
 import type { Metadata } from 'next';
-import { getFormatter, getTranslations } from 'next-intl/server';
-import { enterLocale } from '@/i18n/locale';
+import { getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 import { PageContainer, PageHeader } from '@/components/layout/page-header';
+import { InvitationsPanel } from '@/features/teams/invitations-panel';
+import { MembersPanel } from '@/features/teams/members-panel';
+import { RostersPanel } from '@/features/teams/rosters-panel';
 import { TeamDangerZone } from '@/features/teams/team-danger-zone';
 import { TeamIdentityForm } from '@/features/teams/team-identity-form';
-import { ApiRequestError, apiServerFetch } from '@/lib/api-server';
-import type { TeamMemberView, TeamSummary } from '@/lib/api-types';
+import { enterLocale } from '@/i18n/locale';
+import { Link } from '@/i18n/navigation';
+import { ApiRequestError, apiServerFetch, getCurrentUser } from '@/lib/api-server';
+import type { RosterView, TeamInvitationView, TeamMemberView, TeamSummary } from '@/lib/api-types';
 
 async function loadTeam(slug: string) {
+  const base = `/api/v1/teams/${encodeURIComponent(slug)}`;
   try {
-    const [team, { members }] = await Promise.all([
-      apiServerFetch<TeamSummary>(`/api/v1/teams/${encodeURIComponent(slug)}`),
-      apiServerFetch<{ members: TeamMemberView[] }>(
-        `/api/v1/teams/${encodeURIComponent(slug)}/members`,
-      ),
+    const team = await apiServerFetch<TeamSummary>(base);
+    const can = (permission: TeamSummary['myPermissions'][number]) =>
+      team.myPermissions.includes(permission);
+    const [{ members }, { rosters }, invitations] = await Promise.all([
+      apiServerFetch<{ members: TeamMemberView[] }>(`${base}/members`),
+      apiServerFetch<{ rosters: RosterView[] }>(`${base}/rosters`),
+      can('team.invitations.manage')
+        ? apiServerFetch<{ invitations: TeamInvitationView[] }>(`${base}/invitations`).then(
+            (result) => result.invitations,
+          )
+        : Promise.resolve(null),
     ]);
-    return { team, members };
+    return { team, members, rosters, invitations, can };
   } catch (error) {
     if (error instanceof ApiRequestError && (error.status === 404 || error.status === 400))
       notFound();
@@ -53,13 +53,12 @@ export default async function TeamPage({
 }) {
   await enterLocale(params);
   const { slug } = await params;
-  const [t, format, { team, members }] = await Promise.all([
+  const [t, user, { team, members, rosters, invitations, can }] = await Promise.all([
     getTranslations('teams'),
-    getFormatter(),
+    getCurrentUser(),
     loadTeam(slug),
   ]);
-  const can = (permission: TeamSummary['myPermissions'][number]) =>
-    team.myPermissions.includes(permission);
+  const me = members.find((member) => member.user.id === user?.id) ?? null;
 
   return (
     <PageContainer>
@@ -68,61 +67,40 @@ export default async function TeamPage({
         title={team.name}
         lead={team.description ?? undefined}
         actions={
-          <Badge
-            tone={team.myRole === 'OWNER' ? 'accent' : 'neutral'}
-          >{`${t('yourRole')} : ${t(`roles.${team.myRole}`)}`}</Badge>
+          <>
+            <Badge
+              tone={team.myRole === 'OWNER' ? 'accent' : 'neutral'}
+            >{`${t('yourRole')} : ${t(`roles.${team.myRole}`)}`}</Badge>
+            {can('team.strategies.view') ? (
+              <Button asChild size="sm" variant="secondary">
+                <Link href={`/playbook?space=team:${team.slug}`}>
+                  <BookOpen aria-hidden />
+                  {t('playbook')}
+                </Link>
+              </Button>
+            ) : null}
+          </>
         }
       />
 
-      <Panel>
-        <PanelHeader
-          title={t('membersTitle')}
-          actions={<span className="font-mono text-xs text-fg-2">{members.length}</span>}
-        />
-        <Table>
-          <THead>
-            <tr>
-              <TH>{t('member')}</TH>
-              <TH>{t('teamRole')}</TH>
-              <TH className="hidden sm:table-cell">{t('inGameRoles')}</TH>
-              <TH className="hidden md:table-cell">{t('joined')}</TH>
-            </tr>
-          </THead>
-          <TBody>
-            {members.map((member) => (
-              <TR key={member.id}>
-                <TD>
-                  <span className="flex items-center gap-2.5">
-                    <Avatar src={member.user.avatarUrl} name={member.user.name} size={28} />
-                    <span className="truncate font-medium">{member.user.name}</span>
-                  </span>
-                </TD>
-                <TD>
-                  <Badge tone={member.role === 'OWNER' ? 'accent' : 'neutral'}>
-                    {t(`roles.${member.role}`)}
-                  </Badge>
-                </TD>
-                <TD className="hidden sm:table-cell">
-                  {member.inGameRoles.length ? (
-                    <span className="flex flex-wrap gap-1">
-                      {member.inGameRoles.map((role) => (
-                        <Badge key={role} tone="violet">
-                          {t(`inGame.${role}`)}
-                        </Badge>
-                      ))}
-                    </span>
-                  ) : (
-                    <span className="text-fg-3">{t('none')}</span>
-                  )}
-                </TD>
-                <TD className="hidden text-fg-2 md:table-cell">
-                  {format.dateTime(new Date(member.joinedAt), { dateStyle: 'medium' })}
-                </TD>
-              </TR>
-            ))}
-          </TBody>
-        </Table>
-      </Panel>
+      <MembersPanel
+        slug={team.slug}
+        members={members}
+        myRole={team.myRole}
+        myMemberId={me?.id ?? null}
+        permissions={team.myPermissions}
+      />
+
+      {invitations ? (
+        <InvitationsPanel slug={team.slug} myRole={team.myRole} invitations={invitations} />
+      ) : null}
+
+      <RostersPanel
+        slug={team.slug}
+        rosters={rosters}
+        members={members}
+        canManage={can('team.rosters.manage')}
+      />
 
       <div className="grid gap-5 lg:grid-cols-2">
         {can('team.update') ? (
@@ -146,6 +124,7 @@ export default async function TeamPage({
               name={team.name}
               canDelete={can('team.delete')}
               isOwner={team.myRole === 'OWNER'}
+              members={members.filter((member) => member.role !== 'OWNER')}
             />
           </PanelBody>
         </Panel>

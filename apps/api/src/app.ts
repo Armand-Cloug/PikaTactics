@@ -26,6 +26,9 @@ import {
   strategiesRoutes,
   teamStrategiesRoutes,
 } from './modules/strategies/strategies.routes';
+import { playbooksRoutes } from './modules/playbooks/playbooks.routes';
+import { invitationsRoutes, teamInvitationsRoutes } from './modules/teams/invitations.routes';
+import { rostersRoutes } from './modules/teams/rosters.routes';
 import { strategyVersionsRoutes } from './modules/strategies/strategy-versions.routes';
 import { registerApiDocs } from './plugins/docs';
 import { registerErrorHandling } from './plugins/errors';
@@ -170,6 +173,10 @@ export async function buildApp(deps: AppDependencies): Promise<FastifyInstance> 
   await app.register(usersRoutes, { prefix: '/api/v1/users' });
   await app.register(personalStrategiesRoutes, { prefix: '/api/v1/users/me/strategies' });
   await app.register(teamsRoutes, { prefix: '/api/v1/teams' });
+  await app.register(teamInvitationsRoutes, { prefix: '/api/v1/teams' });
+  await app.register(rostersRoutes, { prefix: '/api/v1/teams' });
+  await app.register(invitationsRoutes, { prefix: '/api/v1/invitations' });
+  await app.register(playbooksRoutes, { prefix: '/api/v1' });
   await app.register(teamStrategiesRoutes, { prefix: '/api/v1/teams/:slug/strategies' });
   await app.register(strategiesRoutes, { prefix: '/api/v1/strategies' });
   await app.register(strategyVersionsRoutes, { prefix: '/api/v1/strategies' });
