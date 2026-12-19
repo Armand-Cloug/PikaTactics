@@ -7,6 +7,7 @@ import {
 import type { Database } from '@pika-tactics/database';
 import { conflict, notFound } from '../../lib/errors';
 import { writeAudit } from '../../lib/audit';
+import { detachUserFromCommunity } from '../community/community.service';
 import { mediaKeysOf } from '../lineups/lineups.service';
 import { displayNameOf, type CurrentUser } from './users.schemas';
 
@@ -290,6 +291,107 @@ export async function exportUserData(db: Database, userId: string) {
           updatedAt: true,
         },
       },
+      // Community Hub (v0.9) : publications (instantané compris), notes, favoris,
+      // commentaires, copies et signalements envoyés.
+      publications: {
+        select: {
+          id: true,
+          kind: true,
+          visibility: true,
+          status: true,
+          title: true,
+          summary: true,
+          tags: true,
+          language: true,
+          snapshot: true,
+          contentVersion: true,
+          hiddenReason: true,
+          publishedAt: true,
+          contentUpdatedAt: true,
+          team: { select: { slug: true } },
+          media: { select: { id: true, caption: true, mime: true, bytes: true } },
+        },
+      },
+      communityRatings: { select: { publicationId: true, value: true, createdAt: true } },
+      communityFavorites: { select: { publicationId: true, createdAt: true } },
+      communityComments: {
+        select: {
+          publicationId: true,
+          parentId: true,
+          body: true,
+          status: true,
+          hiddenReason: true,
+          createdAt: true,
+          editedAt: true,
+        },
+      },
+      communityCopies: {
+        select: {
+          publicationId: true,
+          kind: true,
+          targetId: true,
+          sourceTitle: true,
+          sourceVersion: true,
+          createdAt: true,
+        },
+      },
+      reportsSent: {
+        select: {
+          targetType: true,
+          reason: true,
+          details: true,
+          status: true,
+          createdAt: true,
+          resolvedAt: true,
+        },
+      },
+      // Academy (v0.9) : quiz personnels complets, quiz d'équipe par titre, exercices et réponses.
+      personalQuizzes: {
+        select: {
+          id: true,
+          title: true,
+          description: true,
+          theme: true,
+          difficulty: true,
+          status: true,
+          createdAt: true,
+          updatedAt: true,
+          questions: {
+            select: { position: true, type: true, prompt: true, explanation: true, data: true },
+            orderBy: { position: 'asc' },
+          },
+        },
+      },
+      authoredQuizzes: {
+        where: { teamId: { not: null } },
+        select: { id: true, title: true, createdAt: true, team: { select: { slug: true } } },
+      },
+      quizAttempts: {
+        select: {
+          id: true,
+          mode: true,
+          title: true,
+          theme: true,
+          difficulty: true,
+          questionCount: true,
+          correctCount: true,
+          score: true,
+          startedAt: true,
+          completedAt: true,
+          answers: {
+            select: {
+              position: true,
+              type: true,
+              prompt: true,
+              answer: true,
+              correct: true,
+              score: true,
+              answeredAt: true,
+            },
+            orderBy: { position: 'asc' },
+          },
+        },
+      },
       // Commentaires écrits (v0.4) : texte et repères.
       strategyComments: {
         select: {
@@ -318,7 +420,8 @@ export async function exportUserData(db: Database, userId: string) {
  * comptant d'autres membres (transfert de propriété requis) ; les équipes
  * dont il est l'unique membre sont supprimées. Les journaux d'audit sont
  * conservés et anonymisés (actorId → NULL par contrainte SET NULL).
- * Renvoie les fichiers de captures à supprimer (lineups supprimées en cascade).
+ * Renvoie les fichiers de captures à supprimer (lineups supprimées en cascade,
+ * publications personnelles et des équipes supprimées).
  */
 export async function deleteAccount(
   db: Database,
@@ -343,6 +446,8 @@ export async function deleteAccount(
     const mediaKeys = await mediaKeysOf(tx, {
       OR: [{ ownerId: userId }, { teamId: { in: teamIds } }],
     });
+    // Community Hub (v0.9) : publications personnelles, compteurs, captures publiées.
+    mediaKeys.push(...(await detachUserFromCommunity(tx, userId, teamIds)));
     await tx.team.deleteMany({ where: { id: { in: teamIds } } });
     await writeAudit(tx, {
       actorId: userId,

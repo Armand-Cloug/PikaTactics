@@ -5,7 +5,7 @@ import { PageContainer } from '@/components/layout/page-header';
 import { PlaybookEditor } from '@/features/playbooks/playbook-editor';
 import { enterLocale } from '@/i18n/locale';
 import { ApiRequestError, apiServerFetch } from '@/lib/api-server';
-import type { MapSummary, PlaybookDetail, StrategySummary } from '@/lib/api-types';
+import type { MapSummary, PlaybookDetail, StrategySummary, TeamSummary } from '@/lib/api-types';
 
 async function loadPlaybook(id: string) {
   try {
@@ -15,15 +15,25 @@ async function loadPlaybook(id: string) {
     const spaceUrl = playbook.space.team
       ? `/api/v1/teams/${encodeURIComponent(playbook.space.team.slug)}/strategies`
       : '/api/v1/users/me/strategies';
-    const [{ maps }, candidates] = await Promise.all([
+    const [{ maps }, candidates, canShare] = await Promise.all([
       apiServerFetch<{ maps: MapSummary[] }>('/api/v1/maps'),
       playbook.permissions.edit
         ? apiServerFetch<{ strategies: StrategySummary[] }>(spaceUrl).then(
             (result) => result.strategies,
           )
         : Promise.resolve([]),
+      // Publication communautaire : personnel (propriétaire) ou propriétaire / manager de l'équipe.
+      playbook.space.team
+        ? apiServerFetch<{ teams: TeamSummary[] }>('/api/v1/teams').then(({ teams }) =>
+            teams.some(
+              (team) =>
+                team.slug === playbook.space.team?.slug &&
+                team.myPermissions.includes('team.community.publish'),
+            ),
+          )
+        : Promise.resolve(playbook.permissions.edit),
     ]);
-    return { playbook, maps, candidates };
+    return { playbook, maps, candidates, canShare };
   } catch (error) {
     if (error instanceof ApiRequestError && (error.status === 404 || error.status === 400))
       notFound();
@@ -55,10 +65,10 @@ export default async function PlaybookPage({
 }) {
   await enterLocale(params);
   const { id } = await params;
-  const { playbook, maps, candidates } = await loadPlaybook(id);
+  const { playbook, maps, candidates, canShare } = await loadPlaybook(id);
   return (
     <PageContainer>
-      <PlaybookEditor playbook={playbook} maps={maps} candidates={candidates} />
+      <PlaybookEditor playbook={playbook} maps={maps} candidates={candidates} canShare={canShare} />
     </PageContainer>
   );
 }

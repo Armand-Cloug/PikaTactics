@@ -1,10 +1,60 @@
 # État du projet
 
-Dernière mise à jour : 2026-12-19 (session 2, suite). Version : **0.8.0** (`VERSION`).
+Dernière mise à jour : 2026-12-19 (session 4). Version : **0.9.0** (`VERSION`).
 Préproduction vérifiée en **0.2.1** (commit `a7c4def`). 0.3.0 (`9d85017`), 0.4.0-alpha.1
-(`43e3184`), 0.4.0 (`39a4ca5`), 0.5.0 (`eb98641`) et 0.6.0 (`ed08334`) commitées ; leur
-déploiement en préproduction n'a pas été vérifié ici. 0.7.0 et 0.8.0 : non commitées, non
-déployées (le dépôt de travail contient les deux).
+(`43e3184`), 0.4.0 (`39a4ca5`), 0.5.0 (`eb98641`), 0.6.0 (`ed08334`), 0.7.0 et 0.8.0 (`6508faf`)
+commitées ; leur déploiement en préproduction n'a pas été vérifié ici. 0.9.0 : non commitée, non
+déployée.
+
+## 0.9.0 — Community & Academy (vérifié le 19/12/2026)
+
+Publications figées, interactions, modération, quiz et exercices générés
+([ADR 0021](adr/0021-community-and-academy.md)).
+
+- **Community Hub** (`/community`, lisible sans compte) : catalogue avec recherche, filtres (type,
+  carte, camp, grenade, étiquette) et tris (récentes, mieux notées à partir de 3 notes, plus
+  copiées, plus mises en favori) ; détail des instantanés (plateau en lecture seule avec phases et
+  lecture, fiche lineup avec captures, playbook, exercice, quiz aux réponses masquées par
+  défaut) ; profil public d'auteur ; « Mes publications » et favoris. Publication volontaire
+  (« Publier dans la communauté », distinct du « Publier » d'équipe) avec confirmation, visibilité
+  publique ou lien privé affiché une seule fois et régénérable ; mise à jour explicite depuis
+  l'original, retrait ; notes 1–5 avec effectif, favoris, commentaires (une réponse), copie
+  indépendante en brouillon avec provenance (plateau, lineup, playbook), signalements.
+- **Modération** (onglet de l'administration) : file des signalements par cible, masquage motivé,
+  rétablissement, suppression, annulation des notes d'un compte, décisions journalisées.
+- **Academy** (`/academy`) : exercices générés à partir de données réelles (callouts d'une carte,
+  référentiel économique actif — prix, primes, bonus de défaite, achat sous contrainte vérifié par
+  le moteur —, équipement, règles, lineups de l'espace), indisponibles avec la raison quand les
+  données manquent ; quiz personnels et d'équipe (éditeur : choix unique ou multiple, zones sur
+  le radar, callout, associations, valeur numérique, réponse courte) ; lecteur de tentative noté
+  par l'API, explications, stratégie à revoir, bilan, révision des erreurs, progression par
+  thème sur 90 jours, historique, résultats d'équipe réservés à l'encadrement.
+- **Ailleurs** : catalogue et radars des cartes actives lisibles sans compte ; Academy et
+  Community Hub liés dans la navigation (tous les modules sont livrés) ; sections « Communauté »
+  et « Academy » de la page de confidentialité ; export RGPD et suppression du compte étendus.
+- API : 35 chemins (community, moderation, academy, quizzes), 18 actions d'audit, migration
+  additive `20261219145054_community_academy`, permission d'équipe `team.community.publish`
+  (propriétaire, manager).
+- Défauts trouvés et corrigés pendant la revue : deux boutons « Publier » sur la fiche lineup
+  (statut d'équipe et communauté) ; propositions d'une question callout étirées à la hauteur du
+  radar ; actions et gestion d'une publication reléguées après les commentaires sur mobile ;
+  texte de connexion redondant ; build web sans `.env` pointant le proxy `/api` vers l'hôte
+  Docker `api` (à reconstruire avec l'environnement local pour les E2E).
+- Tests : Prettier ; turbo lint/typecheck/test/build 38/38 ; unitaires 317/317 (validation 75
+  dont 21 pour la communauté et l'Academy ; api 63 dont 9 pour les générateurs) ; intégration
+  109/109 dont `community.test.ts` 8 (confirmation, catalogue sans compte, instantané figé et
+  doublon, lien privé et empreinte seule, brouillons d'équipe et permission, règles anti-abus et
+  compteurs, copie et captures, modération, playbook/exercice/quiz, profil, compte banni, export
+  et suppression) et `academy.test.ts` 4 (droits des quiz, solutions réservées, stratégie du même
+  espace, générateurs sur données réelles et notation, RGPD) ; E2E 38/38 (+1 visuel) dont
+  `community-academy.spec.ts` (publication, lecture sans compte, note, favori, commentaire,
+  copie, signalement, masquage par la modération, 404 ensuite ; quiz créé dans l'éditeur et joué
+  puis exercice généré sur la carte fictive, en desktop et mobile) ; captures 1440/820/390 px
+  revues pour les pages 0.9 ; `migrate:check` aligné ; OpenAPI régénéré (1,62 Mo).
+- **Non testé** : préproduction et images Docker de la 0.9.0 ; questions d'association, de zone
+  et de réponse courte jouées dans un navigateur (couvertes par les tests de validation et
+  d'intégration) ; publication d'un playbook ou d'une lineup avec captures dans un navigateur
+  (couverte par l'intégration) ; lecteurs d'écran.
 
 ## 0.8.0 — Training & Match Center (vérifié le 19/12/2026)
 
@@ -450,7 +500,8 @@ collaboration en temps réel (Yjs, présence, commentaires, présentation synchr
 
 ## Non commencé
 
-Community & Academy (0.9). Voir [ROADMAP.md](ROADMAP.md).
+Version publique 1.0 (audit de sécurité, accessibilité, performances, conformité). Voir
+[ROADMAP.md](ROADMAP.md).
 
 ## Blocages (décisions du propriétaire)
 
@@ -520,11 +571,15 @@ Docker v0.2, pile `--profile stack`, Trivy, Gitleaks. `npm audit --omit=dev` : 0
 
 ## Prochaine étape recommandée
 
-1. Le propriétaire relit et commite la 0.7.0 puis la 0.8.0 (ou les deux ensemble), pousse,
-   laisse passer la CI puis le build des images, et déploie en préproduction (deux migrations
-   additives : `20261219011204_analytics_sharing`, `20261219042715_training_match_center`).
+1. Le propriétaire relit et commite la 0.9.0, pousse, laisse passer la CI puis le build des
+   images, et déploie en préproduction (trois migrations additives depuis la 0.6.0 :
+   `20261219011204_analytics_sharing`, `20261219042715_training_match_center`,
+   `20261219145054_community_academy`).
 2. Sur la préproduction : renseigner `LEETIFY_API_KEY`, vérifier la clé dans l'administration,
    comparer les métriques avec Leetify, activer le partage sur deux comptes d'une même équipe.
 3. Définir le pool Active Duty dans Administration → Cartes, puis créer une séance et un match
    d'essai (convocation, disponibilité, veto, résultat, lien Leetify, import `.ics`).
-4. Puis 0.9.0 : Community & Academy.
+4. Attribuer le rôle `MODERATOR` à au moins une personne de confiance (CLI `grant-role`), publier
+   une stratégie d'essai, la signaler depuis un autre compte et la traiter dans l'onglet
+   Modération ; lancer un exercice généré sur une carte réelle dont les callouts sont saisis.
+5. Puis 1.0.0 : version publique.

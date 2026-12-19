@@ -10,6 +10,8 @@ export interface LineupSpaceInfo {
   url: string;
   teamSlug: string | null;
   canCreate: boolean;
+  /** Publication dans le Community Hub (personnel, ou propriétaire / manager de l'équipe). */
+  canShare: boolean;
 }
 
 /** Espaces de l'Utility Lab : personnel + chaque équipe lisible (droits appliqués par l'API). */
@@ -30,6 +32,7 @@ export async function loadLineupSpaces(): Promise<{
         url: '/api/v1/users/me/lineups',
         teamSlug: null,
         canCreate: true,
+        canShare: true,
       },
       ...teams
         .filter((team) => team.myPermissions.includes('team.strategies.view'))
@@ -39,6 +42,7 @@ export async function loadLineupSpaces(): Promise<{
           url: `/api/v1/teams/${encodeURIComponent(team.slug)}/lineups`,
           teamSlug: team.slug,
           canCreate: team.myPermissions.includes('team.strategies.edit'),
+          canShare: team.myPermissions.includes('team.community.publish'),
         })),
     ],
   };

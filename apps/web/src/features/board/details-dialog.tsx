@@ -14,6 +14,7 @@ import {
 import { Trash2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState, useTransition, type FormEvent } from 'react';
+import { ProvenanceNote } from '@/features/community/provenance-note';
 import { LinkedBudgets } from '@/features/economy/linked-budgets';
 import type { StrategyMeta } from './store';
 
@@ -136,6 +137,9 @@ export function DetailsDialog({
             )}
           </Field>
           {open && budgets ? <LinkedBudgets {...budgets} /> : null}
+          {open && budgets ? (
+            <ProvenanceNote kind="STRATEGY" targetId={budgets.strategyId} />
+          ) : null}
           {error ? (
             <Callout tone="danger" role="alert">
               {error}

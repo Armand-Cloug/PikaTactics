@@ -28,7 +28,7 @@ test('captures des pages principales', async ({ browser, baseURL }, testInfo) =>
   await db.team.deleteMany({ where: { slug: 'e2e-visual' } });
   const owner = await seedSession(OWNER);
   const mate = await seedSession(MATE);
-  const guest = await seedSession(GUEST);
+  const guest = await seedSession({ ...GUEST, createdAt: new Date(Date.now() - 7 * 86_400_000) });
   const team = await db.team.create({
     include: { members: true },
     data: {
@@ -411,6 +411,92 @@ test('captures des pages principales', async ({ browser, baseURL }, testInfo) =>
       createdById: owner.userId,
     },
   });
+  // v0.9 : publication communautaire, note et commentaire d'un autre compte,
+  // signalement (file de modération), quiz personnel et exercice généré.
+  const api = async (
+    token: string,
+    method: 'POST' | 'PUT' | 'PATCH',
+    path: string,
+    data: object,
+  ) => {
+    const context = await browser.newContext();
+    await context.addCookies([
+      {
+        name: 'pika_session',
+        value: token,
+        domain: new URL(baseURL!).hostname,
+        path: '/',
+        httpOnly: true,
+        sameSite: 'Lax',
+      },
+    ]);
+    const response = await context.request.fetch(path, {
+      method,
+      headers: { 'x-pika-csrf': '1' },
+      data,
+    });
+    const body = (await response.json()) as Record<string, unknown>;
+    await context.close();
+    if (!response.ok()) throw new Error(`${method} ${path} : ${response.status()}`);
+    return body;
+  };
+  await db.communityReport.deleteMany({ where: { reporterId: guest.userId } });
+  await db.communityComment.deleteMany({ where: { authorId: guest.userId } });
+  await db.quiz.deleteMany({ where: { ownerId: owner.userId } });
+  const published = await api(owner.token, 'POST', '/api/v1/community/publications', {
+    kind: 'STRATEGY',
+    sourceId: strategyId,
+    visibility: 'PUBLIC',
+    summary: 'Exec B rapide après fumigènes croisés, variante rotation A.',
+    language: 'fr',
+    confirm: true,
+  });
+  const publicationId = (published.publication as { id: string }).id;
+  await api(guest.token, 'PUT', `/api/v1/community/publications/${publicationId}/rating`, {
+    value: 5,
+  });
+  await api(guest.token, 'POST', `/api/v1/community/publications/${publicationId}/comments`, {
+    body: 'Timings très propres, je la teste ce soir en scrim.',
+  });
+  await api(guest.token, 'POST', '/api/v1/community/reports', {
+    target: { type: 'PUBLICATION', id: publicationId },
+    reason: 'OTHER',
+    details: 'Signalement de démonstration pour la revue visuelle.',
+  });
+  const quiz = await api(owner.token, 'POST', '/api/v1/users/me/quizzes', {
+    title: 'Économie : les bases',
+    theme: 'ECONOMY',
+    difficulty: 'EASY',
+  });
+  await api(owner.token, 'PATCH', `/api/v1/quizzes/${quiz.id as string}`, {
+    status: 'PUBLISHED',
+    questions: [
+      {
+        prompt: 'Que faire après un pistol perdu sans argent ?',
+        explanation: 'Un éco prépare un achat complet au round suivant.',
+        content: {
+          type: 'SINGLE',
+          choices: [
+            { id: 'a', label: 'Un éco' },
+            { id: 'b', label: 'Un force-buy complet' },
+          ],
+          correct: 'a',
+        },
+      },
+      {
+        prompt: 'Combien de callouts compte la carte fictive ?',
+        content: { type: 'NUMERIC', value: 11, tolerance: 0, unit: null },
+      },
+    ],
+  });
+  const attempt = await api(owner.token, 'POST', '/api/v1/academy/attempts', {
+    mode: 'GENERATED',
+    generator: { kind: 'callouts', mapSlug: 'dev-training-grounds' },
+    difficulty: 'MEDIUM',
+    count: 5,
+  });
+  await api(owner.token, 'POST', '/api/v1/academy/attempts', { mode: 'QUIZ', quizId: quiz.id });
+
   const url = new URL(baseURL!);
   for (const viewport of VIEWPORTS) {
     const context = await browser.newContext({ viewport, locale: 'fr-FR' });
@@ -471,10 +557,22 @@ test('captures des pages principales', async ({ browser, baseURL }, testInfo) =>
       '/en/analytics',
       '/en/dashboard',
       '/en/training',
+      '/fr/community',
+      `/fr/community/p/${publicationId}`,
+      '/fr/community/mine',
+      `/fr/community/authors/${owner.userId}`,
+      '/fr/academy',
+      `/fr/academy/quizzes/${quiz.id as string}`,
+      `/fr/academy/attempts/${attempt.id as string}`,
+      '/fr/academy/history',
+      '/fr/admin/moderation',
+      '/en/community',
+      '/en/academy',
     ]) {
       await page.goto(path);
       // Le canvas (Konva) est chargé après la page : attendre son rendu.
-      if (path.startsWith('/fr/board/')) await page.locator('canvas').first().waitFor();
+      if (path.startsWith('/fr/board/') || path.startsWith('/fr/community/p/'))
+        await page.locator('canvas').first().waitFor();
       await page.screenshot({
         path: testInfo.outputPath(`${viewport.name}${path.replace(/[/?=]/g, '_')}.png`),
         fullPage: true,

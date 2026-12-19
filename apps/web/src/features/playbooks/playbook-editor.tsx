@@ -31,6 +31,8 @@ import { useErrorMessage } from '@/hooks/use-error-message';
 import { Link, useRouter } from '@/i18n/navigation';
 import { apiFetch } from '@/lib/api-client';
 import type { Localized, MapSummary, PlaybookDetail, StrategySummary } from '@/lib/api-types';
+import { ProvenanceNote } from '../community/provenance-note';
+import { PublishButton } from '../community/publish-dialog';
 import { PlaybookLineups } from './playbook-lineups';
 
 const MAX_ITEMS = 100;
@@ -49,10 +51,13 @@ export function PlaybookEditor({
   playbook,
   maps,
   candidates,
+  canShare = false,
 }: {
   playbook: PlaybookDetail;
   maps: MapSummary[];
   candidates: StrategySummary[];
+  /** Publication dans le Community Hub (vérifiée par l'API). */
+  canShare?: boolean;
 }) {
   const t = useTranslations('playbooks');
   const ts = useTranslations('strategies');
@@ -153,6 +158,9 @@ export function PlaybookEditor({
                 {t('back')}
               </Link>
             </Button>
+            {canShare ? (
+              <PublishButton kind="PLAYBOOK" sourceId={playbook.id} defaultTitle={playbook.name} />
+            ) : null}
             {canEdit ? (
               <>
                 <Button size="sm" variant="secondary" onClick={() => setEditOpen(true)}>
@@ -168,6 +176,8 @@ export function PlaybookEditor({
           </>
         }
       />
+
+      <ProvenanceNote kind="PLAYBOOK" targetId={playbook.id} />
 
       {error ? (
         <Callout tone="danger" role="alert">

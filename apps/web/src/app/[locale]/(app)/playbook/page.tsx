@@ -35,6 +35,9 @@ export default async function PlaybookPage({
             ? { slug: space.team.slug, name: space.team.name, tag: space.team.tag }
             : null,
           canCreate: space.canCreate,
+          canShare:
+            space.kind === 'personal' ||
+            Boolean(space.team?.myPermissions.includes('team.community.publish')),
           strategies: space.strategies,
           playbooks: space.playbooks,
         }))}

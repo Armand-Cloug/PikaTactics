@@ -26,8 +26,10 @@ describe('référentiel cartographique', () => {
   afterAll(async () => h.close());
   beforeEach(async () => resetData(h));
 
-  it('liste : authentification requise, carte fictive intégrée', async () => {
-    expect((await h.app.inject({ method: 'GET', url: '/api/v1/maps' })).statusCode).toBe(401);
+  it('liste : catalogue des cartes actives lisible sans compte (v0.9), carte fictive intégrée', async () => {
+    const anonymous = await h.app.inject({ method: 'GET', url: '/api/v1/maps' });
+    expect(anonymous.statusCode).toBe(200);
+    expect(anonymous.json().maps.map((map: { slug: string }) => map.slug)).toEqual([FICTIONAL]);
     const user = await createUser(h);
     const response = await h.app.inject({
       method: 'GET',
@@ -115,6 +117,13 @@ describe('référentiel cartographique', () => {
       headers: { cookie: user.cookie },
     });
     expect(hidden.statusCode).toBe(404);
+    for (const url of ['/api/v1/maps/de_test', '/api/v1/maps/de_test/background']) {
+      expect((await h.app.inject({ method: 'GET', url })).statusCode).toBe(404);
+    }
+    const listedHidden = await h.app.inject({ method: 'GET', url: '/api/v1/maps' });
+    expect(listedHidden.json().maps.map((map: { slug: string }) => map.slug)).not.toContain(
+      'de_test',
+    );
 
     const activated = await h.app.inject({
       method: 'PATCH',
@@ -144,6 +153,9 @@ describe('référentiel cartographique', () => {
     expect(image.headers['content-type']).toBe('image/png');
     expect(image.headers['x-content-type-options']).toBe('nosniff');
     expect(image.rawPayload.equals(fakePng(1024, 1024))).toBe(true);
+    // Carte active : fond lisible sans compte (vues publiques de la communauté).
+    const publicImage = await h.app.inject({ method: 'GET', url: official.background.url });
+    expect(publicImage.statusCode).toBe(200);
 
     const audit = await h.db.auditLog.findMany({ where: { action: { startsWith: 'admin.map' } } });
     expect(audit.map((entry) => entry.action).sort()).toEqual([

@@ -32,7 +32,7 @@ test.afterAll(async () => {
 });
 
 test.describe('espace connecté', () => {
-  test('tableau de bord, navigation et modules non livrés @responsive', async ({
+  test('tableau de bord et navigation vers tous les modules livrés @responsive', async ({
     page,
     context,
     baseURL,
@@ -47,7 +47,7 @@ test.describe('espace connecté', () => {
     if (isMobile) await page.getByRole('button', { name: 'Ouvrir le menu' }).click();
     const nav = page.getByRole('navigation', { name: 'Navigation principale' });
     await expect(nav.getByRole('link', { name: 'Équipes' })).toBeVisible();
-    // Modules livrés : liens. Modules non livrés : visibles, sans lien.
+    // Tous les modules de la feuille de route sont livrés depuis la 0.9 : liens.
     await expect(nav.getByRole('link', { name: 'Tactical Board' })).toBeVisible();
     await expect(nav.getByRole('link', { name: 'Playbook' })).toBeVisible();
     await expect(nav.getByRole('link', { name: 'Utility Lab' })).toBeVisible();
@@ -55,8 +55,8 @@ test.describe('espace connecté', () => {
     await expect(nav.getByRole('link', { name: 'Analytics' })).toBeVisible();
     await expect(nav.getByRole('link', { name: 'Training Center' })).toBeVisible();
     await expect(nav.getByRole('link', { name: 'Match Center' })).toBeVisible();
-    await expect(nav.getByRole('link', { name: /Academy/ })).toHaveCount(0);
-    await expect(nav.getByText('Academy')).toBeVisible();
+    await expect(nav.getByRole('link', { name: 'Academy' })).toBeVisible();
+    await expect(nav.getByRole('link', { name: 'Community Hub' })).toBeVisible();
     // Pas d'administration pour un utilisateur standard.
     await expect(nav.getByText('Administration')).toHaveCount(0);
   });

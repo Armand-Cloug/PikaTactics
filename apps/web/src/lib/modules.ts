@@ -40,8 +40,8 @@ export const MODULES: readonly ModuleDefinition[] = [
   { key: 'training', group: 'team', icon: 'calendar-check', href: '/training' },
   { key: 'matches', group: 'team', icon: 'swords', href: '/matches' },
   { key: 'analytics', group: 'progress', icon: 'chart-line', href: '/analytics' },
-  { key: 'academy', group: 'progress', icon: 'graduation-cap', plannedFor: 'v0.9' },
-  { key: 'community', group: 'community', icon: 'globe', plannedFor: 'v0.9' },
+  { key: 'academy', group: 'progress', icon: 'graduation-cap', href: '/academy' },
+  { key: 'community', group: 'community', icon: 'globe', href: '/community' },
   { key: 'admin', group: 'platform', icon: 'shield', href: '/admin', requires: 'admin.access' },
 ];
 

@@ -4,10 +4,12 @@ Plateforme web gratuite de préparation tactique pour les équipes **Counter-Str
 stuffs, économie, entraînements et suivi d'équipe, hors match. Aucune interaction avec le client du
 jeu, aucun avantage en partie.
 
-> **État : v0.8.0.** Socle (authentification Steam, sessions, équipes et RBAC, FR/EN, Docker,
+> **État : v0.9.0.** Socle (authentification Steam, sessions, équipes et RBAC, FR/EN, Docker,
 > CI/CD), Tactical Board avec timeline, Briefing et collaboration en temps réel, Playbook, Utility
 > Lab, Economy Manager, Analytics (API publique Leetify), Training & Match Center (séances,
-> objectifs, matchs, veto configurable). À venir : Community & Academy (0.9). Voir [docs/ROADMAP.md](docs/ROADMAP.md) et
+> objectifs, matchs, veto configurable), Community Hub (publications figées, notes, copies,
+> modération) et Academy (quiz, exercices générés à partir de données réelles, révisions). À venir :
+> version publique 1.0. Voir [docs/ROADMAP.md](docs/ROADMAP.md) et
 > [docs/PROJECT_STATUS.md](docs/PROJECT_STATUS.md) (ce qui est réellement testé).
 >
 > Pika Tactics n'est ni affilié à Valve ni à Leetify. Données de statistiques fournies par

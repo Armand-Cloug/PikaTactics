@@ -43,6 +43,8 @@ import type {
   PlaybookDetail,
   PlaybookSummary,
 } from '@/lib/api-types';
+import { ProvenanceNote } from '../community/provenance-note';
+import { PublishButton } from '../community/publish-dialog';
 import { GrenadeBadge, VerificationBadge } from './lineup-badges';
 import { LineupMediaPanel } from './lineup-media';
 import { effectiveVerification } from './lineup-meta';
@@ -58,12 +60,15 @@ export function LineupView({
   map,
   teams,
   created,
+  canShare = false,
 }: {
   lineup: LineupDetail;
   map: MapDetail;
   /** Équipes où l'utilisateur peut créer (destinations de duplication). */
   teams: DuplicateTarget[];
   created: boolean;
+  /** Publication dans le Community Hub (vérifiée par l'API). */
+  canShare?: boolean;
 }) {
   const t = useTranslations('lineups');
   const tc = useTranslations('common');
@@ -135,6 +140,7 @@ export function LineupView({
   return (
     <div className="space-y-5">
       {created ? <Callout tone="success">{t('createdHint')}</Callout> : null}
+      <ProvenanceNote kind="LINEUP" targetId={lineup.id} />
       {error ? (
         <Callout tone="danger" role="alert">
           {error}
@@ -187,6 +193,15 @@ export function LineupView({
                 {t('actions.unpublish')}
               </Button>
             )
+          ) : null}
+          {canShare && (lineup.scope.type === 'personal' || lineup.status === 'PUBLISHED') ? (
+            <PublishButton
+              kind="LINEUP"
+              sourceId={lineup.id}
+              defaultTitle={lineup.title}
+              defaultTags={lineup.tags}
+              variant="ghost"
+            />
           ) : null}
           <Button size="sm" variant="ghost" onClick={() => setDialog('playbook')}>
             <BookPlus aria-hidden />

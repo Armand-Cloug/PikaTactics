@@ -10,3 +10,5 @@ export * from './time';
 export * from './veto';
 export * from './training';
 export * from './matches';
+export * from './academy';
+export * from './community';

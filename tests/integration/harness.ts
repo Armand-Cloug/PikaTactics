@@ -96,6 +96,18 @@ export async function createHarness(
 export async function resetData(h: Harness): Promise<void> {
   await h.db.$transaction([
     h.db.auditLog.deleteMany(),
+    h.db.communityReport.deleteMany(),
+    h.db.communityCopy.deleteMany(),
+    h.db.communityComment.deleteMany({ where: { parentId: { not: null } } }),
+    h.db.communityComment.deleteMany(),
+    h.db.communityFavorite.deleteMany(),
+    h.db.communityRating.deleteMany(),
+    h.db.communityMedia.deleteMany(),
+    h.db.communityPublication.deleteMany(),
+    h.db.quizAnswer.deleteMany(),
+    h.db.quizAttempt.deleteMany(),
+    h.db.quizQuestion.deleteMany(),
+    h.db.quiz.deleteMany(),
     h.db.eventComment.deleteMany(),
     h.db.eventChecklistItem.deleteMany(),
     h.db.objectiveCheckpoint.deleteMany(),
@@ -140,7 +152,7 @@ export async function resetData(h: Harness): Promise<void> {
 let steamCounter = 1000;
 export async function createUser(
   h: Harness,
-  options: { role?: PlatformRole; name?: string } = {},
+  options: { role?: PlatformRole; name?: string; createdAt?: Date } = {},
 ): Promise<{ id: string; steamId64: string; cookie: string }> {
   steamCounter += 1;
   const steamId64 = (76561197960265728n + BigInt(steamCounter)).toString();
@@ -149,6 +161,7 @@ export async function createUser(
       steamId64,
       personaName: options.name ?? `Player ${steamCounter}`,
       platformRole: options.role ?? 'USER',
+      ...(options.createdAt ? { createdAt: options.createdAt } : {}),
       preference: { create: {} },
     },
   });

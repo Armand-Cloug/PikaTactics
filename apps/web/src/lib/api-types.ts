@@ -27,6 +27,12 @@ import type {
   MatchVeto,
   ObjectiveMeasure,
   ObjectiveStatus,
+  PublicationSnapshot,
+  QuestionContent,
+  QuestionType as ValidationQuestionType,
+  QuestionView as ValidationQuestionView,
+  QuizDifficulty as ValidationQuizDifficulty,
+  QuizTheme as ValidationQuizTheme,
   TrainingItemKind,
   TrainingItemStatus,
   TrainingKind,
@@ -963,3 +969,291 @@ export type AgendaEvent =
       status: MatchStatus;
       myAvailability: Availability | null;
     };
+
+// ─── Community Hub (v0.9) ─────────────────────────────────────────────────────
+
+export type PublicationKind = 'STRATEGY' | 'PLAYBOOK' | 'LINEUP' | 'EXERCISE' | 'QUIZ';
+export type PublicationVisibility = 'LINK' | 'PUBLIC';
+export type PublicationStatus = 'ACTIVE' | 'HIDDEN';
+export type CommunitySort = 'recent' | 'top' | 'copies' | 'favorites';
+export type ReportReason =
+  'SPAM' | 'ABUSE' | 'ILLEGAL' | 'PRIVATE_DATA' | 'CHEATING' | 'COPYRIGHT' | 'OTHER';
+export type ReportTargetType = 'PUBLICATION' | 'COMMENT' | 'USER';
+export type ReportStatus = 'OPEN' | 'RESOLVED' | 'DISMISSED';
+
+export interface CommunityAuthor {
+  id: string;
+  name: string;
+  avatarUrl: string | null;
+}
+
+export interface PublicationMediaView {
+  id: string;
+  url: string;
+  kind: LineupMediaKind;
+  caption: string | null;
+  width: number;
+  height: number;
+}
+
+export interface PublicationSummary {
+  id: string;
+  kind: PublicationKind;
+  visibility: PublicationVisibility;
+  status: PublicationStatus;
+  title: string;
+  summary: string | null;
+  language: 'fr' | 'en';
+  tags: string[];
+  mapSlug: string | null;
+  side: LineupSide | null;
+  grenade: GrenadeType | null;
+  author: CommunityAuthor | null;
+  team: { name: string; tag: string | null } | null;
+  stats: {
+    ratingCount: number;
+    ratingAverage: number | null;
+    favoriteCount: number;
+    copyCount: number;
+    commentCount: number;
+  };
+  contentVersion: number;
+  publishedAt: string;
+  contentUpdatedAt: string;
+  cover: PublicationMediaView | null;
+  favorite: boolean;
+}
+
+export type RatingBlock = 'anonymous' | 'author' | 'team' | 'new-account';
+export type CommentBlock = 'anonymous' | 'new-account' | 'disabled';
+
+export interface PublicationDetail extends PublicationSummary {
+  allowComments: boolean;
+  snapshot: PublicationSnapshot;
+  media: PublicationMediaView[];
+  viewer: {
+    authenticated: boolean;
+    rating: number | null;
+    canManage: boolean;
+    canModerate: boolean;
+    ratingBlocked: RatingBlock | null;
+    commentBlocked: CommentBlock | null;
+    viaLink: boolean;
+  };
+  manage: {
+    source: { id: string; title: string; updatedAfter: boolean } | null;
+    teamSlug: string | null;
+    hiddenReason: string | null;
+    hiddenAt: string | null;
+    openReportCount: number;
+    snapshotBytes: number;
+  } | null;
+}
+
+export interface MyPublication extends PublicationSummary {
+  hiddenReason: string | null;
+  teamSlug: string | null;
+  sourceDeleted: boolean;
+  openReportCount: number;
+}
+
+export interface PublicationPage {
+  publications: PublicationSummary[];
+  page: number;
+  total: number;
+  pageSize: number;
+}
+
+export interface ShareLink {
+  url: string;
+  token: string;
+}
+
+export interface CommunityCommentView {
+  id: string;
+  parentId: string | null;
+  author: CommunityAuthor | null;
+  body: string | null;
+  status: 'VISIBLE' | 'HIDDEN';
+  hiddenReason: string | null;
+  createdAt: string;
+  editedAt: string | null;
+  permissions: { edit: boolean; delete: boolean };
+}
+
+export interface CommunityAuthorProfile {
+  author: CommunityAuthor & { bio: string | null; memberSince: string | null };
+  publications: PublicationSummary[];
+}
+
+export interface Provenance {
+  publicationId: string | null;
+  title: string;
+  version: number;
+  copiedAt: string;
+  available: boolean;
+  author: CommunityAuthor | null;
+}
+
+export interface ModerationReport {
+  id: string;
+  targetType: ReportTargetType;
+  reason: ReportReason;
+  details: string | null;
+  status: ReportStatus;
+  createdAt: string;
+  reporter: CommunityAuthor | null;
+  resolution: { note: string | null; at: string | null; by: CommunityAuthor | null } | null;
+  openOnTarget: number;
+  publication: {
+    id: string;
+    title: string;
+    kind: PublicationKind;
+    visibility: PublicationVisibility;
+    status: PublicationStatus;
+    hiddenReason: string | null;
+    author: CommunityAuthor | null;
+    team: { name: string; tag: string | null } | null;
+  } | null;
+  comment: {
+    id: string;
+    body: string;
+    status: 'VISIBLE' | 'HIDDEN';
+    hiddenReason: string | null;
+    publicationId: string;
+    publicationTitle: string;
+    author: CommunityAuthor | null;
+  } | null;
+  user: (CommunityAuthor & { banned: boolean }) | null;
+}
+
+export interface ModerationSummary {
+  open: Record<ReportTargetType, number>;
+  hiddenPublications: number;
+  hiddenComments: number;
+}
+
+export interface HiddenPublication {
+  id: string;
+  title: string;
+  kind: PublicationKind;
+  hiddenReason: string | null;
+  hiddenAt: string | null;
+  hiddenBy: CommunityAuthor | null;
+  author: CommunityAuthor | null;
+}
+
+// ─── Academy (v0.9) ───────────────────────────────────────────────────────────
+
+export type QuizTheme = ValidationQuizTheme;
+export type QuizDifficulty = ValidationQuizDifficulty;
+export type QuestionType = ValidationQuestionType;
+export type QuestionView = ValidationQuestionView;
+export type AttemptMode = 'QUIZ' | 'GENERATED' | 'REVIEW';
+
+export interface QuizSummary {
+  id: string;
+  title: string;
+  description: string | null;
+  theme: QuizTheme;
+  difficulty: QuizDifficulty;
+  status: 'DRAFT' | 'PUBLISHED';
+  questionCount: number;
+  scope: { type: 'team'; slug: string; name: string } | { type: 'personal' };
+  author: PersonRef | null;
+  updatedAt: string;
+}
+
+export interface QuizQuestionDetail {
+  id: string;
+  type: QuestionType;
+  prompt: string;
+  explanation: string | null;
+  strategy: { id: string; title: string } | null;
+  content: QuestionContent | null;
+}
+
+export interface QuizDetail extends QuizSummary {
+  permissions: { edit: boolean; delete: boolean; results: boolean; share: boolean };
+  questions: QuizQuestionDetail[] | null;
+  myAttempts: { id: string; score: number; questionCount: number; completedAt: string | null }[];
+  publicationId: string | null;
+}
+
+export interface QuizResults {
+  questionCount: number;
+  members: {
+    member: PersonRef;
+    attempts: number;
+    bestScore: number | null;
+    lastScore: number | null;
+    lastCompletedAt: string | null;
+  }[];
+}
+
+export interface AttemptSummary {
+  id: string;
+  mode: AttemptMode;
+  title: string;
+  theme: QuizTheme;
+  difficulty: QuizDifficulty;
+  questionCount: number;
+  answeredCount: number;
+  correctCount: number;
+  score: number;
+  startedAt: string;
+  completedAt: string | null;
+  quizId: string | null;
+  generator: unknown;
+}
+
+export interface AttemptQuestion {
+  position: number;
+  type: QuestionType;
+  prompt: string;
+  view: QuestionView;
+  strategy: { id: string; title: string } | null;
+  result: AnswerResult | null;
+}
+
+export interface AnswerResult {
+  answer: unknown;
+  correct: boolean;
+  score: number;
+  solution: unknown;
+  explanation: string | null;
+  detail?: unknown;
+}
+
+export interface AttemptDetail extends AttemptSummary {
+  questions: AttemptQuestion[];
+}
+
+export interface AcademyOverview {
+  generators: {
+    maps: { slug: string; name: Localized; callouts: number; available: boolean }[];
+    ruleSetVersion: number | null;
+    lineupSpaces: {
+      kind: 'personal' | 'team';
+      slug: string | null;
+      name: string | null;
+      lineups: number;
+      available: boolean;
+    }[];
+  };
+  reviewCount: number;
+  attemptsToday: number;
+}
+
+export interface AcademyProgress {
+  days: number;
+  themes: {
+    theme: QuizTheme;
+    attempts: number;
+    questions: number;
+    averagePercent: number | null;
+    recentPercent: number | null;
+    lastAt: string | null;
+  }[];
+  reviewCount: number;
+}

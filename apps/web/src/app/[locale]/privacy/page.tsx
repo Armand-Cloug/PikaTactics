@@ -11,6 +11,8 @@ const SECTIONS = [
   'data',
   'purposes',
   'training',
+  'community',
+  'academy',
   'leetify',
   'notCollected',
   'retention',

@@ -58,6 +58,15 @@ import { exercisesRoutes } from './modules/training/exercises.routes';
 import { objectivesRoutes } from './modules/training/objectives.routes';
 import { progressRoutes } from './modules/training/progress.routes';
 import { teamTrainingRoutes, trainingRoutes } from './modules/training/training.routes';
+import { communityRoutes } from './modules/community/community.routes';
+import { communityInteractionsRoutes } from './modules/community/community-interactions.routes';
+import { moderationRoutes } from './modules/community/moderation.routes';
+import { academyRoutes } from './modules/academy/attempts.routes';
+import {
+  personalQuizzesRoutes,
+  quizzesRoutes,
+  teamQuizzesRoutes,
+} from './modules/academy/quizzes.routes';
 
 const REQUEST_ID_PATTERN = /^[A-Za-z0-9._-]{8,64}$/;
 
@@ -242,12 +251,19 @@ export async function buildApp(deps: AppDependencies): Promise<FastifyInstance> 
   await app.register(progressRoutes, { prefix: '/api/v1/teams/:slug/progress' });
   await app.register(teamMatchesRoutes, { prefix: '/api/v1/teams/:slug/matches' });
   await app.register(matchesRoutes, { prefix: '/api/v1/matches' });
+  await app.register(communityRoutes, { prefix: '/api/v1/community' });
+  await app.register(communityInteractionsRoutes, { prefix: '/api/v1/community' });
+  await app.register(personalQuizzesRoutes, { prefix: '/api/v1/users/me/quizzes' });
+  await app.register(teamQuizzesRoutes, { prefix: '/api/v1/teams/:slug/quizzes' });
+  await app.register(quizzesRoutes, { prefix: '/api/v1/quizzes' });
+  await app.register(academyRoutes, { prefix: '/api/v1/academy' });
   await app.register(mapsRoutes, { prefix: '/api/v1/maps' });
   await app.register(adminRoutes, { prefix: '/api/v1/admin' });
   await app.register(adminMapsRoutes, { prefix: '/api/v1/admin/maps' });
   await app.register(adminExtractionsRoutes, { prefix: '/api/v1/admin/map-extractions' });
   await app.register(adminEconomyRoutes, { prefix: '/api/v1/admin/economy' });
   await app.register(adminLeetifyRoutes, { prefix: '/api/v1/admin/leetify' });
+  await app.register(moderationRoutes, { prefix: '/api/v1/admin/moderation' });
   // Routes internes : hors du préfixe /api routé publiquement par Traefik.
   await app.register(internalRoutes, { prefix: '/internal' });
   await app.register(extractorInternalRoutes, { prefix: '/internal/map-extractor' });

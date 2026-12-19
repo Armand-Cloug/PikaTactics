@@ -16,7 +16,8 @@ const ROADMAP = [
   { key: 'economy', version: 'v0.6', available: true },
   { key: 'analytics', version: 'v0.7', available: true },
   { key: 'training', version: 'v0.8', available: true },
-  { key: 'community', version: 'v0.9', available: false },
+  { key: 'community', version: 'v0.9', available: true },
+  { key: 'academy', version: 'v0.9', available: true },
 ] as const;
 
 export default async function HomePage({ params }: { params: Promise<{ locale: string }> }) {

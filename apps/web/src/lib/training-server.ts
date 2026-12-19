@@ -31,6 +31,8 @@ export interface EventTeam {
   tag: string | null;
   canManageTraining: boolean;
   canManageMatches: boolean;
+  /** Publication d'exercices dans le Community Hub (propriétaire, manager). */
+  canShare: boolean;
 }
 
 const team = (slug: string) => `/api/v1/teams/${encodeURIComponent(slug)}`;
@@ -43,6 +45,7 @@ export const loadEventTeams = cache(async (): Promise<EventTeam[]> => {
     name: entry.name,
     tag: entry.tag,
     canManageTraining: entry.myPermissions.includes('team.training.manage'),
+    canShare: entry.myPermissions.includes('team.community.publish'),
     canManageMatches: entry.myPermissions.includes('team.matches.manage'),
   }));
 });

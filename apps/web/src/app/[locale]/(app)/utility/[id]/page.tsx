@@ -38,6 +38,13 @@ export default async function LineupPage({
       ? [{ slug: space.teamSlug, name: space.label }]
       : [],
   );
+  const canShare =
+    lineup.scope.type === 'personal'
+      ? true
+      : spaces.some(
+          (space) =>
+            lineup.scope.type === 'team' && space.teamSlug === lineup.scope.slug && space.canShare,
+        );
   const back =
     lineup.scope.type === 'team' ? `/utility?space=team:${lineup.scope.slug}` : '/utility';
   return (
@@ -50,7 +57,13 @@ export default async function LineupPage({
         }
         title={lineup.title}
       />
-      <LineupView lineup={lineup} map={map} teams={teams} created={query.created === '1'} />
+      <LineupView
+        lineup={lineup}
+        map={map}
+        teams={teams}
+        created={query.created === '1'}
+        canShare={canShare}
+      />
     </PageContainer>
   );
 }

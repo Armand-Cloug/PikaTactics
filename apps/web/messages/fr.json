@@ -103,7 +103,8 @@
       "economy": "Moteur économique et simulations",
       "analytics": "Statistiques Leetify",
       "training": "Entraînements et matchs",
-      "community": "Partage communautaire et académie"
+      "community": "Community Hub : publications, notes et copies",
+      "academy": "Academy : quiz, exercices générés, révisions"
     }
   },
   "login": {
@@ -331,7 +332,8 @@
       "audit": "Journal d’audit",
       "maps": "Cartes",
       "economy": "Économie",
-      "leetify": "Leetify"
+      "leetify": "Leetify",
+      "moderation": "Modération"
     },
     "services": "Services",
     "database": "MariaDB",
@@ -396,6 +398,14 @@
       "training": {
         "title": "Entraînements et matchs",
         "body": "Au sein d’une équipe : vos disponibilités et leurs précisions, vos messages, vos responsabilités de match et vos objectifs. L’encadrement (propriétaire, manager, coach) peut saisir votre présence, une note de 1 à 5 et un retour : ces évaluations et vos objectifs individuels ne sont visibles que de vous et de l’encadrement. Si vous liez un match Leetify à une carte jouée, seul son identifiant est enregistré. Ces données sont incluses dans l’export et supprimées avec votre compte ou l’équipe."
+      },
+      "community": {
+        "title": "Communauté",
+        "body": "Une publication est un instantané que vous choisissez de rendre public ou accessible par lien : il affiche votre nom et votre avatar Steam publics (ou l’équipe), et n’inclut jamais les commentaires internes, les séances, les participants ni les scores. Le lien privé n’est conservé que sous forme d’empreinte. Vos notes, favoris et commentaires sont rattachés à votre compte ; les notes restent anonymes pour les autres membres. Un signalement n’est visible que de la modération, qui journalise ses décisions. Votre profil public suit vos réglages de visibilité. À la suppression du compte, vos publications personnelles, notes, favoris et commentaires sont supprimés ; les publications d’équipe restent sans mention d’auteur."
+      },
+      "academy": {
+        "title": "Academy",
+        "body": "Vos tentatives, réponses et scores sont enregistrés pour calculer votre progression et vous proposer des révisions. Ils ne sont visibles que de vous ; pour un quiz d’équipe, l’encadrement voit votre meilleur et votre dernier score. Ils sont inclus dans l’export et supprimés avec votre compte."
       },
       "leetify": {
         "title": "Statistiques Leetify",
@@ -2471,6 +2481,588 @@
       "responsibilityFor": "Responsabilités de {name}",
       "responsibilityPlaceholder": "AWP, appels B, utilitaires…",
       "save": "Enregistrer"
+    }
+  },
+  "community": {
+    "eyebrow": "Community Hub",
+    "title": "Communauté",
+    "lead": "Stratégies, lineups, playbooks, exercices et quiz partagés par les joueurs. Consultez-les sans compte, copiez-les dans votre espace pour les adapter.",
+    "topHint": "Seules les publications ayant reçu au moins 3 notes figurent dans ce classement.",
+    "taggedWith": "Étiquette « {tag} ».",
+    "clearFilters": "Retirer le filtre",
+    "noMatchTitle": "Aucune publication ne correspond",
+    "noMatchText": "Élargissez la recherche ou retirez un filtre.",
+    "emptyTitle": "Rien n’a encore été publié",
+    "emptyText": "Les premières publications apparaîtront ici. Publiez une stratégie, un lineup ou un playbook depuis votre espace.",
+    "count": "{count, plural, =0 {Aucune publication} one {# publication} other {# publications}}",
+    "pagination": "Pagination du catalogue",
+    "previous": "Précédente",
+    "next": "Suivante",
+    "copy": "Copier",
+    "copied": "Copié",
+    "shareLink": "Lien de partage",
+    "formerAuthor": "Ancien membre",
+    "tags": "Étiquettes",
+    "updatedVersion": "version {version} du {date}",
+    "viaLink": "Vous consultez cette publication grâce à un lien privé : elle n’apparaît pas dans le catalogue. Ne transmettez ce lien qu’à des personnes de confiance.",
+    "snapshotNote": "Contenu figé au moment de la publication : les modifications de l’original n’apparaissent qu’après une mise à jour par son auteur. Une copie vous appartient et ne suit plus la publication.",
+    "noRating": "Pas encore noté",
+    "ratingTitle": "Note moyenne sur {count, plural, one {# vote} other {# votes}}",
+    "ratings": "{count, plural, one {# vote} other {# votes}}",
+    "kind": {
+      "STRATEGY": "Stratégie",
+      "LINEUP": "Lineup",
+      "PLAYBOOK": "Playbook",
+      "EXERCISE": "Exercice",
+      "QUIZ": "Quiz"
+    },
+    "visibility": {
+      "LINK": "Lien privé",
+      "PUBLIC": "Public"
+    },
+    "status": {
+      "ACTIVE": "Publiée",
+      "HIDDEN": "Masquée par la modération"
+    },
+    "stats": {
+      "favorites": "Favoris",
+      "copies": "Copies",
+      "comments": "Commentaires"
+    },
+    "nav": {
+      "label": "Sections de la communauté",
+      "catalogue": "Catalogue",
+      "mine": "Mes publications"
+    },
+    "filters": {
+      "label": "Filtrer le catalogue",
+      "search": "Recherche",
+      "searchPlaceholder": "Titre, résumé, étiquette…",
+      "kind": "Type",
+      "map": "Carte",
+      "side": "Camp",
+      "grenade": "Grenade",
+      "any": "Tous",
+      "sort": "Tri",
+      "sorts": {
+        "recent": "Plus récentes",
+        "top": "Mieux notées",
+        "copies": "Plus copiées",
+        "favorites": "Plus mises en favori"
+      },
+      "apply": "Filtrer"
+    },
+    "snapshot": {
+      "duration": "{minutes} min",
+      "mapUnavailable": "La carte de ce contenu n’est plus disponible sur la plateforme : le tracé ne peut pas être affiché.",
+      "mapChanged": "Le radar de cette carte a changé depuis la publication : les positions peuvent être décalées.",
+      "verifiedAtPublication": "Vérifié à la publication",
+      "noDescription": "Aucune description.",
+      "strategies": "{count, plural, =0 {Aucune stratégie} one {# stratégie} other {# stratégies}}",
+      "lineups": "{count, plural, =0 {Aucun lineup} one {# lineup} other {# lineups}}",
+      "view": "Voir",
+      "quizHint": "Les réponses d’un quiz publié restent consultables : copiez-le dans votre espace pour vous entraîner et suivre vos scores.",
+      "showAnswer": "Afficher la réponse",
+      "hideAnswer": "Masquer la réponse",
+      "zonesShown": "Les zones acceptées sont dessinées sur le radar."
+    },
+    "provenance": {
+      "copiedFrom": "Copié depuis",
+      "version": "version {version}",
+      "copiedUnavailable": "Copié depuis « {title} » (version {version}, {date}), publication qui n’est plus disponible."
+    },
+    "publish": {
+      "button": "Publier dans la communauté",
+      "title": "Publier : {kind}",
+      "description": "Un instantané du contenu est publié. Votre original reste privé et modifiable.",
+      "visibility": "Visibilité",
+      "visibilities": {
+        "LINK": {
+          "label": "Lien privé",
+          "hint": "Accessible uniquement avec le lien, absent du catalogue et non indexé."
+        },
+        "PUBLIC": {
+          "label": "Public",
+          "hint": "Visible de tous dans le catalogue, y compris sans compte."
+        }
+      },
+      "titleLabel": "Titre public",
+      "summary": "Résumé",
+      "summaryHint": "Facultatif, 500 caractères au plus.",
+      "language": "Langue",
+      "allowComments": "Autoriser les commentaires",
+      "warning": {
+        "STRATEGY": "Les notes de phase, la description et les étiquettes seront visibles. Les commentaires internes de votre équipe ne sont jamais publiés.",
+        "LINEUP": "Les instructions, la commande de position et les captures seront visibles.",
+        "PLAYBOOK": "Les stratégies et lineups publiés du playbook, leurs notes et leurs captures seront visibles. Les brouillons doivent d’abord être publiés.",
+        "EXERCISE": "Le titre, la description et la carte de l’exercice seront visibles. Les séances et les participants ne sont jamais publiés.",
+        "QUIZ": "Les questions et leurs réponses seront visibles. Les tentatives et les scores des membres ne sont jamais publiés."
+      },
+      "confirm": "J’ai vérifié que ce contenu ne révèle rien de confidentiel et je respecte les règles de la communauté.",
+      "submit": "Publier",
+      "done": "Publication en ligne.",
+      "linkOnce": "Ce lien n’est affiché qu’une fois : copiez-le maintenant. Vous pourrez en générer un nouveau.",
+      "open": "Voir la publication",
+      "already": "Ce contenu est déjà publié. Mettez la publication à jour depuis sa page.",
+      "drafts": "Ce playbook contient des stratégies ou des lineups en brouillon : publiez-les dans l’équipe ou retirez-les avant de partager.",
+      "quizDraft": "Publiez d’abord le quiz dans votre espace (au moins une question).",
+      "teamDraft": "Seul un contenu publié dans l’équipe peut être partagé avec la communauté.",
+      "forbidden": "Vous n’avez pas le droit de publier ce contenu. Dans une équipe, seuls le propriétaire et les managers publient."
+    },
+    "manage": {
+      "title": "Gérer la publication",
+      "meta": "Version {version} · instantané de {size} Kio",
+      "reports": "{count, plural, one {# signalement ouvert} other {# signalements ouverts}}",
+      "hidden": "Masquée par la modération le {date}. Elle n’est plus visible dans la communauté.",
+      "lockedHidden": "Une publication masquée par la modération ne peut pas être rendue publique.",
+      "visibility": "Visibilité",
+      "toLink": "Passer en lien privé",
+      "toPublic": "Rendre publique",
+      "linkOnce": "Ce lien n’est affiché qu’une fois : copiez-le maintenant.",
+      "regenerate": "Générer un nouveau lien",
+      "regenerateHint": "L’ancien lien cesse aussitôt de fonctionner.",
+      "titleLabel": "Titre public",
+      "summary": "Résumé",
+      "allowComments": "Autoriser les commentaires",
+      "sourceUpdated": "« {title} » a été modifié depuis la publication.",
+      "sourceSame": "Publication à jour de « {title} ».",
+      "sourceDeleted": "L’original a été supprimé : la publication ne peut plus être mise à jour.",
+      "refresh": "Mettre à jour depuis l’original",
+      "confirmRefresh": "L’instantané publié sera remplacé par le contenu actuel de l’original. Les notes, favoris et commentaires sont conservés.",
+      "unpublish": "Retirer la publication",
+      "confirmUnpublish": "La publication, ses notes, ses favoris et ses commentaires seront supprimés. Les copies déjà faites restent chez leurs propriétaires."
+    },
+    "actions": {
+      "rate": "Votre note",
+      "stars": "{count, plural, one {# étoile} other {# étoiles}}",
+      "unrate": "Retirer ma note",
+      "rateHint": "Une note par compte ; vous pouvez la modifier.",
+      "ratingBlocked": {
+        "anonymous": "Connectez-vous pour noter.",
+        "author": "Vous ne pouvez pas noter votre propre publication.",
+        "team": "Vous ne pouvez pas noter une publication de votre équipe.",
+        "new-account": "Les comptes de moins de 24 heures ne peuvent pas encore noter."
+      },
+      "favorites": "{count, plural, =0 {Aucun favori} one {# favori} other {# favoris}}",
+      "copies": "{count, plural, =0 {Aucune copie} one {# copie} other {# copies}}",
+      "favorite": "Ajouter aux favoris",
+      "unfavorite": "Retirer des favoris",
+      "signIn": "Se connecter",
+      "signInHint": "avec Steam pour noter, mettre en favori, copier ou commenter.",
+      "duplicate": "Copier dans mon espace"
+    },
+    "duplicate": {
+      "title": "Copier dans un espace",
+      "description": "Une copie indépendante est créée : vous pouvez la modifier librement, elle mentionne sa provenance.",
+      "noSpace": "Aucun espace ne peut recevoir ce type de contenu : les exercices se copient dans une équipe où vous gérez les entraînements.",
+      "space": "Destination",
+      "personal": "Espace personnel",
+      "titleLabel": "Titre de la copie",
+      "hint": "La copie est créée en brouillon ; elle mentionne la publication d’origine.",
+      "submit": "Copier",
+      "mapMissing": "Une carte de ce contenu n’est plus disponible : la copie est impossible.",
+      "forbidden": "Vous n’avez pas le droit de créer ce contenu dans cet espace.",
+      "quota": "La limite de contenus de cet espace est atteinte."
+    },
+    "comments": {
+      "title": "{count, plural, =0 {Commentaires} one {# commentaire} other {# commentaires}}",
+      "empty": "Aucun commentaire pour l’instant.",
+      "disabled": "Les commentaires sont fermés pour cette publication.",
+      "signIn": "Se connecter",
+      "signInHint": "pour commenter.",
+      "newAccount": "Les comptes de moins de 24 heures ne peuvent pas encore commenter.",
+      "placeholder": "Votre commentaire…",
+      "replyPlaceholder": "Votre réponse…",
+      "rules": "Restez courtois et constructif, 2 liens au plus.",
+      "add": "Commenter",
+      "reply": "Répondre",
+      "edit": "Modifier",
+      "edited": "modifié",
+      "deletedAccount": "Compte supprimé",
+      "hidden": "Commentaire masqué par la modération.",
+      "hiddenOwn": "Masqué par la modération : vous seul le voyez encore.",
+      "duplicate": "Ce commentaire vient d’être envoyé : patientez avant de le répéter.",
+      "invalid": "Commentaire refusé : vérifiez sa longueur et le nombre de liens."
+    },
+    "report": {
+      "button": "Signaler",
+      "title": {
+        "PUBLICATION": "Signaler la publication",
+        "COMMENT": "Signaler le commentaire",
+        "USER": "Signaler le compte"
+      },
+      "description": "Le signalement est transmis à la modération. Votre identité n’est jamais communiquée à la personne signalée.",
+      "reason": "Motif",
+      "reasons": {
+        "SPAM": "Spam ou publicité",
+        "ABUSE": "Propos injurieux ou harcèlement",
+        "ILLEGAL": "Contenu illicite",
+        "PRIVATE_DATA": "Données personnelles exposées",
+        "CHEATING": "Triche ou exploit interdit",
+        "COPYRIGHT": "Atteinte aux droits d’auteur",
+        "OTHER": "Autre motif"
+      },
+      "details": "Précisions",
+      "detailsHint": "Facultatif, 1 000 caractères au plus.",
+      "submit": "Envoyer le signalement",
+      "done": "Merci, le signalement a été transmis.",
+      "already": "Vous avez déjà un signalement en cours sur ce contenu."
+    },
+    "author": {
+      "eyebrow": "Auteur",
+      "memberSince": "Membre depuis le {date}",
+      "report": "Signaler le compte",
+      "publications": "{count, plural, =0 {Publications} one {# publication publique} other {# publications publiques}}",
+      "emptyTitle": "Aucune publication publique."
+    },
+    "mine": {
+      "title": "Mes publications",
+      "lead": "Vos publications personnelles et celles de vos équipes que vous gérez, ainsi que vos favoris.",
+      "publications": "{count, plural, =0 {Publications} one {# publication} other {# publications}}",
+      "emptyTitle": "Aucune publication",
+      "emptyText": "Publiez une stratégie, un lineup, un playbook, un exercice ou un quiz depuis son espace.",
+      "personal": "Personnelle",
+      "team": "Équipe",
+      "sourceDeleted": "Original supprimé",
+      "reports": "{count, plural, one {# signalement} other {# signalements}}",
+      "hiddenReason": "Masquée : {reason}",
+      "favorites": "{count, plural, =0 {Favoris} one {# favori} other {# favoris}}",
+      "noFavorites": "Aucun favori pour l’instant."
+    }
+  },
+  "academy": {
+    "eyebrow": "Progression",
+    "title": "Academy",
+    "lead": "Quiz et exercices générés à partir des vraies données de la plateforme : callouts, économie, équipement, règles et lineups. Vos erreurs reviennent en révision.",
+    "personal": "Espace personnel",
+    "unavailable": "Cet exercice ne peut pas être généré : pas assez de données (callouts, lineups ou référentiel économique).",
+    "theme": {
+      "CALLOUTS": "Callouts",
+      "MAPS": "Cartes",
+      "EQUIPMENT": "Équipement",
+      "GRENADES": "Grenades et lineups",
+      "ECONOMY": "Économie",
+      "RULES": "Règles",
+      "COMMUNICATION": "Communication",
+      "STRATEGY": "Stratégie",
+      "OTHER": "Autre"
+    },
+    "difficulty": {
+      "label": "Difficulté",
+      "EASY": "Facile",
+      "MEDIUM": "Intermédiaire",
+      "HARD": "Difficile"
+    },
+    "mode": {
+      "QUIZ": "Quiz",
+      "GENERATED": "Exercice généré",
+      "REVIEW": "Révision"
+    },
+    "review": {
+      "text": "{count, plural, one {# question manquée attend} other {# questions manquées attendent}} une révision.",
+      "start": "Réviser mes erreurs"
+    },
+    "generators": {
+      "title": "Exercices générés",
+      "lead": "Questions tirées au hasard, corrigées à partir des données de référence de la plateforme.",
+      "callouts": {
+        "title": "Callouts",
+        "text": "Nommer une position repérée sur le radar ou localiser un callout.",
+        "none": "Aucune carte ne compte encore assez de callouts."
+      },
+      "economy": {
+        "title": "Économie",
+        "text": "Prix, primes d’élimination, bonus de défaite et achats sous contrainte de budget."
+      },
+      "equipment": {
+        "title": "Équipement",
+        "text": "Catégories, camps et prix des armes et de l’équipement."
+      },
+      "rules": {
+        "title": "Règles",
+        "text": "Argent de départ, plafonds, durées et règles du référentiel actif."
+      },
+      "lineups": {
+        "title": "Lineups",
+        "text": "Reconnaître la grenade, la cible et le lancer des lineups de votre espace.",
+        "none": "Aucun espace ne compte encore assez de lineups (3 au moins)."
+      },
+      "map": "Carte",
+      "space": "Espace",
+      "count": "Questions",
+      "start": "Commencer",
+      "noRuleSet": "Aucun référentiel économique actif.",
+      "ruleSet": "Référentiel {version}",
+      "realData": "Aucune donnée inventée : les réponses viennent des callouts extraits des fichiers du jeu, du référentiel économique publié par l’administration et de vos lineups."
+    },
+    "quizzes": {
+      "title": "Quiz",
+      "lead": "Quiz personnels et quiz de vos équipes. L’encadrement d’une équipe crée et publie ses quiz.",
+      "empty": "Aucun quiz dans cet espace.",
+      "draft": "Brouillon",
+      "questions": "{count, plural, =0 {aucune question} one {# question} other {# questions}}",
+      "create": "Nouveau quiz",
+      "createLead": "Créez le quiz, puis ajoutez ses questions dans l’éditeur.",
+      "space": "Espace",
+      "titleLabel": "Titre",
+      "theme": "Thème",
+      "createSubmit": "Créer"
+    },
+    "progress": {
+      "title": "Progression",
+      "lead": "Par thème, sur les {days} derniers jours (révisions exclues).",
+      "history": "Historique",
+      "theme": "Thème",
+      "attempts": "Exercices",
+      "average": "Réussite",
+      "recent": "5 derniers",
+      "attemptsValue": "{attempts} ({questions} questions)",
+      "emptyTitle": "Aucun exercice terminé",
+      "emptyText": "Lancez un exercice généré ou un quiz pour suivre votre progression.",
+      "note": "Réussite = points obtenus sur questions répondues. Les points partiels comptent."
+    },
+    "history": {
+      "title": "Historique",
+      "lead": "Tous vos exercices, du plus récent au plus ancien.",
+      "date": "Date",
+      "exercise": "Exercice",
+      "theme": "Thème",
+      "score": "Score",
+      "inProgress": "En cours",
+      "emptyTitle": "Aucun exercice",
+      "emptyText": "Vos exercices apparaîtront ici.",
+      "pagination": "Pagination de l’historique",
+      "previous": "Précédente",
+      "next": "Suivante"
+    },
+    "player": {
+      "progress": "{answered} / {total} répondues",
+      "progressLabel": "Progression de l’exercice",
+      "score": "Score : {score} / {total}",
+      "questions": "Questions",
+      "goTo": "Question {number} : {state}",
+      "stateCorrect": "réussie",
+      "stateWrong": "manquée",
+      "stateOpen": "sans réponse",
+      "questionOf": "Question {current} sur {total}",
+      "chooseOne": "Choisissez une réponse",
+      "chooseMany": "Choisissez une ou plusieurs réponses",
+      "pickPair": "Choisir l’association",
+      "numericLabel": "Votre réponse",
+      "textLabel": "Votre réponse",
+      "mapLabel": "Radar : choisissez un point",
+      "mapHint": "Cliquez sur le radar, ou placez le curseur avec les flèches du clavier puis validez.",
+      "calloutMap": "Radar avec la position à identifier",
+      "mapUnavailable": "Radar indisponible pour cette carte.",
+      "submit": "Valider",
+      "correct": "Bonne réponse",
+      "incorrect": "Mauvaise réponse",
+      "partial": "Réponse partielle : {score} point",
+      "correctChoice": "Bonne réponse",
+      "wrongChoice": "Mauvaise réponse",
+      "expected": "Attendu : {value}",
+      "accepted": "Réponses acceptées : {values}",
+      "reviewStrategy": "À revoir :",
+      "next": "Question suivante",
+      "nextOpen": "Question sans réponse suivante",
+      "seeSummary": "Voir le bilan",
+      "finishNow": "Terminer maintenant",
+      "unanswered": "{count, plural, one {# question sans réponse sera comptée fausse.} other {# questions sans réponse seront comptées fausses.}}",
+      "summaryTitle": "Bilan",
+      "summaryScore": "Score",
+      "summaryPercent": "Réussite",
+      "summaryCorrect": "Bonnes réponses",
+      "again": "Recommencer",
+      "reviewMistakes": "Réviser mes erreurs",
+      "backToAcademy": "Retour à l’Academy"
+    },
+    "buy": {
+      "budget": "Budget",
+      "spent": "Dépensé",
+      "remaining": "Reste",
+      "categories": {
+        "pistol": "Pistolets",
+        "smg": "Pistolets-mitrailleurs",
+        "rifle": "Fusils",
+        "heavy": "Armes lourdes",
+        "sniper": "Fusils de précision",
+        "equipment": "Équipement",
+        "grenade": "Grenades"
+      },
+      "add": "Ajouter {item}",
+      "remove": "Retirer {item}",
+      "limits": "Grenades : {total} au plus, dont {flash} flashs.",
+      "approximate": "Prix du référentiel {version}.",
+      "validate": "Valider l’achat",
+      "constraint": {
+        "primary": "arme principale de la catégorie demandée",
+        "armor": "protection demandée",
+        "kit": "kit de désamorçage",
+        "grenades": "grenades demandées",
+        "remaining": "argent restant minimal"
+      },
+      "missing": "Manque : {list}.",
+      "refused": "Achat impossible : {item}.",
+      "example": "Exemple d’achat valide : {list}."
+    },
+    "quiz": {
+      "status": {
+        "DRAFT": "Brouillon",
+        "PUBLISHED": "Publié"
+      },
+      "start": "Commencer",
+      "viewPublication": "Voir la publication",
+      "confirmDelete": "Supprimer « {title} » ? Les tentatives et les résultats associés sont supprimés.",
+      "myAttempts": "Mes tentatives",
+      "inProgress": "En cours",
+      "results": "Résultats de l’équipe",
+      "resultsHint": "Visible uniquement de l’encadrement. Meilleur et dernier score de chaque membre.",
+      "member": "Membre",
+      "attempts": "Tentatives",
+      "best": "Meilleur",
+      "last": "Dernier",
+      "editor": "Éditeur"
+    },
+    "editor": {
+      "types": {
+        "SINGLE": "Choix unique",
+        "MULTIPLE": "Choix multiples",
+        "MAP_POINT": "Localiser sur la carte",
+        "CALLOUT": "Identifier un callout",
+        "MATCHING": "Associations",
+        "NUMERIC": "Valeur numérique",
+        "FREE_TEXT": "Réponse courte",
+        "BUY": "Achat"
+      },
+      "empty": "Aucune question. Ajoutez-en une ci-dessous.",
+      "prompt": "Énoncé",
+      "explanation": "Explication",
+      "explanationHint": "Affichée après la réponse.",
+      "strategy": "Stratégie à revoir",
+      "strategyHint": "Facultatif : stratégie du même espace proposée en cas d’erreur.",
+      "noStrategy": "Aucune",
+      "moveUp": "Monter la question",
+      "moveDown": "Descendre la question",
+      "remove": "Supprimer la question",
+      "newType": "Type de la nouvelle question",
+      "add": "Ajouter une question",
+      "limit": "{count} / 50 questions",
+      "save": "Enregistrer",
+      "saveAndPublish": "Enregistrer et publier",
+      "saveAndPublishTeam": "Enregistrer et publier dans l’équipe",
+      "backToDraft": "Repasser en brouillon",
+      "choicesOne": "Choix (une bonne réponse)",
+      "choicesMany": "Choix (une ou plusieurs bonnes réponses)",
+      "choiceLabel": "Choix {number}",
+      "markCorrect": "Le choix {number} est correct",
+      "removeChoice": "Supprimer le choix {number}",
+      "addChoice": "Ajouter un choix",
+      "pairs": "Paires",
+      "pairLeft": "Élément {number}",
+      "pairRight": "Correspondance {number}",
+      "removePair": "Supprimer la paire {number}",
+      "addPair": "Ajouter une paire",
+      "map": "Carte",
+      "floor": "Étage",
+      "floors": {
+        "MAIN": "Principal",
+        "LOWER": "Inférieur"
+      },
+      "mapAfterSave": "Radar indisponible : enregistrez puis rechargez la page.",
+      "markerLabel": "Position à identifier",
+      "markerHint": "Cliquez sur le radar pour placer la position à nommer.",
+      "zoneLabel": "Zones acceptées",
+      "zoneHint": "Cliquez sur le radar pour ajouter une zone acceptée (5 au plus), réglez son rayon.",
+      "radius": "Rayon : {value}",
+      "value": "Valeur attendue",
+      "tolerance": "Tolérance (±)",
+      "unit": "Unité",
+      "accepted": "Réponses acceptées",
+      "acceptedHint": "Une par ligne. La casse, les accents et les espaces sont ignorés.",
+      "buyReadOnly": "Les questions d’achat sont réservées aux exercices générés."
+    }
+  },
+  "moderation": {
+    "open": {
+      "PUBLICATION": "Publications signalées",
+      "COMMENT": "Commentaires signalés",
+      "USER": "Comptes signalés"
+    },
+    "hiddenPublications": "Publications masquées",
+    "hiddenComments": "Commentaires masqués",
+    "reports": "Signalements",
+    "status": "Statut",
+    "statuses": {
+      "OPEN": "Ouverts",
+      "RESOLVED": "Traités",
+      "DISMISSED": "Classés sans suite"
+    },
+    "target": "Cible",
+    "allTargets": "Toutes",
+    "targets": {
+      "PUBLICATION": "Publication",
+      "COMMENT": "Commentaire",
+      "USER": "Compte"
+    },
+    "reasons": {
+      "SPAM": "Spam ou publicité",
+      "ABUSE": "Propos injurieux ou harcèlement",
+      "ILLEGAL": "Contenu illicite",
+      "PRIVATE_DATA": "Données personnelles exposées",
+      "CHEATING": "Triche ou exploit interdit",
+      "COPYRIGHT": "Atteinte aux droits d’auteur",
+      "OTHER": "Autre motif"
+    },
+    "visibility": {
+      "LINK": "lien privé",
+      "PUBLIC": "publique"
+    },
+    "emptyTitle": "Aucun signalement",
+    "emptyText": "La file est vide pour ces filtres.",
+    "onTarget": "{count} signalements ouverts sur la cible",
+    "by": "par {name}",
+    "isHidden": "masqué",
+    "banned": "Banni",
+    "resolvedBy": "Traité par {name} le {date}",
+    "hidePublication": "Masquer la publication",
+    "hideComment": "Masquer le commentaire",
+    "resetRatings": "Annuler ses notes",
+    "openUser": "Voir le compte",
+    "resolve": "Traité",
+    "dismiss": "Sans suite",
+    "previous": "Précédents",
+    "next": "Suivants",
+    "hiddenTitle": "Publications masquées",
+    "hiddenEmpty": "Aucune publication masquée.",
+    "restore": "Rétablir",
+    "reason": "Motif",
+    "reasonHint": "Obligatoire (3 à 300 caractères). L’auteur voit ce motif ; il est journalisé.",
+    "note": "Note interne (facultative)",
+    "dialogs": {
+      "hidePublication": {
+        "title": "Masquer la publication",
+        "description": "« {title} » disparaîtra de la communauté et de ses liens. Les signalements ouverts sur cette publication seront clos."
+      },
+      "deletePublication": {
+        "title": "Supprimer la publication",
+        "description": "« {title} », ses notes, favoris, commentaires et captures seront supprimés définitivement. Les copies existantes restent chez leurs propriétaires."
+      },
+      "hideComment": {
+        "title": "Masquer le commentaire",
+        "description": "Ce commentaire sur « {title} » ne sera plus visible que de son auteur et de la modération."
+      },
+      "resetRatings": {
+        "title": "Annuler les notes du compte",
+        "description": "Toutes les notes données par {title} seront supprimées et les moyennes recalculées."
+      },
+      "resolve": {
+        "title": "Marquer comme traité",
+        "description": "Tous les signalements ouverts sur cette cible ({title}) seront clos comme traités."
+      },
+      "dismiss": {
+        "title": "Classer sans suite",
+        "description": "Ce seul signalement ({title}) sera clos sans action."
+      }
     }
   }
 }

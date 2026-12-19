@@ -49,6 +49,7 @@ export default async function ExercisesPage({
         team={team.slug}
         exercises={exercises}
         canManage={team.canManageTraining}
+        canShare={team.canShare}
         maps={maps.map((map) => ({ slug: map.slug, name: map.name[locale] }))}
       />
     </PageContainer>

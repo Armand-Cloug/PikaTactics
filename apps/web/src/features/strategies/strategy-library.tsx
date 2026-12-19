@@ -25,6 +25,7 @@ import type {
 } from '@/lib/api-types';
 import { PlaybookStrip } from '../playbooks/playbook-strip';
 import { CreateStrategyDialog, type SpaceOption } from './create-strategy-dialog';
+import { PublishButton } from '../community/publish-dialog';
 import { ShareStrategyDialog } from './share-strategy-dialog';
 
 export interface LibrarySpace {
@@ -32,6 +33,8 @@ export interface LibrarySpace {
   kind: 'personal' | 'team';
   team: Pick<TeamSummary, 'slug' | 'name' | 'tag'> | null;
   canCreate: boolean;
+  /** Publication dans le Community Hub (personnel, ou propriétaire / manager de l'équipe). */
+  canShare: boolean;
   strategies: StrategySummary[];
   playbooks: PlaybookSummary[];
 }
@@ -280,6 +283,18 @@ export function StrategyLibrary({
                         <Share2 aria-hidden />
                         {t('playbook.share.action')}
                       </Button>
+                    ) : null}
+                    {space.canShare &&
+                    (space.kind === 'personal' || strategy.status === 'PUBLISHED') ? (
+                      <PublishButton
+                        kind="STRATEGY"
+                        sourceId={strategy.id}
+                        defaultTitle={strategy.title}
+                        defaultTags={strategy.tags}
+                        variant="ghost"
+                        compact
+                        className="h-7 px-2"
+                      />
                     ) : null}
                     {space.canCreate ? (
                       <Button

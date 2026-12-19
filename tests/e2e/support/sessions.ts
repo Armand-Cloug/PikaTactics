@@ -40,6 +40,8 @@ export async function seedSession(options: {
   name: string;
   role?: 'USER' | 'MODERATOR' | 'ADMIN';
   locale?: 'fr' | 'en';
+  /** Ancienneté du compte (notes et commentaires exigent 24 h). */
+  createdAt?: Date;
 }): Promise<SeededSession> {
   const db = e2eDatabase();
   const user = await db.user.upsert({
@@ -50,10 +52,12 @@ export async function seedSession(options: {
       platformRole: options.role ?? 'USER',
       lastLoginAt: new Date(),
       preference: { create: { locale: options.locale ?? 'fr' } },
+      ...(options.createdAt ? { createdAt: options.createdAt } : {}),
     },
     update: {
       personaName: options.name,
       platformRole: options.role ?? 'USER',
+      ...(options.createdAt ? { createdAt: options.createdAt } : {}),
       bannedAt: null,
       banReason: null,
     },

@@ -80,41 +80,48 @@ aucun mot de passe ne transite par Pika Tactics.
 
 ## Organisation du code
 
-| Chemin                               | Contenu                                                                |
-| ------------------------------------ | ---------------------------------------------------------------------- |
-| `apps/api/src/config`                | Lecture et validation de l'environnement (Zod, échec au démarrage)     |
-| `apps/api/src/plugins`               | Contexte, erreurs, sécurité (session, CSRF, en-têtes), docs, métriques |
-| `apps/api/src/middleware`            | Gardes d'autorisation                                                  |
-| `apps/api/src/modules/*`             | Routes + services par domaine                                          |
-| `apps/web/src/app/[locale]`          | Routes publiques, `(app)` = espace connecté                            |
-| `apps/web/src/features/*`            | Composants client par domaine (formulaires, dialogues)                 |
-| `apps/web/src/lib`                   | Clients API serveur/client, registre des modules, config               |
-| `apps/web/src/features/collab`       | Session collaborative (provider, présence, état de connexion)          |
-| `apps/web/src/features/lineups`      | Utility Lab : bibliothèque, formulaire, radar, captures, fiche (0.5)   |
-| `apps/api/src/modules/lineups`       | Lineups, captures, favoris, liens avec les stratégies (0.5)            |
-| `apps/api/src/lib/image-sanitize.ts` | Vérification du type réel et retrait des métadonnées des images        |
-| `apps/web/src/features/economy`      | Economy Manager : bibliothèque, éditeur de scénario, analyses (0.6)    |
-| `apps/api/src/modules/economy`       | Référentiel économique (versions, activation), scénarios d'achat (0.6) |
-| `apps/web/src/features/analytics`    | Analytics : profil, matchs, équipe, attribution Leetify (0.7)          |
-| `apps/api/src/modules/analytics`     | Client Leetify (cache, budget, 429), accès et consentement (0.7)       |
-| `apps/web/src/features/training`     | Training Center : plan, participants, objectifs, exercices (0.8)       |
-| `apps/web/src/features/matches`      | Match Center : veto, préparation, résultat, roster (0.8)               |
-| `apps/web/src/features/events`       | Commun séances/matchs : calendrier, disponibilités, checklist (0.8)    |
-| `apps/api/src/modules/training`      | Séances, exercices, objectifs, progression (0.8)                       |
-| `apps/api/src/modules/matches`       | Matchs, veto, cartes jouées, lien Leetify, préparation (0.8)           |
-| `apps/api/src/modules/events`        | Socle commun, agenda personnel, export iCalendar (0.8)                 |
-| `apps/collaboration/src`             | Serveur Hocuspocus : authentification, documents, présence             |
-| `packages/tactical-engine`           | Modèle de document, commandes, timeline, réparation, liaison Yjs       |
-| `packages/economy-engine`            | Moteur économique CS2 : règles, achats, rounds, prévisions (0.6)       |
-| `packages/types`                     | Rôles, matrice de permissions, constantes partagées                    |
-| `packages/validation`                | Schémas Zod partagés                                                   |
-| `packages/ui`                        | Tokens et composants du design system                                  |
+| Chemin                               | Contenu                                                                          |
+| ------------------------------------ | -------------------------------------------------------------------------------- |
+| `apps/api/src/config`                | Lecture et validation de l'environnement (Zod, échec au démarrage)               |
+| `apps/api/src/plugins`               | Contexte, erreurs, sécurité (session, CSRF, en-têtes), docs, métriques           |
+| `apps/api/src/middleware`            | Gardes d'autorisation                                                            |
+| `apps/api/src/modules/*`             | Routes + services par domaine                                                    |
+| `apps/web/src/app/[locale]`          | Routes publiques, `(app)` = espace connecté                                      |
+| `apps/web/src/features/*`            | Composants client par domaine (formulaires, dialogues)                           |
+| `apps/web/src/lib`                   | Clients API serveur/client, registre des modules, config                         |
+| `apps/web/src/features/collab`       | Session collaborative (provider, présence, état de connexion)                    |
+| `apps/web/src/features/lineups`      | Utility Lab : bibliothèque, formulaire, radar, captures, fiche (0.5)             |
+| `apps/api/src/modules/lineups`       | Lineups, captures, favoris, liens avec les stratégies (0.5)                      |
+| `apps/api/src/lib/image-sanitize.ts` | Vérification du type réel et retrait des métadonnées des images                  |
+| `apps/web/src/features/economy`      | Economy Manager : bibliothèque, éditeur de scénario, analyses (0.6)              |
+| `apps/api/src/modules/economy`       | Référentiel économique (versions, activation), scénarios d'achat (0.6)           |
+| `apps/web/src/features/analytics`    | Analytics : profil, matchs, équipe, attribution Leetify (0.7)                    |
+| `apps/api/src/modules/analytics`     | Client Leetify (cache, budget, 429), accès et consentement (0.7)                 |
+| `apps/web/src/features/training`     | Training Center : plan, participants, objectifs, exercices (0.8)                 |
+| `apps/web/src/features/matches`      | Match Center : veto, préparation, résultat, roster (0.8)                         |
+| `apps/web/src/features/events`       | Commun séances/matchs : calendrier, disponibilités, checklist (0.8)              |
+| `apps/api/src/modules/training`      | Séances, exercices, objectifs, progression (0.8)                                 |
+| `apps/api/src/modules/matches`       | Matchs, veto, cartes jouées, lien Leetify, préparation (0.8)                     |
+| `apps/api/src/modules/events`        | Socle commun, agenda personnel, export iCalendar (0.8)                           |
+| `apps/api/src/modules/community`     | Publications, instantanés, interactions, copies, signalements, modération (0.9)  |
+| `apps/api/src/modules/academy`       | Quiz, générateurs d'exercices (fonctions pures), tentatives notées (0.9)         |
+| `apps/web/src/features/community`    | Catalogue, détail des instantanés, publication, commentaires (0.9)               |
+| `apps/web/src/features/academy`      | Lecteur de tentative, éditeur de quiz, radar cliquable, simulateur d'achat (0.9) |
+| `apps/collaboration/src`             | Serveur Hocuspocus : authentification, documents, présence                       |
+| `packages/tactical-engine`           | Modèle de document, commandes, timeline, réparation, liaison Yjs                 |
+| `packages/economy-engine`            | Moteur économique CS2 : règles, achats, rounds, prévisions (0.6)                 |
+| `packages/types`                     | Rôles, matrice de permissions, constantes partagées                              |
+| `packages/validation`                | Schémas Zod partagés                                                             |
+| `packages/ui`                        | Tokens et composants du design system                                            |
 
 ## Modules et disponibilité
 
-La navigation (`apps/web/src/lib/modules.ts`) liste les douze modules. Un module non livré est
-affiché avec sa version prévue, sans lien ni page : aucune fonctionnalité fictive. Voir
-[ROADMAP](../ROADMAP.md).
+La navigation (`apps/web/src/lib/modules.ts`) liste les douze modules, tous livrés depuis la 0.9.
+Un module non livré serait affiché avec sa version prévue, sans lien ni page : aucune
+fonctionnalité fictive. Voir [ROADMAP](../ROADMAP.md).
+
+Le Community Hub (`/[locale]/community`) et le catalogue des cartes actives sont lisibles sans
+compte ; toute action (noter, commenter, copier, signaler) exige une session.
 
 ## Observabilité
 

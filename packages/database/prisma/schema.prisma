@@ -59,38 +59,53 @@ model User {
   preference          UserPreference?
   sessions            Session[]
   memberships         TeamMember[]
-  auditLogs           AuditLog[]            @relation("AuditActor")
-  personalStrategies  Strategy[]            @relation("StrategyOwner")
-  authoredStrategies  Strategy[]            @relation("StrategyAuthor")
-  editedStrategies    Strategy[]            @relation("StrategyEditor")
-  strategyVersions    StrategyVersion[]     @relation("StrategyVersionAuthor")
-  mapExtractions      MapExtractionJob[]    @relation("MapExtractionRequester")
-  teamInvitations     TeamInvitation[]      @relation("TeamInvitationCreator")
-  playbooks           Playbook[]            @relation("PlaybookOwner")
-  strategyComments    StrategyComment[]     @relation("StrategyCommentAuthor")
-  resolvedComments    StrategyComment[]     @relation("StrategyCommentResolver")
-  createdPlaybooks    Playbook[]            @relation("PlaybookCreator")
-  personalLineups     Lineup[]              @relation("LineupOwner")
-  authoredLineups     Lineup[]              @relation("LineupAuthor")
-  editedLineups       Lineup[]              @relation("LineupEditor")
-  verifiedLineups     Lineup[]              @relation("LineupVerifier")
-  lineupMedia         LineupMedia[]         @relation("LineupMediaUploader")
+  auditLogs           AuditLog[]             @relation("AuditActor")
+  personalStrategies  Strategy[]             @relation("StrategyOwner")
+  authoredStrategies  Strategy[]             @relation("StrategyAuthor")
+  editedStrategies    Strategy[]             @relation("StrategyEditor")
+  strategyVersions    StrategyVersion[]      @relation("StrategyVersionAuthor")
+  mapExtractions      MapExtractionJob[]     @relation("MapExtractionRequester")
+  teamInvitations     TeamInvitation[]       @relation("TeamInvitationCreator")
+  playbooks           Playbook[]             @relation("PlaybookOwner")
+  strategyComments    StrategyComment[]      @relation("StrategyCommentAuthor")
+  resolvedComments    StrategyComment[]      @relation("StrategyCommentResolver")
+  createdPlaybooks    Playbook[]             @relation("PlaybookCreator")
+  personalLineups     Lineup[]               @relation("LineupOwner")
+  authoredLineups     Lineup[]               @relation("LineupAuthor")
+  editedLineups       Lineup[]               @relation("LineupEditor")
+  verifiedLineups     Lineup[]               @relation("LineupVerifier")
+  lineupMedia         LineupMedia[]          @relation("LineupMediaUploader")
   lineupFavorites     LineupFavorite[]
-  activatedRuleSets   EconomyRuleSet[]      @relation("EconomyRuleSetActivator")
-  personalScenarios   EconomyScenario[]     @relation("EconomyScenarioOwner")
-  authoredScenarios   EconomyScenario[]     @relation("EconomyScenarioAuthor")
-  editedScenarios     EconomyScenario[]     @relation("EconomyScenarioEditor")
-  createdTrainings    TrainingSession[]     @relation("TrainingSessionCreator")
-  editedTrainings     TrainingSession[]     @relation("TrainingSessionEditor")
-  trainingEvaluations TrainingParticipant[] @relation("TrainingEvaluator")
-  createdExercises    TrainingExercise[]    @relation("TrainingExerciseCreator")
-  createdObjectives   TeamObjective[]       @relation("TeamObjectiveCreator")
-  checkpoints         ObjectiveCheckpoint[] @relation("ObjectiveCheckpointRecorder")
-  createdMatches      Match[]               @relation("MatchCreator")
-  editedMatches       Match[]               @relation("MatchEditor")
-  leetifyLinks        MatchMap[]            @relation("MatchMapLeetifyLinker")
-  checkedItems        EventChecklistItem[]  @relation("EventChecklistChecker")
-  eventComments       EventComment[]        @relation("EventCommentAuthor")
+  activatedRuleSets   EconomyRuleSet[]       @relation("EconomyRuleSetActivator")
+  personalScenarios   EconomyScenario[]      @relation("EconomyScenarioOwner")
+  authoredScenarios   EconomyScenario[]      @relation("EconomyScenarioAuthor")
+  editedScenarios     EconomyScenario[]      @relation("EconomyScenarioEditor")
+  createdTrainings    TrainingSession[]      @relation("TrainingSessionCreator")
+  editedTrainings     TrainingSession[]      @relation("TrainingSessionEditor")
+  trainingEvaluations TrainingParticipant[]  @relation("TrainingEvaluator")
+  createdExercises    TrainingExercise[]     @relation("TrainingExerciseCreator")
+  createdObjectives   TeamObjective[]        @relation("TeamObjectiveCreator")
+  checkpoints         ObjectiveCheckpoint[]  @relation("ObjectiveCheckpointRecorder")
+  createdMatches      Match[]                @relation("MatchCreator")
+  editedMatches       Match[]                @relation("MatchEditor")
+  leetifyLinks        MatchMap[]             @relation("MatchMapLeetifyLinker")
+  checkedItems        EventChecklistItem[]   @relation("EventChecklistChecker")
+  eventComments       EventComment[]         @relation("EventCommentAuthor")
+  publications        CommunityPublication[] @relation("PublicationAuthor")
+  moderatedPubs       CommunityPublication[] @relation("PublicationModerator")
+  communityRatings    CommunityRating[]
+  communityFavorites  CommunityFavorite[]
+  communityComments   CommunityComment[]     @relation("CommunityCommentAuthor")
+  moderatedComments   CommunityComment[]     @relation("CommunityCommentModerator")
+  communityCopies     CommunityCopy[]
+  reportsSent         CommunityReport[]      @relation("ReportReporter")
+  reportsReceived     CommunityReport[]      @relation("ReportTargetUser")
+  reportsResolved     CommunityReport[]      @relation("ReportResolver")
+  personalQuizzes     Quiz[]                 @relation("QuizOwner")
+  authoredQuizzes     Quiz[]                 @relation("QuizAuthor")
+  editedQuizzes       Quiz[]                 @relation("QuizEditor")
+  quizAttempts        QuizAttempt[]
+  quizAnswers         QuizAnswer[]
 
   @@index([platformRole])
   @@map("users")
@@ -179,17 +194,21 @@ model Team {
   createdAt   DateTime @default(now()) @map("created_at")
   updatedAt   DateTime @updatedAt @map("updated_at")
 
-  members     TeamMember[]
-  strategies  Strategy[]
-  invitations TeamInvitation[]
-  rosters     Roster[]
-  playbooks   Playbook[]
-  lineups     Lineup[]
-  scenarios   EconomyScenario[]
-  trainings   TrainingSession[]
-  exercises   TrainingExercise[]
-  objectives  TeamObjective[]
-  matches     Match[]
+  members      TeamMember[]
+  strategies   Strategy[]
+  invitations  TeamInvitation[]
+  rosters      Roster[]
+  playbooks    Playbook[]
+  lineups      Lineup[]
+  scenarios    EconomyScenario[]
+  trainings    TrainingSession[]
+  exercises    TrainingExercise[]
+  objectives   TeamObjective[]
+  matches      Match[]
+  publications CommunityPublication[]
+  copies       CommunityCopy[]
+  quizzes      Quiz[]
+  quizAttempts QuizAttempt[]
 
   @@map("teams")
 }
@@ -415,10 +434,10 @@ model Strategy {
   createdAt   DateTime       @default(now()) @map("created_at")
   updatedAt   DateTime       @updatedAt @map("updated_at")
 
-  team          Team?                @relation(fields: [teamId], references: [id], onDelete: Cascade)
-  owner         User?                @relation("StrategyOwner", fields: [ownerId], references: [id], onDelete: Cascade)
-  author        User?                @relation("StrategyAuthor", fields: [authorId], references: [id], onDelete: SetNull)
-  updatedBy     User?                @relation("StrategyEditor", fields: [updatedById], references: [id], onDelete: SetNull)
+  team          Team?                 @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  owner         User?                 @relation("StrategyOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  author        User?                 @relation("StrategyAuthor", fields: [authorId], references: [id], onDelete: SetNull)
+  updatedBy     User?                 @relation("StrategyEditor", fields: [updatedById], references: [id], onDelete: SetNull)
   versions      StrategyVersion[]
   playbooks     PlaybookItem[]
   collab        StrategyCollabState?
@@ -427,6 +446,8 @@ model Strategy {
   scenarios     EconomyScenario[]
   trainingItems TrainingItem[]
   matchPrep     MatchPrepItem[]
+  publication   CommunityPublication?
+  quizQuestions QuizQuestion[]
 
   @@index([teamId, updatedAt])
   @@index([ownerId, updatedAt])
@@ -508,13 +529,14 @@ model Playbook {
   createdAt   DateTime @default(now()) @map("created_at")
   updatedAt   DateTime @updatedAt @map("updated_at")
 
-  team          Team?            @relation(fields: [teamId], references: [id], onDelete: Cascade)
-  owner         User?            @relation("PlaybookOwner", fields: [ownerId], references: [id], onDelete: Cascade)
-  createdBy     User?            @relation("PlaybookCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  team          Team?                 @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  owner         User?                 @relation("PlaybookOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  createdBy     User?                 @relation("PlaybookCreator", fields: [createdById], references: [id], onDelete: SetNull)
   items         PlaybookItem[]
   lineups       PlaybookLineup[]
   trainingItems TrainingItem[]
   matchPrep     MatchPrepItem[]
+  publication   CommunityPublication?
 
   @@index([teamId, updatedAt])
   @@index([ownerId, updatedAt])
@@ -630,19 +652,20 @@ model Lineup {
   createdAt        DateTime           @default(now()) @map("created_at")
   updatedAt        DateTime           @updatedAt @map("updated_at")
 
-  team          Team?            @relation(fields: [teamId], references: [id], onDelete: Cascade)
-  owner         User?            @relation("LineupOwner", fields: [ownerId], references: [id], onDelete: Cascade)
-  author        User?            @relation("LineupAuthor", fields: [authorId], references: [id], onDelete: SetNull)
-  updatedBy     User?            @relation("LineupEditor", fields: [updatedById], references: [id], onDelete: SetNull)
-  verifiedBy    User?            @relation("LineupVerifier", fields: [verifiedById], references: [id], onDelete: SetNull)
-  source        Lineup?          @relation("LineupCopies", fields: [sourceId], references: [id], onDelete: SetNull)
-  copies        Lineup[]         @relation("LineupCopies")
+  team          Team?                 @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  owner         User?                 @relation("LineupOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  author        User?                 @relation("LineupAuthor", fields: [authorId], references: [id], onDelete: SetNull)
+  updatedBy     User?                 @relation("LineupEditor", fields: [updatedById], references: [id], onDelete: SetNull)
+  verifiedBy    User?                 @relation("LineupVerifier", fields: [verifiedById], references: [id], onDelete: SetNull)
+  source        Lineup?               @relation("LineupCopies", fields: [sourceId], references: [id], onDelete: SetNull)
+  copies        Lineup[]              @relation("LineupCopies")
   media         LineupMedia[]
   favorites     LineupFavorite[]
   playbooks     PlaybookLineup[]
   strategies    StrategyLineup[]
   trainingItems TrainingItem[]
   matchPrep     MatchPrepItem[]
+  publication   CommunityPublication?
 
   @@index([teamId, mapSlug])
   @@index([ownerId, mapSlug])
@@ -999,9 +1022,10 @@ model TrainingExercise {
   createdAt       DateTime         @default(now()) @map("created_at")
   updatedAt       DateTime         @updatedAt @map("updated_at")
 
-  team      Team           @relation(fields: [teamId], references: [id], onDelete: Cascade)
-  createdBy User?          @relation("TrainingExerciseCreator", fields: [createdById], references: [id], onDelete: SetNull)
-  items     TrainingItem[]
+  team        Team                  @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  createdBy   User?                 @relation("TrainingExerciseCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  items       TrainingItem[]
+  publication CommunityPublication?
 
   @@index([teamId, title])
   @@index([createdById])
@@ -1213,4 +1237,425 @@ model EventComment {
   @@index([matchId, createdAt])
   @@index([authorId])
   @@map("event_comments")
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Community Hub (v0.9, ADR 0021) : publications volontaires sous forme
+// d'instantanés figés, interactions, signalements et modération.
+// ─────────────────────────────────────────────────────────────────────────────
+
+enum PublicationKind {
+  STRATEGY
+  PLAYBOOK
+  LINEUP
+  EXERCISE
+  QUIZ
+}
+
+/// « Privée » et « équipe » sont les espaces existants : seule une publication
+/// rend un contenu lisible hors de son espace, par lien ou publiquement.
+enum PublicationVisibility {
+  LINK
+  PUBLIC
+}
+
+enum PublicationStatus {
+  ACTIVE
+  HIDDEN
+}
+
+enum CommunityCommentStatus {
+  VISIBLE
+  HIDDEN
+}
+
+enum ReportTarget {
+  PUBLICATION
+  COMMENT
+  USER
+}
+
+enum ReportReason {
+  SPAM
+  ABUSE
+  ILLEGAL
+  PRIVATE_DATA
+  CHEATING
+  COPYRIGHT
+  OTHER
+}
+
+enum ReportStatus {
+  OPEN
+  RESOLVED
+  DISMISSED
+}
+
+/// Publication : instantané figé (`snapshot`, `publicationSnapshotSchema`) d'une
+/// ressource personnelle (authorId) ou d'équipe (teamId renseigné). Modifier la
+/// ressource d'origine ne change pas la publication ; une seule publication par
+/// ressource (clés uniques). Compteurs dénormalisés, mis à jour en transaction.
+model CommunityPublication {
+  id               String                @id @default(cuid())
+  kind             PublicationKind
+  visibility       PublicationVisibility
+  status           PublicationStatus     @default(ACTIVE)
+  /// Lien de partage : empreinte SHA-256 du jeton (le jeton n'est jamais stocké).
+  shareTokenHash   String?               @unique @map("share_token_hash") @db.Char(64)
+  title            String                @db.VarChar(80)
+  summary          String?               @db.VarChar(500)
+  language         Locale
+  tags             Json
+  /// Filtres du catalogue, copiés de l'instantané.
+  mapSlug          String?               @map("map_slug") @db.VarChar(48)
+  side             LineupSide?
+  grenade          GrenadeType?
+  allowComments    Boolean               @default(true) @map("allow_comments")
+  snapshot         Json
+  snapshotBytes    Int                   @map("snapshot_bytes")
+  /// Numéro de l'instantané (incrémenté à chaque mise à jour explicite).
+  contentVersion   Int                   @default(1) @map("content_version")
+  /// Ressource d'origine (une des cinq), mise à NULL si elle est supprimée.
+  strategyId       String?               @unique @map("strategy_id")
+  playbookId       String?               @unique @map("playbook_id")
+  lineupId         String?               @unique @map("lineup_id")
+  exerciseId       String?               @unique @map("exercise_id")
+  quizId           String?               @unique @map("quiz_id")
+  /// Équipe éditrice (publication d'une ressource d'équipe).
+  teamId           String?               @map("team_id")
+  authorId         String?               @map("author_id")
+  ratingCount      Int                   @default(0) @map("rating_count")
+  ratingSum        Int                   @default(0) @map("rating_sum")
+  ratingAverage    Float?                @map("rating_average")
+  favoriteCount    Int                   @default(0) @map("favorite_count")
+  /// Comptes distincts ayant dupliqué la publication.
+  copyCount        Int                   @default(0) @map("copy_count")
+  commentCount     Int                   @default(0) @map("comment_count")
+  openReportCount  Int                   @default(0) @map("open_report_count")
+  hiddenAt         DateTime?             @map("hidden_at")
+  hiddenReason     String?               @map("hidden_reason") @db.VarChar(300)
+  hiddenById       String?               @map("hidden_by_id")
+  publishedAt      DateTime              @default(now()) @map("published_at")
+  contentUpdatedAt DateTime              @default(now()) @map("content_updated_at")
+  createdAt        DateTime              @default(now()) @map("created_at")
+  updatedAt        DateTime              @updatedAt @map("updated_at")
+
+  strategy  Strategy?           @relation(fields: [strategyId], references: [id], onDelete: SetNull)
+  playbook  Playbook?           @relation(fields: [playbookId], references: [id], onDelete: SetNull)
+  lineup    Lineup?             @relation(fields: [lineupId], references: [id], onDelete: SetNull)
+  exercise  TrainingExercise?   @relation(fields: [exerciseId], references: [id], onDelete: SetNull)
+  quiz      Quiz?               @relation(fields: [quizId], references: [id], onDelete: SetNull)
+  team      Team?               @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  author    User?               @relation("PublicationAuthor", fields: [authorId], references: [id], onDelete: SetNull)
+  hiddenBy  User?               @relation("PublicationModerator", fields: [hiddenById], references: [id], onDelete: SetNull)
+  media     CommunityMedia[]
+  ratings   CommunityRating[]
+  favorites CommunityFavorite[]
+  comments  CommunityComment[]
+  copies    CommunityCopy[]
+  reports   CommunityReport[]
+
+  @@index([status, visibility, publishedAt])
+  @@index([status, visibility, kind, publishedAt])
+  @@index([status, visibility, ratingAverage])
+  @@index([status, visibility, copyCount])
+  @@index([status, visibility, favoriteCount])
+  @@index([mapSlug])
+  @@index([authorId, publishedAt])
+  @@index([teamId])
+  @@index([hiddenById])
+  @@map("community_publications")
+}
+
+/// Capture d'une lineup publiée : copie propre à la publication (nouvelle clé),
+/// indépendante des captures de l'Utility Lab, servie après contrôle d'accès.
+model CommunityMedia {
+  id            String          @id @default(cuid())
+  publicationId String          @map("publication_id")
+  key           String          @unique @db.VarChar(80)
+  mime          String          @db.VarChar(16)
+  width         Int
+  height        Int
+  bytes         Int
+  kind          LineupMediaKind @default(OTHER)
+  caption       String?         @db.VarChar(120)
+  position      Int
+  createdAt     DateTime        @default(now()) @map("created_at")
+
+  publication CommunityPublication @relation(fields: [publicationId], references: [id], onDelete: Cascade)
+
+  @@index([publicationId, position])
+  @@map("community_media")
+}
+
+/// Note 1 à 5 : une par compte et par publication.
+model CommunityRating {
+  publicationId String   @map("publication_id")
+  userId        String   @map("user_id")
+  value         Int
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  publication CommunityPublication @relation(fields: [publicationId], references: [id], onDelete: Cascade)
+  user        User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([publicationId, userId])
+  @@index([userId])
+  @@map("community_ratings")
+}
+
+model CommunityFavorite {
+  publicationId String   @map("publication_id")
+  userId        String   @map("user_id")
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  publication CommunityPublication @relation(fields: [publicationId], references: [id], onDelete: Cascade)
+  user        User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([publicationId, userId])
+  @@index([userId, createdAt])
+  @@map("community_favorites")
+}
+
+/// Commentaire sur une publication (texte brut, une réponse sur un niveau).
+model CommunityComment {
+  id            String                 @id @default(cuid())
+  publicationId String                 @map("publication_id")
+  authorId      String                 @map("author_id")
+  parentId      String?                @map("parent_id")
+  body          String                 @db.VarChar(1000)
+  status        CommunityCommentStatus @default(VISIBLE)
+  hiddenReason  String?                @map("hidden_reason") @db.VarChar(300)
+  hiddenById    String?                @map("hidden_by_id")
+  hiddenAt      DateTime?              @map("hidden_at")
+  editedAt      DateTime?              @map("edited_at")
+  createdAt     DateTime               @default(now()) @map("created_at")
+  updatedAt     DateTime               @updatedAt @map("updated_at")
+
+  publication CommunityPublication @relation(fields: [publicationId], references: [id], onDelete: Cascade)
+  author      User                 @relation("CommunityCommentAuthor", fields: [authorId], references: [id], onDelete: Cascade)
+  hiddenBy    User?                @relation("CommunityCommentModerator", fields: [hiddenById], references: [id], onDelete: SetNull)
+  parent      CommunityComment?    @relation("CommunityCommentReplies", fields: [parentId], references: [id], onDelete: Cascade)
+  replies     CommunityComment[]   @relation("CommunityCommentReplies")
+  reports     CommunityReport[]
+
+  @@index([publicationId, createdAt])
+  @@index([authorId, createdAt])
+  @@index([parentId])
+  @@index([hiddenById])
+  @@map("community_comments")
+}
+
+/// Provenance d'une copie : ressource créée (type + identifiant) à partir d'une
+/// publication. La copie est indépendante ; la publication peut disparaître.
+model CommunityCopy {
+  id            String          @id @default(cuid())
+  publicationId String?         @map("publication_id")
+  userId        String          @map("user_id")
+  kind          PublicationKind
+  targetId      String          @map("target_id") @db.VarChar(32)
+  /// Équipe de destination (copie supprimée avec elle).
+  teamId        String?         @map("team_id")
+  /// Titre et version de la publication au moment de la copie.
+  sourceTitle   String          @map("source_title") @db.VarChar(80)
+  sourceVersion Int             @map("source_version")
+  createdAt     DateTime        @default(now()) @map("created_at")
+
+  publication CommunityPublication? @relation(fields: [publicationId], references: [id], onDelete: SetNull)
+  user        User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  team        Team?                 @relation(fields: [teamId], references: [id], onDelete: Cascade)
+
+  @@index([kind, targetId])
+  @@index([publicationId, userId])
+  @@index([userId])
+  @@index([teamId])
+  @@map("community_copies")
+}
+
+/// Signalement d'une publication, d'un commentaire ou d'un compte. Supprimé
+/// avec sa cible ; l'auteur du signalement devient NULL si son compte est supprimé.
+model CommunityReport {
+  id             String       @id @default(cuid())
+  targetType     ReportTarget @map("target_type")
+  publicationId  String?      @map("publication_id")
+  commentId      String?      @map("comment_id")
+  targetUserId   String?      @map("target_user_id")
+  reporterId     String?      @map("reporter_id")
+  reason         ReportReason
+  details        String?      @db.VarChar(1000)
+  status         ReportStatus @default(OPEN)
+  resolutionNote String?      @map("resolution_note") @db.VarChar(500)
+  resolvedById   String?      @map("resolved_by_id")
+  resolvedAt     DateTime?    @map("resolved_at")
+  createdAt      DateTime     @default(now()) @map("created_at")
+
+  publication CommunityPublication? @relation(fields: [publicationId], references: [id], onDelete: Cascade)
+  comment     CommunityComment?     @relation(fields: [commentId], references: [id], onDelete: Cascade)
+  targetUser  User?                 @relation("ReportTargetUser", fields: [targetUserId], references: [id], onDelete: Cascade)
+  reporter    User?                 @relation("ReportReporter", fields: [reporterId], references: [id], onDelete: SetNull)
+  resolvedBy  User?                 @relation("ReportResolver", fields: [resolvedById], references: [id], onDelete: SetNull)
+
+  @@index([status, createdAt])
+  @@index([publicationId])
+  @@index([commentId])
+  @@index([targetUserId])
+  @@index([reporterId, createdAt])
+  @@index([resolvedById])
+  @@map("community_reports")
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Academy (v0.9, ADR 0021) : quiz personnels et d'équipe, tentatives notées
+// côté serveur (questions figées, solutions jamais envoyées avant la réponse).
+// ─────────────────────────────────────────────────────────────────────────────
+
+enum QuizTheme {
+  CALLOUTS
+  MAPS
+  EQUIPMENT
+  GRENADES
+  ECONOMY
+  RULES
+  COMMUNICATION
+  STRATEGY
+  OTHER
+}
+
+enum QuizDifficulty {
+  EASY
+  MEDIUM
+  HARD
+}
+
+enum QuizQuestionType {
+  SINGLE
+  MULTIPLE
+  MAP_POINT
+  CALLOUT
+  MATCHING
+  NUMERIC
+  FREE_TEXT
+  BUY
+}
+
+enum QuizAttemptMode {
+  QUIZ
+  GENERATED
+  REVIEW
+}
+
+/// Quiz personnel (ownerId) ou d'équipe (teamId), jamais les deux (garanti par
+/// l'API). Brouillon visible de l'encadrement seulement.
+model Quiz {
+  id          String         @id @default(cuid())
+  teamId      String?        @map("team_id")
+  ownerId     String?        @map("owner_id")
+  authorId    String?        @map("author_id")
+  updatedById String?        @map("updated_by_id")
+  title       String         @db.VarChar(80)
+  description String?        @db.VarChar(1000)
+  theme       QuizTheme
+  difficulty  QuizDifficulty @default(MEDIUM)
+  status      StrategyStatus @default(DRAFT)
+  createdAt   DateTime       @default(now()) @map("created_at")
+  updatedAt   DateTime       @updatedAt @map("updated_at")
+
+  team        Team?                 @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  owner       User?                 @relation("QuizOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  author      User?                 @relation("QuizAuthor", fields: [authorId], references: [id], onDelete: SetNull)
+  updatedBy   User?                 @relation("QuizEditor", fields: [updatedById], references: [id], onDelete: SetNull)
+  questions   QuizQuestion[]
+  attempts    QuizAttempt[]
+  publication CommunityPublication?
+
+  @@index([teamId, updatedAt])
+  @@index([ownerId, updatedAt])
+  @@index([authorId])
+  @@index([updatedById])
+  @@map("quizzes")
+}
+
+/// Question d'un quiz : `data` suit `questionContentSchema` (solution comprise).
+model QuizQuestion {
+  id          String           @id @default(cuid())
+  quizId      String           @map("quiz_id")
+  position    Int
+  type        QuizQuestionType
+  prompt      String           @db.VarChar(500)
+  explanation String?          @db.VarChar(1000)
+  data        Json
+  /// Stratégie de l'équipe à revoir (même espace que le quiz).
+  strategyId  String?          @map("strategy_id")
+  createdAt   DateTime         @default(now()) @map("created_at")
+  updatedAt   DateTime         @updatedAt @map("updated_at")
+
+  quiz     Quiz      @relation(fields: [quizId], references: [id], onDelete: Cascade)
+  strategy Strategy? @relation(fields: [strategyId], references: [id], onDelete: SetNull)
+
+  @@index([quizId, position])
+  @@index([strategyId])
+  @@map("quiz_questions")
+}
+
+/// Tentative : questions figées au démarrage (quiz, exercice généré ou révision).
+model QuizAttempt {
+  id            String          @id @default(cuid())
+  userId        String          @map("user_id")
+  mode          QuizAttemptMode
+  quizId        String?         @map("quiz_id")
+  /// Équipe du quiz : résultats visibles de l'encadrement de cette équipe.
+  teamId        String?         @map("team_id")
+  /// Paramètres d'un exercice généré (`generatorSchema`).
+  generator     Json?
+  theme         QuizTheme
+  difficulty    QuizDifficulty
+  title         String          @db.VarChar(80)
+  questionCount Int             @map("question_count")
+  answeredCount Int             @default(0) @map("answered_count")
+  correctCount  Int             @default(0) @map("correct_count")
+  score         Float           @default(0)
+  startedAt     DateTime        @default(now()) @map("started_at")
+  completedAt   DateTime?       @map("completed_at")
+
+  user    User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  quiz    Quiz?        @relation(fields: [quizId], references: [id], onDelete: SetNull)
+  team    Team?        @relation(fields: [teamId], references: [id], onDelete: SetNull)
+  answers QuizAnswer[]
+
+  @@index([userId, startedAt])
+  @@index([userId, theme, completedAt])
+  @@index([quizId, userId])
+  @@index([teamId])
+  @@map("quiz_attempts")
+}
+
+/// Question figée d'une tentative et réponse notée. `content` (solution) n'est
+/// renvoyé qu'après la réponse ; `view` est la vue sans solution.
+model QuizAnswer {
+  id             String           @id @default(cuid())
+  attemptId      String           @map("attempt_id")
+  userId         String           @map("user_id")
+  position       Int
+  type           QuizQuestionType
+  prompt         String           @db.VarChar(500)
+  explanation    String?          @db.VarChar(1000)
+  content        Json
+  view           Json
+  /// Stratégie à revoir (référence informative, contrôlée à l'affichage).
+  strategyId     String?          @map("strategy_id") @db.VarChar(32)
+  answer         Json?
+  correct        Boolean?
+  score          Float?
+  answeredAt     DateTime?        @map("answered_at")
+  /// Erreur revue (bonne réponse lors d'une révision).
+  reviewedAt     DateTime?        @map("reviewed_at")
+  /// Révision : question manquée d'origine.
+  sourceAnswerId String?          @map("source_answer_id") @db.VarChar(32)
+
+  attempt QuizAttempt @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+  user    User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([attemptId, position])
+  @@index([userId, correct, reviewedAt, answeredAt])
+  @@map("quiz_answers")
 }

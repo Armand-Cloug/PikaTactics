@@ -109,7 +109,7 @@ test.describe('Utility Lab', () => {
     await expect(page.getByText(/Testée en jeu le .* par E2E Utility/)).toBeVisible();
     await page.getByRole('button', { name: 'Ajouter aux favoris' }).click();
     await expect(page.getByRole('button', { name: 'Retirer des favoris' })).toBeVisible();
-    await page.getByRole('button', { name: 'Publier' }).click();
+    await page.getByRole('button', { name: 'Publier', exact: true }).click();
     await expect(page.getByRole('button', { name: 'Repasser en brouillon' })).toBeVisible();
     if (process.env.E2E_VISUAL) {
       await page.screenshot({ path: testInfo.outputPath('lineup-detail.png'), fullPage: true });

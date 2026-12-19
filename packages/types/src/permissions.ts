@@ -35,6 +35,8 @@ export const TEAM_PERMISSIONS = [
   'team.strategies.publish',
   'team.training.manage',
   'team.matches.manage',
+  /** Publier dans la communauté et gérer les publications de l'équipe (ADR 0021). */
+  'team.community.publish',
 ] as const;
 export type TeamPermission = (typeof TEAM_PERMISSIONS)[number];
 
@@ -61,6 +63,7 @@ const TEAM_MATRIX: Record<TeamRole, readonly TeamPermission[]> = {
     'team.members.manage',
     'team.invitations.manage',
     'team.rosters.manage',
+    'team.community.publish',
   ],
   COACH: [...STAFF, 'team.rosters.manage'],
   ANALYST: [...VIEW, 'team.strategies.edit'],

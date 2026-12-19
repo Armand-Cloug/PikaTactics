@@ -205,8 +205,32 @@ synchronisation bidirectionnelle de calendrier, veto partagé en temps réel ave
 ## 0.9.0 — Community & Academy
 
 Catalogue public, publications, notes, favoris, commentaires, duplication, modération, quiz,
-exercices, progression. Inclut, venus de la 0.5.0 : notation, signalement et visibilité publique
-ou par lien des lineups de l'Utility Lab.
+exercices, progression ([ADR 0021](adr/0021-community-and-academy.md)). Inclut, venus de la
+0.5.0 : notation, signalement et visibilité publique ou par lien des lineups de l'Utility Lab.
+
+- [x] Publication volontaire d'un instantané figé (stratégie, lineup avec captures, playbook,
+      exercice d'équipe, quiz), confirmation explicite, visibilité publique ou par lien privé
+      révocable ; ressources d'équipe publiées dans l'équipe uniquement, par le propriétaire ou un
+      manager ; mise à jour explicite, retrait.
+- [x] Catalogue lisible sans compte : recherche, filtres (type, carte, camp, grenade, étiquette),
+      tris (récentes, mieux notées à partir de 3 notes, plus copiées, plus mises en favori),
+      profils publics d'auteur, « Mes publications » et favoris.
+- [x] Notes 1–5 avec effectif affiché, favoris, commentaires à un niveau de réponse, copie
+      indépendante en brouillon avec provenance, compteurs de copies.
+- [x] Prévention des abus : comptes de 24 h pour noter et commenter, limites de débit, doublons
+      refusés, liens limités, signalements (un ouvert par cible), aucun masquage automatique.
+- [x] Modération : file des signalements triée par cible, masquage motivé, rétablissement,
+      suppression, annulation des notes d'un compte, décisions journalisées.
+- [x] Academy : quiz personnels et d'équipe (7 types de questions dans l'éditeur, zones et
+      callouts sur le radar), exercices générés à partir de données réelles (callouts, économie,
+      équipement, règles, lineups de l'espace) avec simulateur d'achat vérifié par le moteur
+      économique, notation par l'API, explications, révision des erreurs, progression par thème
+      sur 90 jours, historique, résultats d'équipe réservés à l'encadrement.
+- [x] Export et suppression du compte étendus aux publications, interactions, quiz et tentatives.
+- [ ] Déployée et vérifiée en préproduction.
+
+Reporté (non affiché comme disponible) : notifications, masquage automatique, filtre de mots,
+classement des auteurs, vignettes de radar dans les cartes du catalogue.
 
 ## 1.0.0 — Public release
 

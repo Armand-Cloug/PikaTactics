@@ -72,7 +72,25 @@ export type AuditAction =
   | 'match.delete'
   | 'match.result'
   | 'match.veto.record'
-  | 'match.leetify.link';
+  | 'match.leetify.link'
+  | 'community.publish'
+  | 'community.visibility'
+  | 'community.share_link'
+  | 'community.refresh'
+  | 'community.unpublish'
+  | 'community.duplicate'
+  | 'community.comment.delete'
+  | 'community.report'
+  | 'moderation.report.resolve'
+  | 'moderation.publication.hide'
+  | 'moderation.publication.restore'
+  | 'moderation.publication.delete'
+  | 'moderation.comment.hide'
+  | 'moderation.comment.restore'
+  | 'moderation.ratings.reset'
+  | 'academy.quiz.create'
+  | 'academy.quiz.publish'
+  | 'academy.quiz.delete';
 
 export interface AuditEntry {
   actorId: string | null;

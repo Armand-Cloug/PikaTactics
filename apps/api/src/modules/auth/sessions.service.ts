@@ -18,6 +18,8 @@ export interface AuthenticatedUser {
   displayName: string | null;
   personaName: string | null;
   avatarUrl: string | null;
+  /** Création du compte (ancienneté exigée pour noter et commenter, ADR 0021). */
+  createdAt: Date;
 }
 
 export interface AuthContext {
@@ -73,6 +75,7 @@ export class SessionService {
             displayName: true,
             personaName: true,
             avatarUrl: true,
+            createdAt: true,
             bannedAt: true,
           },
         },

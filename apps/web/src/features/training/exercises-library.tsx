@@ -19,6 +19,7 @@ import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { apiFetch } from '@/lib/api-client';
 import type { TrainingExerciseView } from '@/lib/api-types';
+import { PublishButton } from '../community/publish-dialog';
 import { textOrNull } from '../events/event-meta';
 import { useMutation } from '../events/use-mutation';
 
@@ -27,11 +28,14 @@ export function ExercisesLibrary({
   team,
   exercises,
   canManage,
+  canShare = false,
   maps,
 }: {
   team: string;
   exercises: TrainingExerciseView[];
   canManage: boolean;
+  /** Publication dans le Community Hub (vérifiée par l'API). */
+  canShare?: boolean;
   maps: { slug: string; name: string }[];
 }) {
   const t = useTranslations('training.exercises');
@@ -75,6 +79,18 @@ export function ExercisesLibrary({
               <p className="mt-auto font-mono text-xs text-fg-3">
                 {t('usage', { count: exercise.usage })}
               </p>
+              {canManage || canShare ? (
+                <div className="flex flex-wrap gap-2 border-t border-line pt-2">
+                  {canShare ? (
+                    <PublishButton
+                      kind="EXERCISE"
+                      sourceId={exercise.id}
+                      defaultTitle={exercise.title}
+                      variant="ghost"
+                    />
+                  ) : null}
+                </div>
+              ) : null}
               {canManage ? (
                 <div className="flex gap-2 border-t border-line pt-2">
                   <ExerciseDialog url={url} maps={maps} exercise={exercise} />
