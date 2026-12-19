@@ -1,4 +1,4 @@
-import { createMapExtractionSchema } from '@pika-tactics/validation';
+import { EXTRACTION_KINDS, createMapExtractionSchema } from '@pika-tactics/validation';
 import type { FastifyInstance } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
@@ -39,7 +39,8 @@ export async function adminExtractionsRoutes(fastify: FastifyInstance): Promise<
     {
       schema: {
         tags: ['admin'],
-        summary: 'État du service d’extraction et dernières extractions',
+        summary: 'État du service d’extraction et dernières extractions (radars par défaut)',
+        querystring: z.object({ kind: z.enum(EXTRACTION_KINDS).default('MAPS') }).strict(),
         response: {
           200: z.object({
             extractor: extractorStatusSchema,
@@ -54,6 +55,7 @@ export async function adminExtractionsRoutes(fastify: FastifyInstance): Promise<
       const [extractor, jobs] = await Promise.all([
         extractorStatus(app.redis, configured()),
         app.db.mapExtractionJob.findMany({
+          where: { kind: request.query.kind },
           orderBy: { createdAt: 'desc' },
           take: JOB_HISTORY,
           include: jobInclude,
@@ -85,7 +87,8 @@ export async function adminExtractionsRoutes(fastify: FastifyInstance): Promise<
       config: { rateLimit: { max: 10, timeWindow: '1 hour' } },
       schema: {
         tags: ['admin'],
-        summary: 'Lancer une extraction des radars depuis les fichiers du jeu',
+        summary:
+          'Lancer une extraction depuis les fichiers du jeu (radars ou référentiel économique)',
         body: createMapExtractionSchema,
         response: { 202: mapExtractionJobSchema },
       },
@@ -115,7 +118,8 @@ export async function adminExtractionsRoutes(fastify: FastifyInstance): Promise<
           const created = await tx.mapExtractionJob.create({
             data: {
               requestedById: auth.user.id,
-              activateNew: request.body.activateNew,
+              kind: request.body.kind,
+              activateNew: request.body.kind === 'MAPS' && request.body.activateNew,
               results: [],
               skipped: [],
             },
@@ -126,7 +130,7 @@ export async function adminExtractionsRoutes(fastify: FastifyInstance): Promise<
             action: 'admin.map.extraction.request',
             targetType: 'map_extraction',
             targetId: created.id,
-            metadata: { activateNew: created.activateNew },
+            metadata: { kind: created.kind, activateNew: created.activateNew },
             requestId: request.id,
           });
           return created;

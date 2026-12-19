@@ -21,3 +21,4 @@ Format : contexte, décision, conséquences. Une décision remplacée est marqu�
 | 0015 | [Gestion d'équipe, invitations, rosters et playbooks](0015-team-management-and-playbooks.md)           | Acceptée |
 | 0016 | [Collaboration en temps réel (Yjs / Hocuspocus)](0016-realtime-collaboration.md)                       | Acceptée |
 | 0017 | [Utility Lab : lineups, captures, vérification et versions de carte](0017-utility-lab.md)              | Acceptée |
+| 0018 | [Economy Manager : référentiel versionné, moteur et scénarios d'achat](0018-economy-manager.md)        | Acceptée |

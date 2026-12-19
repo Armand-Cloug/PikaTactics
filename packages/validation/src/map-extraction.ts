@@ -1,4 +1,5 @@
 import { COORDINATE_SPACE } from '@pika-tactics/cs2-data';
+import { economyRulesSchema } from '@pika-tactics/economy-engine';
 import { z } from 'zod';
 import { safeText } from './common';
 
@@ -7,6 +8,10 @@ import { safeText } from './common';
  * n'a accès ni à la base ni au volume des radars : il envoie chaque radar à
  * l'API, qui valide, stocke et journalise.
  */
+
+/** Ce qu'une extraction lit : radars (ADR 0012) ou référentiel économique (ADR 0018). */
+export const EXTRACTION_KINDS = ['MAPS', 'ECONOMY'] as const;
+export type ExtractionKind = (typeof EXTRACTION_KINDS)[number];
 
 /** Étapes affichées dans l'administration, dans l'ordre d'exécution. */
 export const MAP_EXTRACTION_STEPS = [
@@ -50,7 +55,10 @@ const manifestIdSchema = z
 
 /** Demande d'extraction par un administrateur. */
 export const createMapExtractionSchema = z
-  .object({ activateNew: z.boolean().default(false) })
+  .object({
+    activateNew: z.boolean().default(false),
+    kind: z.enum(EXTRACTION_KINDS).default('MAPS'),
+  })
   .strict();
 export type CreateMapExtractionInput = z.infer<typeof createMapExtractionSchema>;
 
@@ -60,7 +68,13 @@ export const extractorClaimSchema = z
   .strict();
 
 export const extractorClaimResponseSchema = z.object({
-  job: z.object({ id: z.string(), activateNew: z.boolean() }).nullable(),
+  job: z
+    .object({
+      id: z.string(),
+      activateNew: z.boolean(),
+      kind: z.enum(EXTRACTION_KINDS).default('MAPS'),
+    })
+    .nullable(),
 });
 export type ExtractorClaimResponse = z.infer<typeof extractorClaimResponseSchema>;
 
@@ -114,6 +128,43 @@ export const extractedMapSchema = z
 export type ExtractedMapInput = z.infer<typeof extractedMapSchema>;
 
 export const extractedMapResponseSchema = z.object({ outcome: z.enum(MAP_EXTRACTION_OUTCOMES) });
+
+/** Référentiel économique extrait (tâche ECONOMY) : enregistré en brouillon par l'API. */
+export const extractedEconomySchema = z
+  .object({
+    gameBuild: buildSchema,
+    manifestId: manifestIdSchema,
+    rules: economyRulesSchema,
+    sources: z
+      .array(
+        z
+          .object({
+            path: safeText(3, 255),
+            bytes: z.number().int().min(0).max(100_000_000),
+            crc32: z.number().int().min(0).max(0xffffffff),
+          })
+          .strict(),
+      )
+      .min(1)
+      .max(10),
+    skipped: z
+      .array(
+        z
+          .object({
+            id: z.string().regex(/^[a-z0-9_]{1,64}$/),
+            reason: z.string().trim().min(1).max(80),
+          })
+          .strict(),
+      )
+      .max(100),
+  })
+  .strict();
+export type ExtractedEconomyInput = z.infer<typeof extractedEconomySchema>;
+
+export const extractedEconomyResponseSchema = z.object({
+  outcome: z.enum(['created', 'unchanged']),
+  version: z.number().int(),
+});
 
 export const extractorFinishSchema = z
   .object({

@@ -51,8 +51,9 @@ test.describe('espace connecté', () => {
     await expect(nav.getByRole('link', { name: 'Tactical Board' })).toBeVisible();
     await expect(nav.getByRole('link', { name: 'Playbook' })).toBeVisible();
     await expect(nav.getByRole('link', { name: 'Utility Lab' })).toBeVisible();
-    await expect(nav.getByRole('link', { name: /Economy Manager/ })).toHaveCount(0);
-    await expect(nav.getByText('Economy Manager')).toBeVisible();
+    await expect(nav.getByRole('link', { name: 'Economy Manager' })).toBeVisible();
+    await expect(nav.getByRole('link', { name: /Analytics/ })).toHaveCount(0);
+    await expect(nav.getByText('Analytics')).toBeVisible();
     // Pas d'administration pour un utilisateur standard.
     await expect(nav.getByText('Administration')).toHaveCount(0);
   });

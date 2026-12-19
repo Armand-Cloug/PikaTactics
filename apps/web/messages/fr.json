@@ -310,7 +310,8 @@
       "overview": "Vue d’ensemble",
       "users": "Utilisateurs",
       "audit": "Journal d’audit",
-      "maps": "Cartes"
+      "maps": "Cartes",
+      "economy": "Économie"
     },
     "services": "Services",
     "database": "MariaDB",
@@ -1157,6 +1158,443 @@
       "unavailableTitle": "Lineup indisponible",
       "unavailable": "Cette lineup a été supprimée ou n’est pas visible avec votre rôle.",
       "open": "Ouvrir la fiche"
+    }
+  },
+  "economy": {
+    "eyebrow": "Economy Manager",
+    "title": "Économie",
+    "lead": "Préparez les achats de l’équipe : budgets, inventaires, propositions comparées, prévisions sur plusieurs rounds et estimation prudente de l’économie adverse.",
+    "rulesBanner": "Référentiel v{version} · build du jeu {build} · extrait le {date}",
+    "noRulesTitle": "Aucun référentiel économique actif",
+    "noRulesText": "Un administrateur doit importer les règles depuis les fichiers du jeu et les activer avant de créer des scénarios. Les scénarios existants restent consultables.",
+    "personal": "Mes scénarios",
+    "spaces": "Espaces",
+    "loading": "Chargement…",
+    "count": "{count, plural, =0 {Aucun scénario} one {# scénario} other {# scénarios}}",
+    "readOnlySpace": "Votre rôle dans cette équipe permet de consulter les scénarios, pas de les modifier.",
+    "emptyTitle": "Aucun scénario",
+    "emptyText": "Un scénario décrit une situation (camp, round, budgets) et compare jusqu’à quatre propositions d’achat.",
+    "roundShort": "Round {round}",
+    "ruleSetVersion": "Règles v{version}",
+    "linkedStrategy": "Stratégie : {title}",
+    "new": "Nouveau scénario",
+    "newHint": "Le scénario utilise le référentiel économique actif. Budgets et achats se règlent ensuite dans l’éditeur.",
+    "create": "Créer",
+    "quota": "Limite de scénarios atteinte pour cet espace. Supprimez un scénario avant d’en créer un autre.",
+    "fields": {
+      "title": "Titre",
+      "side": "Camp",
+      "strategy": "Stratégie liée",
+      "description": "Description"
+    },
+    "sideLong": {
+      "T": "Terroristes (T)",
+      "CT": "Antiterroristes (CT)"
+    },
+    "strategyHint": "Associe ce budget à une stratégie du même espace.",
+    "noStrategy": "Aucune",
+    "build": "Build {build}",
+    "unsaved": "Modifications non enregistrées",
+    "upToDate": "À jour",
+    "readOnly": "Lecture seule",
+    "deleteTitle": "Supprimer le scénario",
+    "deleteConfirm": "Supprimer définitivement « {title} » ?",
+    "conflict": "Ce scénario a été modifié ailleurs entre-temps. Rechargez la page pour récupérer la dernière version (vos modifications locales seront perdues).",
+    "titleRequired": "Le titre doit contenir au moins 2 caractères.",
+    "invalidDocument": "Certaines valeurs du scénario sont invalides (noms vides, seuils incohérents…). Corrigez-les avant d’enregistrer.",
+    "outdatedTitle": "Un référentiel plus récent est actif (v{version})",
+    "outdatedText": "Ce scénario est calculé avec un référentiel plus ancien. Passer au référentiel actif recalcule tout avec les prix et règles à jour ; les objets retirés du jeu sont refusés.",
+    "switchRuleSet": "Passer à la v{version}",
+    "situation": {
+      "title": "Situation",
+      "round": "Round",
+      "overtime": "Prolongation",
+      "half": "{half, select, 1 {Première mi-temps} other {Seconde mi-temps}}",
+      "lossCounter": "Défaites consécutives",
+      "lossBonusHint": "Loss bonus en cas de défaite : {amount}",
+      "pistolRound": "Round pistolet",
+      "allowDrops": "Autoriser les drops",
+      "plantOnLoss": "Bombe posée en cas de défaite (prévisions)"
+    },
+    "players": {
+      "title": "Joueurs et budgets",
+      "everyone": "Tous à…",
+      "applyAll": "Appliquer",
+      "name": "Joueur",
+      "role": "Rôle",
+      "money": "Argent",
+      "keep": "À garder",
+      "inventory": "Inventaire conservé",
+      "afterBuy": "Après achat",
+      "nameOf": "Nom du joueur {id}",
+      "roleOf": "Rôle de {name}",
+      "moneyOf": "Argent de {name}",
+      "keepOf": "Minimum à garder pour {name}",
+      "prioritiesList": "Priorités : {list}",
+      "remaining": "Reste {amount}",
+      "spent": "Dépensé {amount}",
+      "hint": "« Inventaire conservé » : équipement gardé du round précédent, déjà payé. « À garder » : somme que l’achat automatique ne dépense pas.",
+      "kevlar": "Gilet",
+      "helmet": "Gilet + casque",
+      "kit": "Kit de désamorçage",
+      "taser": "Zeus",
+      "editInventory": "Inventaire",
+      "inventoryOf": "Inventaire de {name}",
+      "inventoryHint": "Équipement que le joueur possède déjà au début du round.",
+      "primary": "Arme principale",
+      "secondary": "Pistolet",
+      "armor": "Armure",
+      "grenades": "Grenades ({count}/{total})",
+      "less": "Retirer : {item}",
+      "more": "Ajouter : {item}",
+      "resetInventory": "Inventaire de départ",
+      "apply": "Appliquer",
+      "priorities": "Priorités ({count})",
+      "prioritiesOf": "Priorités de {name}",
+      "prioritiesHint": "Équipement souhaité, du plus important au moins important. L’achat automatique suit cet ordre dans la limite du budget.",
+      "moveUp": "Monter",
+      "moveDown": "Descendre",
+      "removePriority": "Retirer {item}",
+      "addPriority": "Ajouter un équipement",
+      "category": {
+        "pistol": "Pistolets",
+        "smg": "Pistolets-mitrailleurs",
+        "rifle": "Fusils",
+        "heavy": "Armes lourdes",
+        "sniper": "Fusils de précision",
+        "grenade": "Grenades",
+        "equipment": "Équipement"
+      }
+    },
+    "proposals": {
+      "title": "Propositions d’achat",
+      "defaultName": "Proposition {letter}",
+      "add": "Nouvelle",
+      "duplicate": "Dupliquer",
+      "name": "Nom de la proposition",
+      "autoBuy": "Achat automatique",
+      "autoBuyHint": "L’achat automatique utilise les priorités de chaque joueur : définissez-les dans le tableau des joueurs.",
+      "clear": "Vider",
+      "remove": "Supprimer la proposition",
+      "buyer": "Acheteur",
+      "recipient": "Pour",
+      "self": "Lui-même",
+      "dropFor": "Drop pour {name}",
+      "available": "Disponible : {amount}",
+      "full": "Maximum de {max} achats atteint pour cette proposition.",
+      "lines": "{count, plural, =0 {Aucun achat} one {# achat} other {# achats}}",
+      "empty": "Choisissez un acheteur puis cliquez sur un équipement du menu.",
+      "replaces": "remplace {item}",
+      "refused": "Refusé",
+      "removeLine": "Retirer {item}"
+    },
+    "issues": {
+      "UNKNOWN_ITEM": "Objet inconnu du référentiel",
+      "UNKNOWN_PLAYER": "Joueur inconnu",
+      "SIDE_RESTRICTED": "Réservé à l’autre camp",
+      "INSUFFICIENT_FUNDS": "Budget insuffisant",
+      "GRENADE_TYPE_LIMIT": "Limite de ce type de grenade",
+      "GRENADE_TOTAL_LIMIT": "Limite totale de grenades",
+      "ALREADY_OWNED": "Déjà possédé",
+      "NOT_DROPPABLE": "Ne peut pas être donné",
+      "TASER_DISABLED": "Zeus désactivé"
+    },
+    "category": {
+      "pistol": "Pistol",
+      "eco": "Eco",
+      "half": "Half buy",
+      "force": "Force buy",
+      "full": "Full buy",
+      "anti-eco": "Anti-eco"
+    },
+    "summary": {
+      "title": "Bilan : {name}",
+      "spent": "Dépensé",
+      "remaining": "Budget restant",
+      "value": "Valeur équipée",
+      "average": "Moyenne {amount} par joueur",
+      "rejected": "{count, plural, one {# achat impossible, ignoré dans les totaux} other {# achats impossibles, ignorés dans les totaux}}",
+      "allValid": "Tous les achats sont possibles."
+    },
+    "comparison": {
+      "title": "Comparaison",
+      "proposal": "Proposition",
+      "category": "Catégorie",
+      "spent": "Dépensé",
+      "remaining": "Restant",
+      "nextLoss": "Si défaite",
+      "rejected": "Refusés",
+      "fullBuys": "{count, plural, =0 {aucun full buy} one {# joueur peut full buy} other {# joueurs peuvent full buy}}",
+      "hint": "« Si défaite » : argent minimum garanti de l’équipe au round suivant après une défaite."
+    },
+    "forecast": {
+      "title": "Prévisions",
+      "path": "Scénario",
+      "round": "R{round}",
+      "outcome": {
+        "W": "Victoire",
+        "L": "Défaite"
+      },
+      "perPlayerMin": "min. {amount}/joueur",
+      "fullBuys": "{count, plural, =0 {aucun full buy} one {# full buy} other {# full buys}}",
+      "reset": {
+        "none": "—",
+        "halftime": "Mi-temps",
+        "overtime": "Prolongation"
+      },
+      "assumptions": "Hypothèses (argent minimum garanti)",
+      "assumption": {
+        "NO_KILL_REWARDS": "Aucune prime d’élimination comptée.",
+        "NO_SAVED_EQUIPMENT": "Aucun équipement conservé d’un round à l’autre.",
+        "NO_SPENDING_BETWEEN": "Aucune dépense pendant les rounds suivants.",
+        "MIN_WIN_REWARD": "En cas de victoire, la plus petite prime de victoire du camp.",
+        "PLANT_ON_LOSS": "Bombe posée lors des défaites (bonus de pose inclus).",
+        "NO_PLANT": "Aucune pose de bombe lors des défaites."
+      }
+    },
+    "settings": {
+      "title": "Seuils et notes",
+      "hint": "Seuils de classement des achats (valeur moyenne équipée par joueur). Ce sont des conventions de l’équipe, pas des règles du jeu.",
+      "ecoMax": "Eco : valeur inférieure à",
+      "fullMin": "Full buy : valeur d’au moins",
+      "forceRemainingMax": "Force buy : reste au plus",
+      "opponentEcoMax": "Adversaire en eco : argent max. sous",
+      "invalid": "Le seuil eco doit être inférieur au seuil full buy.",
+      "notes": "Notes"
+    },
+    "opponent": {
+      "title": "Économie adverse",
+      "enable": "Estimer",
+      "disclaimer": "Estimation à partir de vos observations seulement : fourchette minimum, probable et maximum. L’argent réel de l’adversaire n’est jamais connu.",
+      "firstRound": "Premier round observé",
+      "firstRoundHint": "Rounds observés à la suite, à partir de celui-ci.",
+      "fromHalfStart": "Observation depuis le début de la mi-temps",
+      "observations": "{count, plural, =0 {Aucune observation} one {# round observé} other {# rounds observés}}",
+      "noObservation": "Sans observation, l’estimation repose uniquement sur les règles et reste très incertaine.",
+      "roundNumber": "Round {round}",
+      "removeObservation": "Retirer le round {round}",
+      "result": "Résultat pour eux",
+      "won": "Gagné",
+      "lost": "Perdu",
+      "reason": "Fin du round",
+      "reasons": {
+        "elimination": "Élimination",
+        "bomb": "Explosion",
+        "defuse": "Désamorçage",
+        "time": "Temps écoulé"
+      },
+      "buy": "Achat observé",
+      "buys": {
+        "unknown": "Inconnu",
+        "eco": "Eco",
+        "half": "Half buy",
+        "force": "Force buy",
+        "full": "Full buy"
+      },
+      "kills": "Éliminations",
+      "survivors": "Survivants",
+      "planted": "Bombe posée",
+      "addObservation": "Ajouter un round",
+      "notes": "Notes sur l’adversaire",
+      "disabled": "Activez l’estimation pour saisir ce que vous avez observé de l’adversaire.",
+      "range": "{min} – {max} (probable {likely})",
+      "estimateFor": "Estimation au round {round}",
+      "confidence": {
+        "high": "Confiance élevée",
+        "medium": "Confiance moyenne",
+        "low": "Confiance faible"
+      },
+      "capacity": {
+        "full": "Full buy probable",
+        "force": "Force buy au mieux",
+        "eco": "Eco probable",
+        "uncertain": "Capacité incertaine"
+      },
+      "teamMoney": "Argent de l’équipe",
+      "perPlayer": "Par joueur (moyenne)",
+      "lossCounter": "Défaites consécutives",
+      "between": "entre {min} et {max}",
+      "nextLossBonus": "Loss bonus s’ils perdent",
+      "assumptionsTitle": "Hypothèses",
+      "unknownsTitle": "Inconnues",
+      "assumptions": {
+        "SPEND_FROM_OBSERVED_BUY": "Dépense déduite du type d’achat observé.",
+        "KILL_AWARD_RANGE": "Primes d’élimination encadrées par les primes minimale et maximale des armes.",
+        "SAVED_EQUIPMENT_IGNORED": "Équipement conservé non compté.",
+        "EVEN_DISTRIBUTION": "Argent réparti également entre les cinq joueurs."
+      },
+      "unknowns": {
+        "MONEY_BEFORE_OBSERVATION": "Argent avant le premier round observé.",
+        "UNOBSERVED_BUYS": "Achats non observés.",
+        "INDIVIDUAL_MONEY": "Argent de chaque joueur.",
+        "KILL_WEAPONS": "Armes utilisées pour les éliminations.",
+        "SAVED_WEAPONS": "Armes conservées ou ramassées."
+      }
+    },
+    "linked": {
+      "title": "Budgets liés",
+      "loading": "Chargement…",
+      "error": "Impossible de charger les budgets liés.",
+      "empty": "Aucun scénario d’achat lié à cette stratégie.",
+      "round": "R{round}",
+      "hint": "Liez un scénario depuis l’Economy Manager.",
+      "open": "Ouvrir l’Economy Manager"
+    }
+  },
+  "adminEconomy": {
+    "title": "Référentiel économique",
+    "lead": "Prix, primes et règles de CS2 lus dans les fichiers officiels du jeu, versionnés. Les règles absentes des fichiers sont des paramètres documentés à confirmer avec une source avant activation.",
+    "emptyTitle": "Aucune version",
+    "emptyText": "Lancez une extraction pour importer les règles du jeu.",
+    "version": "Version",
+    "status": "Statut",
+    "gameBuild": "Build du jeu",
+    "extractedAt": "Extrait le",
+    "toConfirm": "Paramètres",
+    "activated": "Activé",
+    "statusLabel": {
+      "DRAFT": "Brouillon",
+      "ACTIVE": "Actif",
+      "ARCHIVED": "Archivé"
+    },
+    "unconfirmedCount": "{count, plural, one {# à confirmer} other {# à confirmer}}",
+    "allConfirmed": "Tous confirmés",
+    "activateBlocked": "Tous les paramètres documentés doivent être confirmés avant activation.",
+    "conflict": "Cette version a changé entre-temps ou n’est plus modifiable. Rechargez la page.",
+    "backToList": "Toutes les versions",
+    "versionTitle": "Version {version}",
+    "manifest": "Manifeste Steam",
+    "scenarioCount": "{count, plural, =0 {Aucun scénario n’utilise cette version.} one {# scénario utilise cette version.} other {# scénarios utilisent cette version.}}",
+    "activate": "Activer",
+    "activateTitle": "Activer la version {version}",
+    "activateText": "Les nouveaux scénarios utiliseront cette version ; la version active actuelle sera archivée. Les scénarios existants gardent leur version jusqu’à ce que leurs auteurs changent.",
+    "typeVersion": "Saisissez {version} pour confirmer",
+    "copy": "Copier en brouillon",
+    "deleteDraft": "Supprimer le brouillon",
+    "unconfirmedTitle": "{count, plural, one {# paramètre à confirmer} other {# paramètres à confirmer}}",
+    "unconfirmedText": "Ces règles ne figurent pas dans les fichiers du jeu. La valeur pré-remplie est une suggestion : vérifiez-la dans une source fiable (notes de mise à jour officielles, documentation) et indiquez cette source.",
+    "documentedTitle": "Paramètres documentés",
+    "documentedLead": "Règles appliquées par le code du jeu mais absentes de ses fichiers de configuration. Seul un brouillon est modifiable ; une nouvelle extraction reprend les confirmations de la version active.",
+    "documented": {
+      "lossBonus": {
+        "maxSteps": {
+          "label": "Paliers de loss bonus",
+          "hint": "Nombre de défaites au-delà duquel le loss bonus n’augmente plus."
+        },
+        "onWin": {
+          "label": "Compteur après une victoire",
+          "hint": "Effet d’une victoire sur le compteur de défaites."
+        }
+      },
+      "grenades": {
+        "perType": {
+          "label": "Grenades par type",
+          "hint": "Nombre maximum de chaque grenade (hors flashbang)."
+        }
+      },
+      "match": {
+        "overtime": {
+          "startMoney": {
+            "label": "Argent en prolongation",
+            "hint": "Argent de chaque joueur au début de chaque mi-temps de prolongation."
+          },
+          "maxRounds": {
+            "label": "Rounds par prolongation",
+            "hint": "Nombre de rounds d’une prolongation (deux mi-temps)."
+          },
+          "switchAtStart": {
+            "label": "Changement de camp en début de prolongation",
+            "hint": "Les équipes changent-elles de camp au début de chaque prolongation ?"
+          }
+        }
+      },
+      "helmetUpgradePrice": {
+        "label": "Prix du casque seul",
+        "hint": "Prix du casque pour un joueur qui a déjà un gilet intact."
+      },
+      "behaviors": {
+        "plantBonus": {
+          "label": "Bonus de pose",
+          "hint": "Quand les T perdants reçoivent le bonus de pose."
+        },
+        "timeExpiredSurvivors": {
+          "label": "T survivants au temps",
+          "hint": "Prime des T encore en vie quand le temps expire sans pose."
+        }
+      }
+    },
+    "documentedStatus": {
+      "confirmed": "Confirmé",
+      "unconfirmed": "À confirmer"
+    },
+    "edit": "Modifier",
+    "confirm": "Confirmer",
+    "cancel": "Annuler",
+    "sourceLabel": "Source : {source}",
+    "value": "Valeur",
+    "source": "Source",
+    "sourcePlaceholder": "Ex. notes de mise à jour CS2 du …",
+    "choice": {
+      "decrement": "Décrémenter",
+      "reset": "Remettre à zéro",
+      "false": "Non",
+      "true": "Oui",
+      "any-loss-after-plant": "Toute défaite après pose",
+      "defuse-only": "Seulement si désamorcée",
+      "no-reward": "Aucune prime",
+      "loss-bonus": "Loss bonus"
+    },
+    "rulesTitle": "Règles lues dans les fichiers du jeu",
+    "rulesLead": "Valeurs de gamemode_competitive.cfg et de la définition des armes, non modifiables à la main.",
+    "rule": {
+      "startMoney": "Argent de départ",
+      "maxMoney": "Argent maximum",
+      "lossBase": "Loss bonus de base",
+      "lossStep": "Palier de loss bonus",
+      "startingLosses": "Défaites comptées au départ",
+      "winElimination": "Victoire par élimination",
+      "winBomb": "Victoire par explosion",
+      "winDefuse": "Victoire par désamorçage",
+      "winTime": "Victoire au temps",
+      "plantedLoss": "Bonus de pose (défaite T)",
+      "bombPlanted": "Prime au poseur",
+      "killDefault": "Prime d’élimination par défaut",
+      "grenadeLimits": "Flashbangs / grenades max.",
+      "maxRounds": "Rounds réglementaires",
+      "taser": "Zeus autorisé"
+    },
+    "diffActiveTitle": "Écarts avec la version active",
+    "changesTitle": "Changements à l’import",
+    "noChanges": "Aucun écart.",
+    "added": "{count, plural, one {# objet ajouté :} other {# objets ajoutés :}}",
+    "removed": "{count, plural, one {# objet retiré :} other {# objets retirés :}}",
+    "itemsTitle": "Objets achetables ({count})",
+    "item": "Objet",
+    "category": "Catégorie",
+    "sides": "Camps",
+    "price": "Prix",
+    "killAward": "Prime",
+    "categories": {
+      "pistol": "Pistolet",
+      "smg": "PM",
+      "rifle": "Fusil",
+      "heavy": "Lourde",
+      "sniper": "Précision",
+      "grenade": "Grenade",
+      "equipment": "Équipement"
+    },
+    "sourcesTitle": "Provenance",
+    "fileSize": "{size} octets",
+    "skippedTitle": "Objets écartés",
+    "sourcesNote": "Fichiers lus depuis le dépôt Steam officiel du jeu (connexion anonyme). Aucun site tiers.",
+    "extraction": {
+      "title": "Extraction depuis le jeu",
+      "lead": "Lit les prix, primes et règles dans les fichiers officiels de CS2 (connexion anonyme à Steam, quelques Mo). Crée un brouillon si quelque chose a changé ; rien n’est activé automatiquement.",
+      "start": "Extraire les règles",
+      "summary": {
+        "created": "Nouveau brouillon {version}",
+        "unchanged": "Aucun changement (identique à {version})"
+      }
     }
   }
 }

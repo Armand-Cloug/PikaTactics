@@ -675,6 +675,7 @@ function EditorLayout({
         canDelete={strategy.permissions.delete}
         onSubmit={(input) => patchMeta(input)}
         onDelete={deleteStrategy}
+        budgets={{ strategyId: strategy.id, scope: strategy.scope }}
       />
     </div>
   );

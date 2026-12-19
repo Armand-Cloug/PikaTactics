@@ -76,6 +76,10 @@ model User {
   verifiedLineups    Lineup[]           @relation("LineupVerifier")
   lineupMedia        LineupMedia[]      @relation("LineupMediaUploader")
   lineupFavorites    LineupFavorite[]
+  activatedRuleSets  EconomyRuleSet[]   @relation("EconomyRuleSetActivator")
+  personalScenarios  EconomyScenario[]  @relation("EconomyScenarioOwner")
+  authoredScenarios  EconomyScenario[]  @relation("EconomyScenarioAuthor")
+  editedScenarios    EconomyScenario[]  @relation("EconomyScenarioEditor")
 
   @@index([platformRole])
   @@map("users")
@@ -165,6 +169,7 @@ model Team {
   rosters     Roster[]
   playbooks   Playbook[]
   lineups     Lineup[]
+  scenarios   EconomyScenario[]
 
   @@map("teams")
 }
@@ -307,10 +312,18 @@ enum MapExtractionStatus {
   CANCELLED
 }
 
-/// Extraction des radars depuis les fichiers du jeu (service map-extractor,
-/// ADR 0012). Demandée par un administrateur, exécutée par le service dédié.
+/// Ce qu'une extraction lit dans les fichiers du jeu : radars (MAPS) ou
+/// référentiel économique (ECONOMY, ADR 0018).
+enum ExtractionKind {
+  MAPS
+  ECONOMY
+}
+
+/// Extraction depuis les fichiers du jeu (service map-extractor, ADR 0012 et
+/// 0018). Demandée par un administrateur, exécutée par le service dédié.
 model MapExtractionJob {
   id              String              @id @default(cuid())
+  kind            ExtractionKind      @default(MAPS)
   status          MapExtractionStatus @default(QUEUED)
   requestedById   String?             @map("requested_by_id")
   requestedBy     User?               @relation("MapExtractionRequester", fields: [requestedById], references: [id], onDelete: SetNull)
@@ -333,8 +346,10 @@ model MapExtractionJob {
   startedAt       DateTime?           @map("started_at")
   heartbeatAt     DateTime?           @map("heartbeat_at")
   finishedAt      DateTime?           @map("finished_at")
+  ruleSets        EconomyRuleSet[]
 
   @@index([status, createdAt])
+  @@index([kind, createdAt])
   @@index([createdAt])
   @@map("map_extraction_jobs")
 }
@@ -382,6 +397,7 @@ model Strategy {
   collab    StrategyCollabState?
   comments  StrategyComment[]
   lineups   StrategyLineup[]
+  scenarios EconomyScenario[]
 
   @@index([teamId, updatedAt])
   @@index([ownerId, updatedAt])
@@ -671,4 +687,74 @@ model StrategyLineup {
   @@id([strategyId, lineupId])
   @@index([lineupId])
   @@map("strategy_lineups")
+}
+
+enum EconomyRuleSetStatus {
+  DRAFT
+  ACTIVE
+  ARCHIVED
+}
+
+/// Référentiel économique versionné (ADR 0018), extrait des fichiers du jeu.
+/// `data` suit `economyRulesSchema` (@pika-tactics/economy-engine). Un seul
+/// référentiel ACTIVE à la fois (garanti par l'API). Les brouillons ne sont
+/// visibles que des administrateurs ; un référentiel activé n'est plus modifié.
+model EconomyRuleSet {
+  id            String               @id @default(cuid())
+  version       Int                  @unique
+  status        EconomyRuleSetStatus @default(DRAFT)
+  gameBuild     String?              @map("game_build") @db.VarChar(32)
+  manifestId    String?              @map("manifest_id") @db.VarChar(32)
+  extractedAt   DateTime?            @map("extracted_at")
+  data          Json
+  /// Empreinte SHA-256 des données extraites (détection des extractions identiques).
+  dataHash      String               @map("data_hash") @db.Char(64)
+  /// Fichiers lus [{ path, bytes, crc32 }] et objets écartés [{ id, reason }].
+  sources       Json
+  /// Écarts avec le référentiel actif au moment de l'extraction.
+  changes       Json
+  extractionId  String?              @map("extraction_id")
+  activatedAt   DateTime?            @map("activated_at")
+  activatedById String?              @map("activated_by_id")
+  createdAt     DateTime             @default(now()) @map("created_at")
+  updatedAt     DateTime             @updatedAt @map("updated_at")
+
+  extraction  MapExtractionJob? @relation(fields: [extractionId], references: [id], onDelete: SetNull)
+  activatedBy User?             @relation("EconomyRuleSetActivator", fields: [activatedById], references: [id], onDelete: SetNull)
+  scenarios   EconomyScenario[]
+
+  @@index([status])
+  @@map("economy_rule_sets")
+}
+
+/// Scénario d'achat (Economy Manager) : personnel (ownerId) ou d'équipe
+/// (teamId), jamais les deux (invariant garanti par l'API). Le document suit
+/// `scenarioDocumentSchema` ; il est évalué avec le référentiel `ruleSetId`.
+model EconomyScenario {
+  id          String   @id @default(cuid())
+  teamId      String?  @map("team_id")
+  ownerId     String?  @map("owner_id")
+  authorId    String?  @map("author_id")
+  updatedById String?  @map("updated_by_id")
+  ruleSetId   String   @map("rule_set_id")
+  strategyId  String?  @map("strategy_id")
+  title       String   @db.VarChar(80)
+  description String?  @db.VarChar(500)
+  document    Json
+  revision    Int      @default(1)
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  team      Team?          @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  owner     User?          @relation("EconomyScenarioOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  author    User?          @relation("EconomyScenarioAuthor", fields: [authorId], references: [id], onDelete: SetNull)
+  updatedBy User?          @relation("EconomyScenarioEditor", fields: [updatedById], references: [id], onDelete: SetNull)
+  ruleSet   EconomyRuleSet @relation(fields: [ruleSetId], references: [id], onDelete: Restrict)
+  strategy  Strategy?      @relation(fields: [strategyId], references: [id], onDelete: SetNull)
+
+  @@index([teamId, updatedAt])
+  @@index([ownerId, updatedAt])
+  @@index([strategyId])
+  @@index([ruleSetId])
+  @@map("economy_scenarios")
 }

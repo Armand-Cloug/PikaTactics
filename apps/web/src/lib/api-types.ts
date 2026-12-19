@@ -1,4 +1,11 @@
 import type {
+  DocumentedKey,
+  EconomyRules,
+  EconomySide,
+  RulesDiff,
+  ScenarioDocument,
+} from '@pika-tactics/economy-engine';
+import type {
   ApiErrorCode,
   InGameRole,
   Locale,
@@ -225,8 +232,11 @@ export type MapExtractionOutcome = 'created' | 'updated' | 'unchanged' | 'failed
 export type MapExtractionSkipReason =
   'LOWER_LEVEL' | 'DECODE_FAILED' | 'INVALID_IMAGE' | 'REJECTED';
 
+export type ExtractionKind = 'MAPS' | 'ECONOMY';
+
 export interface MapExtractionJob {
   id: string;
+  kind: ExtractionKind;
   status: MapExtractionStatus;
   activateNew: boolean;
   cancelRequested: boolean;
@@ -324,4 +334,55 @@ export interface LineupDetail extends LineupSummary {
   strategies: { id: string; title: string }[];
   source: { id: string; title: string } | null;
   permissions: { edit: boolean; publish: boolean; delete: boolean; verify: boolean };
+}
+
+export type RuleSetStatus = 'DRAFT' | 'ACTIVE' | 'ARCHIVED';
+
+export interface RuleSetSummary {
+  id: string;
+  version: number;
+  status: RuleSetStatus;
+  gameBuild: string | null;
+  manifestId: string | null;
+  extractedAt: string | null;
+  activatedAt: string | null;
+  activatedBy: { id: string; name: string } | null;
+  createdAt: string;
+  itemCount: number;
+  unconfirmed: DocumentedKey[];
+}
+
+export interface RuleSetDetail extends RuleSetSummary {
+  rules: EconomyRules;
+  sources: {
+    files: { path: string; bytes: number; crc32: number }[];
+    skipped: { id: string; reason: string }[];
+  };
+  changes: RulesDiff;
+}
+
+export interface AdminRuleSetDetail extends RuleSetDetail {
+  diffFromActive: RulesDiff | null;
+  scenarioCount: number;
+}
+
+export interface EconomyScenarioSummary {
+  id: string;
+  title: string;
+  description: string | null;
+  side: EconomySide;
+  round: number;
+  revision: number;
+  scope: { type: 'team'; slug: string; name: string } | { type: 'personal' };
+  ruleSet: { id: string; version: number; status: RuleSetStatus };
+  strategy: { id: string; title: string } | null;
+  author: { id: string; name: string } | null;
+  updatedBy: { id: string; name: string } | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface EconomyScenarioDetail extends EconomyScenarioSummary {
+  document: ScenarioDocument;
+  permissions: { edit: boolean; delete: boolean };
 }

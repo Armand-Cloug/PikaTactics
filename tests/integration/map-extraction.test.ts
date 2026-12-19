@@ -147,7 +147,9 @@ describe('extraction automatique des radars', () => {
     const duplicate = await h.app.inject({ method: 'POST', url: ADMIN_URL, headers, payload: {} });
     expect(duplicate.statusCode).toBe(409);
 
-    expect((await claim()).json()).toEqual({ job: { id: job.id, activateNew: false } });
+    expect((await claim()).json()).toEqual({
+      job: { id: job.id, activateNew: false, kind: 'MAPS' },
+    });
     expect((await claim()).json()).toEqual({ job: null });
 
     const step = await progress(job.id, {

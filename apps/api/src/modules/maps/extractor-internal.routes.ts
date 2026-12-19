@@ -1,5 +1,8 @@
+import { diffRules, inheritDocumented } from '@pika-tactics/economy-engine';
 import {
   MAX_EXTRACTED_IMAGE_BYTES,
+  extractedEconomyResponseSchema,
+  extractedEconomySchema,
   extractedMapResponseSchema,
   extractedMapSchema,
   extractorClaimResponseSchema,
@@ -17,10 +20,13 @@ import { writeAudit } from '../../lib/audit';
 import { safeEqual } from '../../lib/crypto';
 import { ApiError, conflict, notFound } from '../../lib/errors';
 import { validateBackground } from './backgrounds';
+import { readRules, rulesHash } from '../economy/economy.service';
 import {
   failStaleJobs,
   importExtractedMap,
+  parseList,
   recordHeartbeat,
+  resultSchema,
   toJobView,
   touchHeartbeat,
 } from './extraction.service';
@@ -78,7 +84,7 @@ export async function extractorInternalRoutes(fastify: FastifyInstance): Promise
       });
       if (claimed.count === 0) return { job: null };
       request.log.info({ jobId: next.id }, 'extraction des cartes prise en charge');
-      return { job: { id: next.id, activateNew: next.activateNew } };
+      return { job: { id: next.id, activateNew: next.activateNew, kind: next.kind } };
     },
   );
 
@@ -150,6 +156,84 @@ export async function extractorInternalRoutes(fastify: FastifyInstance): Promise
         lower,
       );
       return { outcome };
+    },
+  );
+
+  app.put(
+    '/jobs/:id/economy',
+    {
+      bodyLimit: 2 * 1024 * 1024,
+      schema: {
+        hide: true,
+        params: jobParams,
+        body: extractedEconomySchema,
+        response: { 200: extractedEconomyResponseSchema },
+      },
+    },
+    async (request) => {
+      const job = await runningJob(request.params.id);
+      if (job.cancelRequested) throw conflict('Extraction annulée', { status: 'CANCELLED' });
+      if (job.kind !== 'ECONOMY') throw conflict('Extraction d’un autre type');
+      const body = request.body;
+      const hash = rulesHash(body.rules);
+      const result = await app.db.$transaction(async (tx) => {
+        const latest = await tx.economyRuleSet.findFirst({ orderBy: { version: 'desc' } });
+        let outcome: 'created' | 'unchanged';
+        let version: number;
+        let ruleSetId: string;
+        if (latest && latest.dataHash === hash) {
+          // Fichiers du jeu inchangés : aucune nouvelle version.
+          outcome = 'unchanged';
+          version = latest.version;
+          ruleSetId = latest.id;
+        } else {
+          const active = await tx.economyRuleSet.findFirst({ where: { status: 'ACTIVE' } });
+          const activeRules = active ? readRules(active.data) : null;
+          // Les paramètres déjà confirmés par l'administration sont repris.
+          const rules = activeRules ? inheritDocumented(body.rules, activeRules) : body.rules;
+          version = (latest?.version ?? 0) + 1;
+          const created = await tx.economyRuleSet.create({
+            data: {
+              version,
+              gameBuild: body.gameBuild,
+              manifestId: body.manifestId,
+              extractedAt: new Date(),
+              data: rules,
+              dataHash: hash,
+              sources: { files: body.sources, skipped: body.skipped },
+              changes: diffRules(activeRules, rules),
+              extractionId: job.id,
+            },
+          });
+          ruleSetId = created.id;
+          outcome = 'created';
+        }
+        const current = await tx.mapExtractionJob.findUniqueOrThrow({ where: { id: job.id } });
+        const results = parseList(current.results, resultSchema).filter(
+          (row) => row.slug !== 'economy',
+        );
+        results.push({ slug: 'economy', name: `v${version}`, outcome });
+        await tx.mapExtractionJob.update({
+          where: { id: job.id },
+          data: { results, heartbeatAt: new Date() },
+        });
+        await writeAudit(tx, {
+          actorId: null,
+          action: 'admin.economy.import',
+          targetType: 'economy_rule_set',
+          targetId: ruleSetId,
+          metadata: {
+            outcome,
+            version,
+            gameBuild: body.gameBuild,
+            items: body.rules.items.length,
+          },
+          requestId: request.id,
+        });
+        return { outcome, version };
+      });
+      request.log.info({ jobId: job.id, ...result }, 'référentiel économique reçu');
+      return result;
     },
   );
 

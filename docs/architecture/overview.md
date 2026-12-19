@@ -42,7 +42,8 @@
   officiels de CS2, déclenchée à la main dans l'administration. Interroge l'API
   (`/internal/map-extractor/*`, jeton `MAP_EXTRACTOR_TOKEN` dédié), télécharge anonymement les
   seuls blocs utiles du dépôt Steam, décode les textures (Source2Viewer-CLI) et envoie chaque radar
-  à l'API, qui le revalide et le stocke. Aucun port, aucun accès à la base, à Redis ni au volume des
+  à l'API, qui le revalide et le stocke. Depuis la 0.6, il extrait aussi le référentiel économique
+  (tâche `ECONOMY`, [ADR 0018](../adr/0018-economy-manager.md)). Aucun port, aucun accès à la base, à Redis ni au volume des
   radars. Détails : [map-extraction.md](map-extraction.md), [ADR 0012](../adr/0012-map-extraction-service.md).
 - **MariaDB 11.4** — données persistantes (Prisma 7, adaptateur `@prisma/adapter-mariadb`).
 - **Redis 8** — état éphémère : état/nonce Steam OpenID, limitation de débit, signal de vie de
@@ -91,8 +92,11 @@ aucun mot de passe ne transite par Pika Tactics.
 | `apps/web/src/features/lineups`      | Utility Lab : bibliothèque, formulaire, radar, captures, fiche (0.5)   |
 | `apps/api/src/modules/lineups`       | Lineups, captures, favoris, liens avec les stratégies (0.5)            |
 | `apps/api/src/lib/image-sanitize.ts` | Vérification du type réel et retrait des métadonnées des images        |
+| `apps/web/src/features/economy`      | Economy Manager : bibliothèque, éditeur de scénario, analyses (0.6)    |
+| `apps/api/src/modules/economy`       | Référentiel économique (versions, activation), scénarios d'achat (0.6) |
 | `apps/collaboration/src`             | Serveur Hocuspocus : authentification, documents, présence             |
 | `packages/tactical-engine`           | Modèle de document, commandes, timeline, réparation, liaison Yjs       |
+| `packages/economy-engine`            | Moteur économique CS2 : règles, achats, rounds, prévisions (0.6)       |
 | `packages/types`                     | Rôles, matrice de permissions, constantes partagées                    |
 | `packages/validation`                | Schémas Zod partagés                                                   |
 | `packages/ui`                        | Tokens et composants du design system                                  |

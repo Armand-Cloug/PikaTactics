@@ -14,6 +14,7 @@
   },
   "dependencies": {
     "@pika-tactics/cs2-data": "*",
+    "@pika-tactics/economy-engine": "*",
     "@pika-tactics/tactical-engine": "*",
     "@pika-tactics/types": "*",
     "zod": "4.6.7"

@@ -14,6 +14,7 @@ import {
 import { Trash2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState, useTransition, type FormEvent } from 'react';
+import { LinkedBudgets } from '@/features/economy/linked-budgets';
 import type { StrategyMeta } from './store';
 
 export interface DetailsInput {
@@ -31,6 +32,7 @@ export function DetailsDialog({
   canDelete,
   onSubmit,
   onDelete,
+  budgets,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -39,6 +41,11 @@ export function DetailsDialog({
   canDelete: boolean;
   onSubmit: (input: DetailsInput) => Promise<string | null>;
   onDelete: () => Promise<string | null>;
+  /** Scénarios d'achat liés (Economy Manager). */
+  budgets?: {
+    strategyId: string;
+    scope: { type: 'team'; slug: string } | { type: 'personal' };
+  };
 }) {
   const t = useTranslations();
   const [title, setTitle] = useState(meta.title);
@@ -128,6 +135,7 @@ export function DetailsDialog({
               />
             )}
           </Field>
+          {open && budgets ? <LinkedBudgets {...budgets} /> : null}
           {error ? (
             <Callout tone="danger" role="alert">
               {error}

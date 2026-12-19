@@ -1,7 +1,9 @@
 import {
+  extractedEconomyResponseSchema,
   extractedMapResponseSchema,
   extractorClaimResponseSchema,
   extractorProgressResponseSchema,
+  type ExtractedEconomyInput,
   type ExtractedMapInput,
   type ExtractorClaimResponse,
   type ExtractorProgress,
@@ -28,6 +30,10 @@ export interface ExtractorApi {
   claim(version: string): Promise<ExtractorClaimResponse['job']>;
   progress(jobId: string, body: ExtractorProgress): Promise<{ cancelRequested: boolean }>;
   uploadMap(jobId: string, slug: string, body: ExtractedMapInput): Promise<MapExtractionOutcome>;
+  uploadEconomy(
+    jobId: string,
+    body: ExtractedEconomyInput,
+  ): Promise<{ outcome: 'created' | 'unchanged'; version: number }>;
   finish(jobId: string, body: FinishInput): Promise<void>;
 }
 
@@ -81,6 +87,11 @@ export class HttpExtractorApi implements ExtractorApi {
       body,
     );
     return extractedMapResponseSchema.parse(payload).outcome;
+  }
+
+  async uploadEconomy(jobId: string, body: ExtractedEconomyInput) {
+    const payload = await this.request('PUT', `/jobs/${encodeURIComponent(jobId)}/economy`, body);
+    return extractedEconomyResponseSchema.parse(payload);
   }
 
   async finish(jobId: string, body: FinishInput) {

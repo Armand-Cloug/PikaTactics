@@ -1,5 +1,6 @@
 import { tmpdir } from 'node:os';
 import type {
+  ExtractedEconomyInput,
   ExtractedMapInput,
   ExtractorProgress,
   MapExtractionOutcome,
@@ -7,9 +8,16 @@ import type {
 import pino from 'pino';
 import { describe, expect, it } from 'vitest';
 import { ExtractorApiError, type ExtractorApi, type FinishInput } from './api-client';
-import type { TextureDecoder } from './decoder';
+import type { DataDecompiler, TextureDecoder } from './decoder';
 import { STOPPED_ERROR, runExtraction } from './pipeline';
 import type { DepotFile, DepotManifest, DepotSource } from './steam/depot';
+import {
+  COMPETITIVE_CFG,
+  ENGLISH,
+  FRENCH,
+  ITEMS_GAME,
+  WEAPONS_KV3,
+} from './test-support/economy-sources';
 import { buildVpk, type TestVpkFile } from './test-support/vpk-builder';
 import { VPK_DIRECTORY_ARCHIVE, assembleRange, chunksForRange, type DepotChunk } from './vpk';
 
@@ -31,7 +39,11 @@ class FakeDepot implements DepotSource {
   downloadedBytes = 0;
   closed = false;
   private readonly data = new Map<string, Buffer>();
-  constructor(private readonly files: TestVpkFile[]) {}
+  constructor(
+    private readonly files: TestVpkFile[],
+    /** Fichiers du dépôt hors archives VPK (chemin → contenu). */
+    private readonly loose: Record<string, Buffer> = {},
+  ) {}
   async connect() {}
   async publicManifest(): Promise<DepotManifest> {
     const { directory, archives } = buildVpk(this.files);
@@ -40,6 +52,10 @@ class FakeDepot implements DepotSource {
     files.set('game/csgo/pak01_dir.vpk', depotFile('game/csgo/pak01_dir.vpk', directory));
     for (const [index, buffer] of archives) {
       const path = `game/csgo/pak01_${String(index).padStart(3, '0')}.vpk`;
+      this.data.set(path, buffer);
+      files.set(path, depotFile(path, buffer));
+    }
+    for (const [path, buffer] of Object.entries(this.loose)) {
       this.data.set(path, buffer);
       files.set(path, depotFile(path, buffer));
     }
@@ -61,6 +77,7 @@ class FakeDepot implements DepotSource {
 class FakeApi implements ExtractorApi {
   progressCalls: ExtractorProgress[] = [];
   uploads: { slug: string; body: ExtractedMapInput }[] = [];
+  economy: ExtractedEconomyInput[] = [];
   finished: FinishInput | null = null;
   constructor(
     private readonly options: {
@@ -89,17 +106,32 @@ class FakeApi implements ExtractorApi {
     this.uploads.push({ slug, body });
     return 'created';
   }
+  async uploadEconomy(_jobId: string, body: ExtractedEconomyInput) {
+    if (this.options.reject === 'economy') {
+      throw new ExtractorApiError(409, 'CONFLICT', 'Extraction terminée');
+    }
+    this.economy.push(body);
+    return { outcome: 'created' as const, version: 1 };
+  }
   async finish(_jobId: string, body: FinishInput) {
     this.finished = body;
   }
 }
 
-const decoder = (missing: string[] = []): TextureDecoder => ({
+const decoder = (missing: string[] = []): TextureDecoder & DataDecompiler => ({
   async decode(textures) {
     return new Map(
       [...textures]
         .filter(([name]) => !missing.includes(name))
         .map(([name, data]) => [name, Buffer.from(`png:${data.toString()}`)]),
+    );
+  },
+  // Faux décompilateur : le « fichier compilé » contient déjà le texte KV3.
+  async decompileData(files) {
+    return new Map(
+      [...files]
+        .filter(([name]) => !missing.includes(name))
+        .map(([name, data]) => [name, data.toString('utf8')]),
     );
   },
 });
@@ -223,5 +255,97 @@ describe('extraction complète', () => {
     );
     expect(status).toBe('FAILED');
     expect(api.finished).toEqual({ status: 'FAILED', error: STOPPED_ERROR });
+  });
+});
+
+describe('extraction du référentiel économique', () => {
+  const economyFiles = (): TestVpkFile[] => [
+    { path: 'scripts/weapons.vdata_c', data: Buffer.from(WEAPONS_KV3) },
+    { path: 'scripts/items/items_game.txt', data: Buffer.from(ITEMS_GAME), archive: 1 },
+    { path: 'resource/csgo_english.txt', data: Buffer.from(ENGLISH) },
+    {
+      path: 'resource/csgo_french.txt',
+      data: Buffer.concat([Buffer.from([0xff, 0xfe]), Buffer.from(FRENCH, 'utf16le')]),
+    },
+    { path: RADAR('de_alpha'), data: Buffer.from('ignored-for-economy') },
+  ];
+  const loose = { 'game/csgo/cfg/gamemode_competitive.cfg': Buffer.from(COMPETITIVE_CFG) };
+
+  it('assemble le référentiel avec ses sources et l’envoie à l’API', async () => {
+    const api = new FakeApi();
+    const status = await runExtraction(
+      { id: 'eco1', kind: 'ECONOMY' },
+      {
+        depot: new FakeDepot(economyFiles(), loose),
+        decoder: decoder(),
+        api,
+        logger,
+        workDir: tmpdir(),
+      },
+    );
+    expect(status).toBe('SUCCEEDED');
+    expect(api.uploads).toEqual([]);
+    const [body] = api.economy;
+    expect(body).toMatchObject({ gameBuild: '123456', manifestId: '987654321' });
+    expect(body?.rules.items.find((item) => item.id === 'weapon_ak47')?.price).toBe(2700);
+    // Fichier de langue UTF-16 décodé.
+    expect(body?.rules.items.find((item) => item.id === 'weapon_flashbang')?.name.fr).toBe('GSS');
+    expect(body?.sources.map((source) => source.path)).toEqual([
+      'game/csgo/pak01_dir.vpk:scripts/weapons.vdata_c',
+      'game/csgo/pak01_dir.vpk:scripts/items/items_game.txt',
+      'game/csgo/pak01_dir.vpk:resource/csgo_english.txt',
+      'game/csgo/pak01_dir.vpk:resource/csgo_french.txt',
+      'game/csgo/cfg/gamemode_competitive.cfg',
+    ]);
+    expect(body?.sources.every((source) => source.bytes > 0 && source.crc32 >= 0)).toBe(true);
+    expect(body?.skipped).toContainEqual({
+      id: 'item_cutters',
+      reason: 'équipement non pris en charge',
+    });
+    expect(api.finished).toEqual({ status: 'SUCCEEDED', skipped: [] });
+    const steps = [...new Set(api.progressCalls.map((call) => call.step))];
+    expect(steps).toEqual(['connect', 'manifest', 'index', 'download', 'decode', 'import']);
+  });
+
+  it('fichier du mode absent : échec explicite', async () => {
+    const api = new FakeApi();
+    const status = await runExtraction(
+      { id: 'eco2', kind: 'ECONOMY' },
+      { depot: new FakeDepot(economyFiles()), decoder: decoder(), api, logger, workDir: tmpdir() },
+    );
+    expect(status).toBe('FAILED');
+    expect(api.finished?.error).toContain('gamemode_competitive.cfg');
+    expect(api.economy).toEqual([]);
+  });
+
+  it('décompilation impossible : échec explicite', async () => {
+    const api = new FakeApi();
+    const status = await runExtraction(
+      { id: 'eco3', kind: 'ECONOMY' },
+      {
+        depot: new FakeDepot(economyFiles(), loose),
+        decoder: decoder(['weapons']),
+        api,
+        logger,
+        workDir: tmpdir(),
+      },
+    );
+    expect(status).toBe('FAILED');
+    expect(api.finished?.error).toContain('weapons.vdata');
+  });
+
+  it('extraction clôturée côté API pendant l’envoi : annulée', async () => {
+    const api = new FakeApi({ reject: 'economy' });
+    const status = await runExtraction(
+      { id: 'eco4', kind: 'ECONOMY' },
+      {
+        depot: new FakeDepot(economyFiles(), loose),
+        decoder: decoder(),
+        api,
+        logger,
+        workDir: tmpdir(),
+      },
+    );
+    expect(status).toBe('CANCELLED');
   });
 });

@@ -1,5 +1,6 @@
 import type { Prisma, Database, MapExtractionJob, User } from '@pika-tactics/database';
 import {
+  EXTRACTION_KINDS,
   MAP_EXTRACTION_OUTCOMES,
   MAP_EXTRACTION_SKIP_REASONS,
   MAP_EXTRACTION_STEPS,
@@ -94,7 +95,7 @@ export async function failStaleJobs(db: Database): Promise<void> {
   });
 }
 
-const resultSchema = z.object({
+export const resultSchema = z.object({
   slug: z.string(),
   name: z.string(),
   outcome: z.enum(MAP_EXTRACTION_OUTCOMES),
@@ -105,13 +106,14 @@ const skippedSchema = z.object({
 });
 export type ExtractionResult = z.infer<typeof resultSchema>;
 
-function parseList<T>(value: Prisma.JsonValue, schema: z.ZodType<T>): T[] {
+export function parseList<T>(value: Prisma.JsonValue, schema: z.ZodType<T>): T[] {
   const parsed = z.array(schema).safeParse(value);
   return parsed.success ? parsed.data : [];
 }
 
 export const mapExtractionJobSchema = z.object({
   id: z.string(),
+  kind: z.enum(EXTRACTION_KINDS),
   status: z.enum(['QUEUED', 'RUNNING', 'SUCCEEDED', 'FAILED', 'CANCELLED']),
   activateNew: z.boolean(),
   cancelRequested: z.boolean(),
@@ -138,6 +140,7 @@ export function toJobView(job: JobWithRequester): MapExtractionJobView {
   const step = z.enum(MAP_EXTRACTION_STEPS).safeParse(job.step);
   return {
     id: job.id,
+    kind: job.kind,
     status: job.status,
     activateNew: job.activateNew,
     cancelRequested: job.cancelRequested,

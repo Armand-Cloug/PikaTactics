@@ -2,6 +2,7 @@ import type { Logger } from 'pino';
 import SteamUser, { type ContentServer, type ManifestFile } from 'steam-user';
 import { z } from 'zod';
 import {
+  COMPETITIVE_CFG_FILE,
   CS2_APP_ID,
   CS2_BRANCH,
   CS2_DEPOT_ID,
@@ -153,7 +154,11 @@ export class SteamDepot implements DepotSource {
     const files = new Map<string, DepotFile>();
     for (const file of manifest.files) {
       const depotFile = toDepotFile(file);
-      if (depotFile.path === VPK_DIRECTORY_FILE || depotFile.path.startsWith(VPK_ARCHIVE_PREFIX)) {
+      if (
+        depotFile.path === VPK_DIRECTORY_FILE ||
+        depotFile.path === COMPETITIVE_CFG_FILE ||
+        depotFile.path.startsWith(VPK_ARCHIVE_PREFIX)
+      ) {
         files.set(depotFile.path, depotFile);
       }
     }

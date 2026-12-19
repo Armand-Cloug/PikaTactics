@@ -10,6 +10,7 @@ const TABS = [
   { key: 'users', href: '/admin/users', requires: 'admin.users.read' },
   { key: 'audit', href: '/admin/audit', requires: 'admin.audit.read' },
   { key: 'maps', href: '/admin/maps', requires: 'admin.referential.manage' },
+  { key: 'economy', href: '/admin/economy', requires: 'admin.referential.manage' },
 ] as const;
 
 export function AdminTabs({ permissions }: { permissions: PlatformPermission[] }) {

@@ -1,9 +1,71 @@
 # État du projet
 
-Dernière mise à jour : 2026-12-18 (session 2, suite). Version : **0.5.0** (`VERSION`).
+Dernière mise à jour : 2026-12-19 (session 2, suite). Version : **0.6.0** (`VERSION`).
 Préproduction vérifiée en **0.2.1** (commit `a7c4def`). 0.3.0 (`9d85017`), 0.4.0-alpha.1
-(`43e3184`) et 0.4.0 (`39a4ca5`) commitées ; leur déploiement en préproduction n'a pas été vérifié
-ici. 0.5.0 : non commitée, non déployée.
+(`43e3184`), 0.4.0 (`39a4ca5`) et 0.5.0 (`eb98641`) commitées ; leur déploiement en
+préproduction n'a pas été vérifié ici. 0.6.0 : non commitée, non déployée.
+
+## 0.6.0 — Economy Manager (vérifié le 19/12/2026)
+
+Référentiel économique versionné, moteur et scénarios d'achat
+([ADR 0018](adr/0018-economy-manager.md)).
+
+- **Référentiel extrait du jeu** : tâche `ECONOMY` du service d'extraction (bouton dans
+  Administration → Économie). Prix, primes d'élimination, camps, catégories, limites de
+  grenades, argent, primes de round, rounds et Zeus lus dans `gamemode_competitive.cfg`,
+  `weapons.vdata_c`, `items_game.txt` et les fichiers de traduction FR/EN. Sur les fichiers réels
+  du build 27459479 : 44 objets ; combinaison lourde et pinces écartées avec leur motif.
+- **Versions** : brouillon, active (une seule), archivée ; build, manifeste, fichiers sources
+  (taille, CRC32), écarts avec la version active ; extraction identique sans nouvelle version ;
+  activation avec ressaisie du numéro ; copie en brouillon, suppression d'un brouillon inutilisé.
+- **Paramètres documentés « à confirmer »** (9) : règles absentes des fichiers du jeu (paliers de
+  loss bonus, compteur après une victoire, grenades par type, argent et rounds de prolongation,
+  changement de camp en prolongation, casque seul, bonus de pose, T survivants au temps). Valeurs
+  pré-remplies **non vérifiées** : aucun site de référence n'était accessible (accès automatisés
+  refusés). Confirmation par l'administrateur avec une source obligatoire, **activation bloquée
+  tant qu'un paramètre n'est pas confirmé** ; une nouvelle extraction reprend les confirmations.
+- **Moteur** `@pika-tactics/economy-engine` (indépendant de l'interface) : achats et refus
+  motivés (budget, camp, déjà possédé, limites de grenades, drop d'armes seulement, Zeus),
+  inventaires conservés, drops, rounds et mi-temps, prolongations, loss bonus, plafond d'argent,
+  prévisions (argent minimum garanti, trois chemins), catégories Pistol/Eco/Half/Force/Full/
+  Anti-eco (seuils modifiables, conventions de l'outil), achat automatique par priorités,
+  estimation adverse en fourchette avec confiance, hypothèses et inconnues.
+- **Interface** (`/economy`) : bibliothèque par espace (personnel, équipes), création ; éditeur :
+  situation (camp, round, défaites et loss bonus, drops, pose prévue), joueurs (nom, rôle, argent,
+  « tous à… », minimum à garder, inventaire, priorités), propositions A à D (menu d'achat avec
+  objets impossibles grisés et motif, acheteur et destinataire du drop, achat automatique, lignes
+  refusées), bilan, comparaison, prévisions, économie adverse, seuils et notes, stratégie liée,
+  passage à la version active, enregistrement avec révision (conflit signalé), lecture seule
+  selon les droits. « Budgets liés » dans les détails d'une stratégie du Tactical Board.
+- **Administration** (`/admin/economy`) : extraction, versions, paramètres à confirmer, règles
+  lues, écarts, objets, provenance, activation.
+- Droits comme les stratégies (lecture `team.strategies.view`, modification
+  `team.strategies.edit`, 404 hors équipe) ; quotas 200 scénarios par équipe, 100 personnels ;
+  audit (import, confirmation, copie, activation, suppression, scénarios) ; export RGPD.
+- Migration additive `20261218204635_economy_manager` (nouvelles tables, colonne
+  `map_extraction_jobs.kind` avec valeur par défaut) ; **aucune nouvelle variable
+  d'environnement**. Le paquet du moteur est embarqué dans les bundles de l'API et de
+  l'extracteur et transpilé par Next (pas de modification des Dockerfiles).
+- Défauts trouvés et corrigés : sections répétées de `items_game.txt` (seule la dernière était
+  lue) ; classe d'animation réelle du gilet (`kevlar_vest`) ; BOM littéral refusé par ESLint ;
+  éditeur mobile plus large que l'écran (piste de grille élargie par un tableau) ; panneaux sans
+  nom accessible ; tableau des joueurs illisible en 390 px (remplacé par des lignes adaptatives).
+- Tests : Prettier ; turbo lint/typecheck/test/build 38/38 (`--force`) ; unitaires 255/255
+  (moteur économique 68, extracteur 36 dont KV3 et extraction économique, api 46, validation 30,
+  moteur tactique 45, collaboration 14, types 9, cs2-data 7) ; intégration 63/63 dont
+  `economy.test.ts` 7 (extraction et dédoublonnage, brouillon non public, activation et
+  paramètres à confirmer, nouvelle version et copie, changement de version d'un scénario, scénario
+  personnel, scénario d'équipe et droits) ; E2E 28/28 (+1 visuel) dont `economy.spec.ts`
+  (administration : extraction, écarts, confirmation d'un paramètre, activation protégée,
+  suppression ; scénario en desktop et mobile : budgets, achat, refus pour budget, restriction de
+  camp, propositions comparées, adversaire, enregistrement, rechargement, suppression) ; captures
+  revues (bibliothèque, éditeur, administration en 1440/820/390 px) ; `migrate:check` aligné ;
+  OpenAPI régénéré (règles et document de scénario publiés une fois dans `components.schemas`,
+  référencés par `$ref` : 908 Ko au lieu de 1,1 Mo).
+- Non testé : tâche `ECONOMY` exécutée par le conteneur contre Steam (taille et durée non
+  mesurées), interface d'un scénario d'équipe en lecture seule et « Budgets liés » (couverts par
+  l'API seulement), images Docker de la 0.6.0, préproduction. Valeurs des paramètres documentés
+  non vérifiées contre une source.
 
 ## 0.5.0 — Utility Lab (vérifié le 18/12/2026)
 
@@ -281,7 +343,7 @@ collaboration en temps réel (Yjs, présence, commentaires, présentation synchr
 
 ## Non commencé
 
-Utility Lab, Economy Manager, Analytics Leetify, Training & Match Center, Community & Academy. Voir [ROADMAP.md](ROADMAP.md).
+Analytics Leetify, Training & Match Center, Community & Academy. Voir [ROADMAP.md](ROADMAP.md).
 
 ## Blocages (décisions du propriétaire)
 
@@ -292,8 +354,11 @@ Utility Lab, Economy Manager, Analytics Leetify, Training & Match Center, Commun
    Steam et attribution du rôle administrateur par la CLI (`grant-role`).
 4. **Radars réels** : après déploiement 0.2.1, bouton « Lancer l'extraction » (`/admin/maps`).
 5. **Leetify** : endpoints, quotas et conditions à confirmer avant v0.7.
-6. Licence du projet : non choisie.
-7. Fichier d'échange `..env.swp` à supprimer dans `/opt/pika-tactics` (sur le serveur).
+6. **Référentiel économique** : après déploiement 0.6.0, « Extraire les règles »
+   (`/admin/economy`), vérifier les 9 paramètres documentés dans une source fiable, les confirmer
+   avec cette source, puis activer la version. Sans cela, aucun scénario ne peut être créé.
+7. Licence du projet : non choisie.
+8. Fichier d'échange `..env.swp` à supprimer dans `/opt/pika-tactics` (sur le serveur).
 
 ## Dette technique
 
@@ -346,10 +411,9 @@ Docker v0.2, pile `--profile stack`, Trivy, Gitleaks. `npm audit --omit=dev` : 0
 
 ## Prochaine étape recommandée
 
-1. Le propriétaire relit et commite la 0.4.0, pousse, laisse passer la CI (le job E2E démarre
-   maintenant le service collaboratif) puis le build des images, et déploie en préproduction
-   (une migration).
-2. Sur la préproduction : ouvrir une même stratégie depuis deux comptes Steam (édition,
-   curseurs, commentaires), présenter un Briefing, retirer un membre en cours de session.
-3. Puis 0.5.0 : Utility Lab (bibliothèque de lineups, médias, recherche, association aux
-   stratégies).
+1. Le propriétaire relit et commite la 0.6.0, pousse, laisse passer la CI puis le build des
+   images, et déploie en préproduction (une migration additive).
+2. Sur la préproduction : extraire le référentiel économique, confirmer les paramètres
+   documentés avec leurs sources, activer, créer un scénario d'équipe et le lier à une stratégie.
+3. Puis 0.7.0 : Analytics (Leetify), après relecture de la documentation et des conditions de
+   l'API.

@@ -21,7 +21,7 @@ interactive : `/api/docs` (activée par défaut hors production, `API_DOCS_ENABL
 - Pagination par curseur : `?cursor=<id>&limit=1..100` → `{ items…, nextCursor }`.
 - Ressource d'équipe inaccessible (non-membre) : 404, jamais 403.
 
-## Points d'accès (v0.5.0)
+## Points d'accès (v0.6.0)
 
 | Méthode et chemin                                                                                                                                                             | Accès                                             | Rôle                                              |
 | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- | ------------------------------------------------- |
@@ -53,8 +53,12 @@ interactive : `/api/docs` (activée par défaut hors production, `API_DOCS_ENABL
 | `POST /api/v1/lineups/:id/media?kind=` (corps : l'image) · `GET/PATCH/DELETE /media/:mediaId`                                                                                 | modification · lecteur                            | Captures (type réel, métadonnées retirées)        |
 | `POST /api/v1/admin/maps/:slug/version` (`{confirmation: slug}`)                                                                                                              | `admin.referential.manage`                        | Nouvelle version de carte (lineups à revérifier)  |
 | `GET /api/v1/maps/:slug/background?level=main\|lower`                                                                                                                         | connecté                                          | Radar ou étage inférieur                          |
-| `GET/POST /api/v1/admin/map-extractions` · `GET /:id` · `POST /:id/cancel`                                                                                                    | `admin.referential.manage`                        | Extraction des radars (ADR 0012)                  |
-| `POST /internal/map-extractor/claim` · `/jobs/:id/progress` · `PUT /jobs/:id/maps/:slug` · `POST /jobs/:id/finish`                                                            | Bearer `MAP_EXTRACTOR_TOKEN`                      | Service map-extractor (masquées dans OpenAPI)     |
+| `GET/POST /api/v1/admin/map-extractions` (`?kind=`, `{kind}`) · `GET /:id` · `POST /:id/cancel`                                                                               | `admin.referential.manage`                        | Extraction des radars ou de l'économie (ADR 0012) |
+| `GET /api/v1/economy/rules` · `GET /economy/rule-sets` · `GET /economy/rule-sets/:id`                                                                                         | connecté                                          | Référentiel actif, versions publiées (ADR 0018)   |
+| `GET/POST /api/v1/users/me/economy-scenarios` · `/teams/:slug/economy-scenarios` (`?strategyId=`)                                                                             | propriétaire · `team.strategies.view`/`edit`      | Scénarios d'achat                                 |
+| `GET/PATCH/DELETE /api/v1/economy-scenarios/:id`                                                                                                                              | lecteur · `team.strategies.edit`                  | Scénario (révision, changement de version)        |
+| `GET /api/v1/admin/economy/rule-sets` · `GET /:id` · `PATCH /:id/documented` · `POST /:id/copy` · `POST /:id/activate` · `DELETE /:id`                                        | `admin.referential.manage`                        | Versions, paramètres à confirmer, activation      |
+| `POST /internal/map-extractor/claim` · `/jobs/:id/progress` · `PUT /jobs/:id/maps/:slug` · `PUT /jobs/:id/economy` · `POST /jobs/:id/finish`                                  | Bearer `MAP_EXTRACTOR_TOKEN`                      | Service map-extractor (masquées dans OpenAPI)     |
 | `POST /internal/collab/authorize`                                                                                                                                             | Bearer interne                                    | Autorisation d'un document collaboratif           |
 | `GET/PUT /internal/collab/documents/:name`                                                                                                                                    | Bearer interne                                    | Chargement / enregistrement (époque, ADR 0016)    |
 
@@ -71,3 +75,12 @@ Utility Lab (0.5.0) : les captures sont envoyées brutes (`Content-Type: image/p
 ou `image/webp`, 4 Mio au plus) ; la réponse donne l'URL de service. Les identifiants de lineups
 présents dans un document de stratégie (`lineupId` d'une grenade) sont recopiés dans
 `strategy_lineups` à chaque écriture, pour les lineups du même espace uniquement.
+
+Economy Manager (0.6.0) : la création d'un scénario renvoie 409 (`details.reason:
+NO_ACTIVE_RULESET`) tant qu'aucune version du référentiel n'est active. `PATCH
+/api/v1/economy-scenarios/:id` exige `revision` (409 si périmée) ; les objets absents du
+référentiel du scénario sont refusés (400, `details.items`) ; `ruleSetId` ne peut désigner qu'une
+version publiée. L'activation d'une version exige `{confirmVersion}` égal à son numéro et renvoie
+409 (`details.reason: UNCONFIRMED`, `details.keys`) si un paramètre documenté n'est pas confirmé.
+`PUT /internal/map-extractor/jobs/:id/economy` (2 Mo au plus) crée un brouillon, ou rien si les
+règles sont identiques à la dernière version.

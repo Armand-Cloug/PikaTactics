@@ -79,6 +79,8 @@ export async function createHarness(
 export async function resetData(h: Harness): Promise<void> {
   await h.db.$transaction([
     h.db.auditLog.deleteMany(),
+    h.db.economyScenario.deleteMany(),
+    h.db.economyRuleSet.deleteMany(),
     h.db.mapExtractionJob.deleteMany(),
     h.db.playbookItem.deleteMany(),
     h.db.playbookLineup.deleteMany(),

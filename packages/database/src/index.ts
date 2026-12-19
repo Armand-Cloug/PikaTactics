@@ -8,9 +8,13 @@ export {
   StrategySide,
   StrategyStatus,
   MapExtractionStatus,
+  ExtractionKind,
+  EconomyRuleSetStatus,
 } from './generated/prisma/client';
 export type {
   AuditLog,
+  EconomyRuleSet,
+  EconomyScenario,
   GameMap,
   MapExtractionJob,
   Session,

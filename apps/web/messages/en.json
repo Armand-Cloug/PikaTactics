@@ -310,7 +310,8 @@
       "overview": "Overview",
       "users": "Users",
       "audit": "Audit log",
-      "maps": "Maps"
+      "maps": "Maps",
+      "economy": "Economy"
     },
     "services": "Services",
     "database": "MariaDB",
@@ -1157,6 +1158,443 @@
       "unavailableTitle": "Lineup unavailable",
       "unavailable": "This lineup was deleted or is not visible with your role.",
       "open": "Open lineup"
+    }
+  },
+  "economy": {
+    "eyebrow": "Economy Manager",
+    "title": "Economy",
+    "lead": "Plan the team’s buys: budgets, inventories, compared proposals, multi-round forecasts and a cautious estimate of the opponent’s economy.",
+    "rulesBanner": "Rule set v{version} · game build {build} · extracted {date}",
+    "noRulesTitle": "No active economy rule set",
+    "noRulesText": "An administrator must import the rules from the game files and activate them before scenarios can be created. Existing scenarios remain available.",
+    "personal": "My scenarios",
+    "spaces": "Spaces",
+    "loading": "Loading…",
+    "count": "{count, plural, =0 {No scenarios} one {# scenario} other {# scenarios}}",
+    "readOnlySpace": "Your role in this team lets you view scenarios, not edit them.",
+    "emptyTitle": "No scenarios",
+    "emptyText": "A scenario describes a situation (side, round, budgets) and compares up to four buy proposals.",
+    "roundShort": "Round {round}",
+    "ruleSetVersion": "Rules v{version}",
+    "linkedStrategy": "Strategy: {title}",
+    "new": "New scenario",
+    "newHint": "The scenario uses the active economy rule set. Budgets and buys are set in the editor.",
+    "create": "Create",
+    "quota": "Scenario limit reached for this space. Delete a scenario before creating another one.",
+    "fields": {
+      "title": "Title",
+      "side": "Side",
+      "strategy": "Linked strategy",
+      "description": "Description"
+    },
+    "sideLong": {
+      "T": "Terrorists (T)",
+      "CT": "Counter-Terrorists (CT)"
+    },
+    "strategyHint": "Links this budget to a strategy from the same space.",
+    "noStrategy": "None",
+    "build": "Build {build}",
+    "unsaved": "Unsaved changes",
+    "upToDate": "Up to date",
+    "readOnly": "Read only",
+    "deleteTitle": "Delete scenario",
+    "deleteConfirm": "Permanently delete “{title}”?",
+    "conflict": "This scenario was changed elsewhere in the meantime. Reload the page to get the latest version (your local changes will be lost).",
+    "titleRequired": "The title must be at least 2 characters long.",
+    "invalidDocument": "Some scenario values are invalid (empty names, inconsistent thresholds…). Fix them before saving.",
+    "outdatedTitle": "A newer rule set is active (v{version})",
+    "outdatedText": "This scenario is computed with an older rule set. Switching recomputes everything with current prices and rules; items removed from the game are rejected.",
+    "switchRuleSet": "Switch to v{version}",
+    "situation": {
+      "title": "Situation",
+      "round": "Round",
+      "overtime": "Overtime",
+      "half": "{half, select, 1 {First half} other {Second half}}",
+      "lossCounter": "Consecutive losses",
+      "lossBonusHint": "Loss bonus if lost: {amount}",
+      "pistolRound": "Pistol round",
+      "allowDrops": "Allow drops",
+      "plantOnLoss": "Bomb planted when losing (forecasts)"
+    },
+    "players": {
+      "title": "Players and budgets",
+      "everyone": "Everyone at…",
+      "applyAll": "Apply",
+      "name": "Player",
+      "role": "Role",
+      "money": "Money",
+      "keep": "Keep",
+      "inventory": "Kept inventory",
+      "afterBuy": "After buy",
+      "nameOf": "Name of player {id}",
+      "roleOf": "Role of {name}",
+      "moneyOf": "Money of {name}",
+      "keepOf": "Minimum kept by {name}",
+      "prioritiesList": "Priorities: {list}",
+      "remaining": "{amount} left",
+      "spent": "{amount} spent",
+      "hint": "“Kept inventory”: equipment kept from the previous round, already paid for. “Keep”: amount the auto-buy never spends.",
+      "kevlar": "Kevlar",
+      "helmet": "Kevlar + helmet",
+      "kit": "Defuse kit",
+      "taser": "Zeus",
+      "editInventory": "Inventory",
+      "inventoryOf": "Inventory of {name}",
+      "inventoryHint": "Equipment the player already owns at the start of the round.",
+      "primary": "Primary weapon",
+      "secondary": "Pistol",
+      "armor": "Armor",
+      "grenades": "Grenades ({count}/{total})",
+      "less": "Remove: {item}",
+      "more": "Add: {item}",
+      "resetInventory": "Starting inventory",
+      "apply": "Apply",
+      "priorities": "Priorities ({count})",
+      "prioritiesOf": "Priorities of {name}",
+      "prioritiesHint": "Wanted equipment, most important first. The auto-buy follows this order within budget.",
+      "moveUp": "Move up",
+      "moveDown": "Move down",
+      "removePriority": "Remove {item}",
+      "addPriority": "Add equipment",
+      "category": {
+        "pistol": "Pistols",
+        "smg": "SMGs",
+        "rifle": "Rifles",
+        "heavy": "Heavy",
+        "sniper": "Sniper rifles",
+        "grenade": "Grenades",
+        "equipment": "Equipment"
+      }
+    },
+    "proposals": {
+      "title": "Buy proposals",
+      "defaultName": "Proposal {letter}",
+      "add": "New",
+      "duplicate": "Duplicate",
+      "name": "Proposal name",
+      "autoBuy": "Auto-buy",
+      "autoBuyHint": "Auto-buy uses each player’s priorities: set them in the players table.",
+      "clear": "Clear",
+      "remove": "Delete proposal",
+      "buyer": "Buyer",
+      "recipient": "For",
+      "self": "Themselves",
+      "dropFor": "Drop for {name}",
+      "available": "Available: {amount}",
+      "full": "Maximum of {max} purchases reached for this proposal.",
+      "lines": "{count, plural, =0 {No purchases} one {# purchase} other {# purchases}}",
+      "empty": "Pick a buyer, then click an item in the menu.",
+      "replaces": "replaces {item}",
+      "refused": "Rejected",
+      "removeLine": "Remove {item}"
+    },
+    "issues": {
+      "UNKNOWN_ITEM": "Not in the rule set",
+      "UNKNOWN_PLAYER": "Unknown player",
+      "SIDE_RESTRICTED": "Other side only",
+      "INSUFFICIENT_FUNDS": "Not enough money",
+      "GRENADE_TYPE_LIMIT": "Grenade type limit",
+      "GRENADE_TOTAL_LIMIT": "Total grenade limit",
+      "ALREADY_OWNED": "Already owned",
+      "NOT_DROPPABLE": "Cannot be dropped",
+      "TASER_DISABLED": "Zeus disabled"
+    },
+    "category": {
+      "pistol": "Pistol",
+      "eco": "Eco",
+      "half": "Half buy",
+      "force": "Force buy",
+      "full": "Full buy",
+      "anti-eco": "Anti-eco"
+    },
+    "summary": {
+      "title": "Summary: {name}",
+      "spent": "Spent",
+      "remaining": "Money left",
+      "value": "Equipment value",
+      "average": "{amount} average per player",
+      "rejected": "{count, plural, one {# impossible purchase, left out of totals} other {# impossible purchases, left out of totals}}",
+      "allValid": "All purchases are possible."
+    },
+    "comparison": {
+      "title": "Comparison",
+      "proposal": "Proposal",
+      "category": "Category",
+      "spent": "Spent",
+      "remaining": "Left",
+      "nextLoss": "If lost",
+      "rejected": "Rejected",
+      "fullBuys": "{count, plural, =0 {no full buy} one {# player can full buy} other {# players can full buy}}",
+      "hint": "“If lost”: minimum guaranteed team money next round after a loss."
+    },
+    "forecast": {
+      "title": "Forecasts",
+      "path": "Path",
+      "round": "R{round}",
+      "outcome": {
+        "W": "Win",
+        "L": "Loss"
+      },
+      "perPlayerMin": "min. {amount}/player",
+      "fullBuys": "{count, plural, =0 {no full buy} one {# full buy} other {# full buys}}",
+      "reset": {
+        "none": "—",
+        "halftime": "Halftime",
+        "overtime": "Overtime"
+      },
+      "assumptions": "Assumptions (minimum guaranteed money)",
+      "assumption": {
+        "NO_KILL_REWARDS": "No kill rewards counted.",
+        "NO_SAVED_EQUIPMENT": "No equipment kept between rounds.",
+        "NO_SPENDING_BETWEEN": "No spending during the following rounds.",
+        "MIN_WIN_REWARD": "On a win, the side’s smallest win reward.",
+        "PLANT_ON_LOSS": "Bomb planted on losses (plant bonus included).",
+        "NO_PLANT": "No bomb plant on losses."
+      }
+    },
+    "settings": {
+      "title": "Thresholds and notes",
+      "hint": "Buy classification thresholds (average equipment value per player). These are team conventions, not game rules.",
+      "ecoMax": "Eco: value below",
+      "fullMin": "Full buy: value of at least",
+      "forceRemainingMax": "Force buy: at most left",
+      "opponentEcoMax": "Opponent on eco: max money below",
+      "invalid": "The eco threshold must be lower than the full buy threshold.",
+      "notes": "Notes"
+    },
+    "opponent": {
+      "title": "Opponent economy",
+      "enable": "Estimate",
+      "disclaimer": "Estimate based only on your observations: minimum, likely and maximum. The opponent’s actual money is never known.",
+      "firstRound": "First observed round",
+      "firstRoundHint": "Consecutive observed rounds, starting from this one.",
+      "fromHalfStart": "Observed since the start of the half",
+      "observations": "{count, plural, =0 {No observations} one {# observed round} other {# observed rounds}}",
+      "noObservation": "Without observations, the estimate relies on the rules only and is very uncertain.",
+      "roundNumber": "Round {round}",
+      "removeObservation": "Remove round {round}",
+      "result": "Result for them",
+      "won": "Won",
+      "lost": "Lost",
+      "reason": "Round end",
+      "reasons": {
+        "elimination": "Elimination",
+        "bomb": "Explosion",
+        "defuse": "Defuse",
+        "time": "Time ran out"
+      },
+      "buy": "Observed buy",
+      "buys": {
+        "unknown": "Unknown",
+        "eco": "Eco",
+        "half": "Half buy",
+        "force": "Force buy",
+        "full": "Full buy"
+      },
+      "kills": "Kills",
+      "survivors": "Survivors",
+      "planted": "Bomb planted",
+      "addObservation": "Add a round",
+      "notes": "Notes about the opponent",
+      "disabled": "Turn on the estimate to enter what you observed of the opponent.",
+      "range": "{min} – {max} (likely {likely})",
+      "estimateFor": "Estimate for round {round}",
+      "confidence": {
+        "high": "High confidence",
+        "medium": "Medium confidence",
+        "low": "Low confidence"
+      },
+      "capacity": {
+        "full": "Full buy likely",
+        "force": "Force buy at best",
+        "eco": "Eco likely",
+        "uncertain": "Uncertain capacity"
+      },
+      "teamMoney": "Team money",
+      "perPlayer": "Per player (average)",
+      "lossCounter": "Consecutive losses",
+      "between": "between {min} and {max}",
+      "nextLossBonus": "Loss bonus if they lose",
+      "assumptionsTitle": "Assumptions",
+      "unknownsTitle": "Unknowns",
+      "assumptions": {
+        "SPEND_FROM_OBSERVED_BUY": "Spending inferred from the observed buy type.",
+        "KILL_AWARD_RANGE": "Kill rewards bounded by the lowest and highest weapon rewards.",
+        "SAVED_EQUIPMENT_IGNORED": "Kept equipment not counted.",
+        "EVEN_DISTRIBUTION": "Money split evenly across the five players."
+      },
+      "unknowns": {
+        "MONEY_BEFORE_OBSERVATION": "Money before the first observed round.",
+        "UNOBSERVED_BUYS": "Unobserved buys.",
+        "INDIVIDUAL_MONEY": "Each player’s money.",
+        "KILL_WEAPONS": "Weapons used for kills.",
+        "SAVED_WEAPONS": "Saved or picked-up weapons."
+      }
+    },
+    "linked": {
+      "title": "Linked budgets",
+      "loading": "Loading…",
+      "error": "Could not load linked budgets.",
+      "empty": "No buy scenario linked to this strategy.",
+      "round": "R{round}",
+      "hint": "Link a scenario from the Economy Manager.",
+      "open": "Open the Economy Manager"
+    }
+  },
+  "adminEconomy": {
+    "title": "Economy rule set",
+    "lead": "CS2 prices, rewards and rules read from the official game files, versioned. Rules missing from the files are documented parameters to confirm with a source before activation.",
+    "emptyTitle": "No versions",
+    "emptyText": "Run an extraction to import the game rules.",
+    "version": "Version",
+    "status": "Status",
+    "gameBuild": "Game build",
+    "extractedAt": "Extracted",
+    "toConfirm": "Parameters",
+    "activated": "Activated",
+    "statusLabel": {
+      "DRAFT": "Draft",
+      "ACTIVE": "Active",
+      "ARCHIVED": "Archived"
+    },
+    "unconfirmedCount": "{count, plural, one {# to confirm} other {# to confirm}}",
+    "allConfirmed": "All confirmed",
+    "activateBlocked": "All documented parameters must be confirmed before activation.",
+    "conflict": "This version changed in the meantime or can no longer be edited. Reload the page.",
+    "backToList": "All versions",
+    "versionTitle": "Version {version}",
+    "manifest": "Steam manifest",
+    "scenarioCount": "{count, plural, =0 {No scenario uses this version.} one {# scenario uses this version.} other {# scenarios use this version.}}",
+    "activate": "Activate",
+    "activateTitle": "Activate version {version}",
+    "activateText": "New scenarios will use this version; the current active version will be archived. Existing scenarios keep their version until their authors switch.",
+    "typeVersion": "Type {version} to confirm",
+    "copy": "Copy as draft",
+    "deleteDraft": "Delete draft",
+    "unconfirmedTitle": "{count, plural, one {# parameter to confirm} other {# parameters to confirm}}",
+    "unconfirmedText": "These rules are not in the game files. The prefilled value is a suggestion: check it against a reliable source (official patch notes, documentation) and enter that source.",
+    "documentedTitle": "Documented parameters",
+    "documentedLead": "Rules enforced by the game code but missing from its configuration files. Only a draft can be edited; a new extraction carries over the confirmations of the active version.",
+    "documented": {
+      "lossBonus": {
+        "maxSteps": {
+          "label": "Loss bonus steps",
+          "hint": "Number of losses after which the loss bonus stops increasing."
+        },
+        "onWin": {
+          "label": "Counter after a win",
+          "hint": "Effect of a win on the loss counter."
+        }
+      },
+      "grenades": {
+        "perType": {
+          "label": "Grenades per type",
+          "hint": "Maximum of each grenade (flashbangs excluded)."
+        }
+      },
+      "match": {
+        "overtime": {
+          "startMoney": {
+            "label": "Overtime money",
+            "hint": "Money of each player at the start of each overtime half."
+          },
+          "maxRounds": {
+            "label": "Rounds per overtime",
+            "hint": "Number of rounds in one overtime (two halves)."
+          },
+          "switchAtStart": {
+            "label": "Side switch at overtime start",
+            "hint": "Do teams switch sides at the start of each overtime?"
+          }
+        }
+      },
+      "helmetUpgradePrice": {
+        "label": "Helmet-only price",
+        "hint": "Helmet price for a player who already has intact kevlar."
+      },
+      "behaviors": {
+        "plantBonus": {
+          "label": "Plant bonus",
+          "hint": "When losing Ts receive the plant bonus."
+        },
+        "timeExpiredSurvivors": {
+          "label": "Ts alive at time expiry",
+          "hint": "Reward of Ts still alive when time runs out without a plant."
+        }
+      }
+    },
+    "documentedStatus": {
+      "confirmed": "Confirmed",
+      "unconfirmed": "To confirm"
+    },
+    "edit": "Edit",
+    "confirm": "Confirm",
+    "cancel": "Cancel",
+    "sourceLabel": "Source: {source}",
+    "value": "Value",
+    "source": "Source",
+    "sourcePlaceholder": "E.g. CS2 patch notes of …",
+    "choice": {
+      "decrement": "Decrement",
+      "reset": "Reset to zero",
+      "false": "No",
+      "true": "Yes",
+      "any-loss-after-plant": "Any loss after a plant",
+      "defuse-only": "Only when defused",
+      "no-reward": "No reward",
+      "loss-bonus": "Loss bonus"
+    },
+    "rulesTitle": "Rules read from the game files",
+    "rulesLead": "Values from gamemode_competitive.cfg and the weapon definitions; not editable by hand.",
+    "rule": {
+      "startMoney": "Starting money",
+      "maxMoney": "Maximum money",
+      "lossBase": "Base loss bonus",
+      "lossStep": "Loss bonus step",
+      "startingLosses": "Losses counted at start",
+      "winElimination": "Win by elimination",
+      "winBomb": "Win by explosion",
+      "winDefuse": "Win by defuse",
+      "winTime": "Win on time",
+      "plantedLoss": "Plant bonus (T loss)",
+      "bombPlanted": "Planter reward",
+      "killDefault": "Default kill reward",
+      "grenadeLimits": "Flashbangs / max grenades",
+      "maxRounds": "Regulation rounds",
+      "taser": "Zeus allowed"
+    },
+    "diffActiveTitle": "Differences from the active version",
+    "changesTitle": "Changes at import",
+    "noChanges": "No differences.",
+    "added": "{count, plural, one {# item added:} other {# items added:}}",
+    "removed": "{count, plural, one {# item removed:} other {# items removed:}}",
+    "itemsTitle": "Buyable items ({count})",
+    "item": "Item",
+    "category": "Category",
+    "sides": "Sides",
+    "price": "Price",
+    "killAward": "Kill reward",
+    "categories": {
+      "pistol": "Pistol",
+      "smg": "SMG",
+      "rifle": "Rifle",
+      "heavy": "Heavy",
+      "sniper": "Sniper",
+      "grenade": "Grenade",
+      "equipment": "Equipment"
+    },
+    "sourcesTitle": "Provenance",
+    "fileSize": "{size} bytes",
+    "skippedTitle": "Skipped items",
+    "sourcesNote": "Files read from the game’s official Steam depot (anonymous login). No third-party site.",
+    "extraction": {
+      "title": "Extraction from the game",
+      "lead": "Reads prices, rewards and rules from the official CS2 files (anonymous Steam login, a few MB). Creates a draft if anything changed; nothing is activated automatically.",
+      "start": "Extract rules",
+      "summary": {
+        "created": "New draft {version}",
+        "unchanged": "No change (same as {version})"
+      }
     }
   }
 }

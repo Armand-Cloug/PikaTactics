@@ -22,6 +22,7 @@
     "@fastify/swagger-ui": "6.1.5",
     "@pika-tactics/cs2-data": "*",
     "@pika-tactics/database": "*",
+    "@pika-tactics/economy-engine": "*",
     "@pika-tactics/tactical-engine": "*",
     "@pika-tactics/types": "*",
     "@pika-tactics/validation": "*",

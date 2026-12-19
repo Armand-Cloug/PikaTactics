@@ -5,3 +5,4 @@ export * from './strategies';
 export * from './teams';
 export * from './users';
 export * from './lineups';
+export * from './economy';

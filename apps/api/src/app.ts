@@ -35,6 +35,13 @@ import { registerErrorHandling } from './plugins/errors';
 import { createCollabNotifier } from './lib/collab-notifier';
 import { strategyCommentsRoutes } from './modules/strategies/strategy-comments.routes';
 import { lineupMediaRoutes } from './modules/lineups/lineup-media.routes';
+import { adminEconomyRoutes } from './modules/economy/admin-economy.routes';
+import {
+  economyRoutes,
+  personalScenariosRoutes,
+  scenariosRoutes,
+  teamScenariosRoutes,
+} from './modules/economy/economy.routes';
 import {
   lineupsRoutes,
   personalLineupsRoutes,
@@ -202,10 +209,15 @@ export async function buildApp(deps: AppDependencies): Promise<FastifyInstance> 
   await app.register(teamLineupsRoutes, { prefix: '/api/v1/teams/:slug/lineups' });
   await app.register(lineupsRoutes, { prefix: '/api/v1/lineups' });
   await app.register(lineupMediaRoutes, { prefix: '/api/v1/lineups' });
+  await app.register(economyRoutes, { prefix: '/api/v1/economy' });
+  await app.register(personalScenariosRoutes, { prefix: '/api/v1/users/me/economy-scenarios' });
+  await app.register(teamScenariosRoutes, { prefix: '/api/v1/teams/:slug/economy-scenarios' });
+  await app.register(scenariosRoutes, { prefix: '/api/v1/economy-scenarios' });
   await app.register(mapsRoutes, { prefix: '/api/v1/maps' });
   await app.register(adminRoutes, { prefix: '/api/v1/admin' });
   await app.register(adminMapsRoutes, { prefix: '/api/v1/admin/maps' });
   await app.register(adminExtractionsRoutes, { prefix: '/api/v1/admin/map-extractions' });
+  await app.register(adminEconomyRoutes, { prefix: '/api/v1/admin/economy' });
   // Routes internes : hors du préfixe /api routé publiquement par Traefik.
   await app.register(internalRoutes, { prefix: '/internal' });
   await app.register(extractorInternalRoutes, { prefix: '/internal/map-extractor' });

@@ -1,4 +1,7 @@
+import { createHash } from 'node:crypto';
 import { test } from '@playwright/test';
+import { DOCUMENTED_KEYS, createScenarioDocument, diffRules } from '@pika-tactics/economy-engine';
+import { CS2_BUILD_27459479, FIXTURE_RULES } from '@pika-tactics/economy-engine/fixture';
 import { closeE2eDatabase, e2eDatabase, seedSession } from './support/sessions';
 
 /**
@@ -165,6 +168,87 @@ test('captures des pages principales', async ({ browser, baseURL }, testInfo) =>
       lineups: { create: { lineupId: lineup.id, position: 0, note: 'À revoir avant le match' } },
     },
   });
+  // v0.6 : référentiel actif (fixture du build 27459479 si aucun) et scénario d'achat.
+  let ruleSet = await db.economyRuleSet.findFirst({ where: { status: 'ACTIVE' } });
+  let seededRuleSet = false;
+  if (!ruleSet) {
+    const rules = structuredClone(FIXTURE_RULES);
+    for (const key of DOCUMENTED_KEYS) {
+      rules.documented[key] = { status: 'confirmed', source: 'Fixture visuelle (non vérifiée)' };
+    }
+    const latest = await db.economyRuleSet.findFirst({ orderBy: { version: 'desc' } });
+    ruleSet = await db.economyRuleSet.create({
+      data: {
+        version: (latest?.version ?? 0) + 1,
+        status: 'ACTIVE',
+        gameBuild: CS2_BUILD_27459479.gameBuild,
+        manifestId: '9000000000000000070',
+        extractedAt: new Date(`${CS2_BUILD_27459479.extractedAt}T00:00:00Z`),
+        data: rules,
+        dataHash: createHash('sha256').update(JSON.stringify(rules)).digest('hex'),
+        sources: { files: [], skipped: [] },
+        changes: diffRules(null, rules),
+        activatedAt: new Date(),
+      },
+    });
+    seededRuleSet = true;
+  }
+  await db.economyScenario.deleteMany({ where: { ownerId: owner.userId } });
+  const document = createScenarioDocument(
+    FIXTURE_RULES,
+    'T',
+    ['Visual Owner', 'Mate', 'Entry', 'Lurk', 'Support'],
+    'Proposition A',
+  );
+  document.round = 4;
+  document.lossCounter = 2;
+  document.players = document.players.map((player, index) => ({
+    ...player,
+    money: [4200, 3100, 2650, 5400, 1900][index] ?? 0,
+    role: index === 0 ? 'IGL' : null,
+    priorities: ['weapon_ak47', 'item_assaultsuit', 'weapon_smokegrenade', 'weapon_flashbang'],
+  }));
+  const firstProposal = document.proposals[0];
+  if (firstProposal) {
+    firstProposal.purchases = [
+      { playerId: 'p1', item: 'weapon_ak47' },
+      { playerId: 'p1', item: 'item_assaultsuit' },
+      { playerId: 'p4', item: 'weapon_ak47', forPlayerId: 'p5' },
+      { playerId: 'p2', item: 'weapon_galilar' },
+      { playerId: 'p3', item: 'weapon_awp' },
+    ];
+  }
+  document.proposals.push({ id: 'b', name: 'Proposition B', purchases: [] });
+  document.opponent = {
+    ...document.opponent,
+    enabled: true,
+    fromHalfStart: true,
+    firstRound: 1,
+    observations: [
+      { won: true, reason: 'elimination', bombPlanted: false, kills: 5, survivors: 3, buy: 'full' },
+      { won: false, reason: 'bomb', bombPlanted: true, kills: 2, survivors: 0, buy: 'full' },
+      {
+        won: false,
+        reason: 'elimination',
+        bombPlanted: false,
+        kills: 1,
+        survivors: 0,
+        buy: 'unknown',
+      },
+    ],
+  };
+  const scenario = await db.economyScenario.create({
+    data: {
+      ownerId: owner.userId,
+      authorId: owner.userId,
+      updatedById: owner.userId,
+      ruleSetId: ruleSet.id,
+      strategyId,
+      title: 'Round 4 après pistol perdu',
+      description: 'Force ou save ? Comparaison avant le BO1.',
+      document,
+    },
+  });
   const url = new URL(baseURL!);
   for (const viewport of VIEWPORTS) {
     const context = await browser.newContext({ viewport, locale: 'fr-FR' });
@@ -201,6 +285,10 @@ test('captures des pages principales', async ({ browser, baseURL }, testInfo) =>
       `/fr/utility/${lineup.id}`,
       '/fr/utility/new',
       `/fr/board/${strategyId}`,
+      '/fr/economy',
+      `/fr/economy/${scenario.id}`,
+      '/fr/admin/economy',
+      `/fr/admin/economy/${ruleSet.id}`,
       '/en/dashboard',
     ]) {
       await page.goto(path);
@@ -271,5 +359,7 @@ test('captures des pages principales', async ({ browser, baseURL }, testInfo) =>
     }
     await context.close();
   }
+  await db.economyScenario.delete({ where: { id: scenario.id } });
+  if (seededRuleSet) await db.economyRuleSet.delete({ where: { id: ruleSet.id } });
   await closeE2eDatabase();
 });

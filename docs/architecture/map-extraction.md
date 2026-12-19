@@ -1,4 +1,4 @@
-# Extraction automatique des radars (map-extractor)
+# Extraction automatique depuis le jeu (map-extractor)
 
 Décision et alternatives : [ADR 0012](../adr/0012-map-extraction-service.md). Ce document décrit
 le fonctionnement, la sécurité, l'exploitation et le dépannage.
@@ -93,6 +93,28 @@ importées le restent.
 - La provenance enregistrée a la forme
   `game/csgo/pak01_dir.vpk:panorama/images/overheadmaps/de_dust2_radar_psd.vtex_c` ; le build est
   le `buildid` Steam de la branche publique.
+
+## Référentiel économique (0.6.0)
+
+Dans **Administration → Économie**, le même panneau lance une tâche de type `ECONOMY`
+([ADR 0018](../adr/0018-economy-manager.md)). Les deux types partagent la file : une seule tâche à
+la fois, mêmes étapes, même annulation.
+
+- Fichiers lus : `game/csgo/cfg/gamemode_competitive.cfg` (fichier isolé du dépôt) et, dans
+  `pak01_dir.vpk`, `scripts/weapons.vdata_c` (décompilé en KV3 texte par Source2Viewer-CLI),
+  `scripts/items/items_game.txt`, `resource/csgo_english.txt` et `resource/csgo_french.txt`.
+- Le service construit les règles (`buildEconomyRules`), les valide avec le schéma du moteur et
+  les envoie par `PUT /internal/map-extractor/jobs/:id/economy` avec les fichiers sources (chemin,
+  taille, CRC32) et les objets écartés.
+- L'API revalide, compare l'empreinte avec la dernière version (`unchanged` si identique), sinon
+  crée un **brouillon** en reprenant les paramètres documentés confirmés de la version active.
+  Rien n'est activé automatiquement.
+- Résultat affiché : « Nouveau brouillon vN » ou « Aucun changement ».
+
+Vérifié : construction des règles sur les fichiers réels du build 27459479 (44 objets, noms FR/EN)
+et chaîne complète avec un dépôt simulé (tests du service) et l'API réelle (tests d'intégration et
+E2E). La tâche `ECONOMY` n'a pas encore été exécutée de bout en bout par le conteneur contre
+Steam : taille téléchargée et durée non mesurées.
 
 ## Sécurité
 

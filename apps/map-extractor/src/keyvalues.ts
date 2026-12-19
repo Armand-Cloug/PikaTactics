@@ -61,8 +61,12 @@ function tokenize(text: string): Token[] {
   return tokens;
 }
 
-/** Analyse un texte KV1 ; les clés sont mises en minuscules (le format y est insensible). */
-export function parseKeyValues(text: string): KeyValues {
+/**
+ * Analyse un texte KV1 ; les clés sont mises en minuscules (le format y est
+ * insensible). Avec `merge`, les sections répétées sont fusionnées (fichiers
+ * comme `items_game.txt`) ; sinon la dernière occurrence l'emporte.
+ */
+export function parseKeyValues(text: string, options: { merge?: boolean } = {}): KeyValues {
   const tokens = tokenize(text.charCodeAt(0) === 0xfeff ? text.slice(1) : text);
   let position = 0;
 
@@ -84,7 +88,12 @@ export function parseKeyValues(text: string): KeyValues {
       const key = token.value.toLowerCase();
       if (next.type === 'open') {
         position += 1;
-        result[key] = section(depth + 1);
+        const value = section(depth + 1);
+        const existing = result[key];
+        result[key] =
+          options.merge && existing && typeof existing === 'object'
+            ? mergeSections(existing, value)
+            : value;
       } else if (next.type === 'string') {
         position += 1;
         result[key] = next.value;
@@ -97,6 +106,17 @@ export function parseKeyValues(text: string): KeyValues {
   }
 
   return section(0);
+}
+
+function mergeSections(target: KeyValues, source: KeyValues): KeyValues {
+  for (const [key, value] of Object.entries(source)) {
+    const existing = target[key];
+    target[key] =
+      existing && typeof existing === 'object' && typeof value === 'object'
+        ? mergeSections(existing, value)
+        : value;
+  }
+  return target;
 }
 
 /** Texte d'un fichier du jeu : UTF-8, ou UTF-16 LE avec marque d'ordre. */

@@ -22,6 +22,7 @@ import { useErrorMessage } from '@/hooks/use-error-message';
 import { Link, useRouter } from '@/i18n/navigation';
 import { ApiClientError, apiFetch } from '@/lib/api-client';
 import type {
+  ExtractionKind,
   MapExtractionJob,
   MapExtractionOverview,
   MapExtractionStatus,
@@ -53,11 +54,22 @@ function serviceReason(error: unknown): 'OFFLINE' | 'NOT_CONFIGURED' | null {
 }
 
 /**
- * Extraction automatique des radars depuis les fichiers du jeu (ADR 0012) :
- * déclenchement manuel, suivi des étapes, résultat par carte, historique.
+ * Extraction automatique depuis les fichiers du jeu : radars (ADR 0012) ou
+ * référentiel économique (ADR 0018). Déclenchement manuel, suivi des étapes,
+ * résultat, historique.
  */
-export function ExtractionPanel({ initial }: { initial: MapExtractionOverview }) {
+export function ExtractionPanel({
+  initial,
+  kind = 'MAPS',
+}: {
+  initial: MapExtractionOverview;
+  kind?: ExtractionKind;
+}) {
   const t = useTranslations('adminMaps.extraction');
+  const tk = useTranslations(
+    kind === 'ECONOMY' ? 'adminEconomy.extraction' : 'adminMaps.extraction',
+  );
+  const listUrl = kind === 'ECONOMY' ? `${ENDPOINT}?kind=ECONOMY` : ENDPOINT;
   const format = useFormatter();
   const toMessage = useErrorMessage();
   const router = useRouter();
@@ -76,7 +88,7 @@ export function ExtractionPanel({ initial }: { initial: MapExtractionOverview })
     const timer = setInterval(
       async () => {
         try {
-          const next = await apiFetch<MapExtractionOverview>(ENDPOINT);
+          const next = await apiFetch<MapExtractionOverview>(listUrl);
           if (stopped) return;
           setData(next);
           // Fin d'extraction : rafraîchir le tableau des cartes (rendu serveur).
@@ -91,7 +103,7 @@ export function ExtractionPanel({ initial }: { initial: MapExtractionOverview })
       stopped = true;
       clearInterval(timer);
     };
-  }, [active, router]);
+  }, [active, router, listUrl]);
 
   function describe(failure: unknown): string {
     const reason = serviceReason(failure);
@@ -106,11 +118,11 @@ export function ExtractionPanel({ initial }: { initial: MapExtractionOverview })
     startTransition(async () => {
       try {
         await action();
-        setData(await apiFetch<MapExtractionOverview>(ENDPOINT));
+        setData(await apiFetch<MapExtractionOverview>(listUrl));
       } catch (failure) {
         setError(describe(failure));
         try {
-          setData(await apiFetch<MapExtractionOverview>(ENDPOINT));
+          setData(await apiFetch<MapExtractionOverview>(listUrl));
         } catch {
           // État conservé.
         }
@@ -129,40 +141,49 @@ export function ExtractionPanel({ initial }: { initial: MapExtractionOverview })
   return (
     <Panel aria-labelledby={`${switchId}-title`}>
       <PanelHeader
-        title={<span id={`${switchId}-title`}>{t('title')}</span>}
+        title={<span id={`${switchId}-title`}>{tk('title')}</span>}
         actions={statusBadge}
       />
       <div className="grid gap-6 p-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]">
         <div className="space-y-4">
-          <p className="text-sm text-fg-2">{t('lead')}</p>
+          <p className="text-sm text-fg-2">{tk('lead')}</p>
           {!extractor.configured ? (
             <Callout tone="info">{t('notConfiguredHint')}</Callout>
           ) : !extractor.online ? (
             <Callout tone="warning">{t('offlineHint')}</Callout>
           ) : null}
-          <div className="flex items-start gap-3">
-            <Switch
-              id={switchId}
-              checked={activateNew}
-              onCheckedChange={setActivateNew}
-              disabled={active || pending}
-              aria-describedby={`${switchId}-hint`}
-            />
-            <div>
-              <label htmlFor={switchId} className="text-sm font-medium text-fg">
-                {t('activateNew')}
-              </label>
-              <p id={`${switchId}-hint`} className="text-xs text-fg-3">
-                {t('activateNewHint')}
-              </p>
+          {kind === 'MAPS' ? (
+            <div className="flex items-start gap-3">
+              <Switch
+                id={switchId}
+                checked={activateNew}
+                onCheckedChange={setActivateNew}
+                disabled={active || pending}
+                aria-describedby={`${switchId}-hint`}
+              />
+              <div>
+                <label htmlFor={switchId} className="text-sm font-medium text-fg">
+                  {t('activateNew')}
+                </label>
+                <p id={`${switchId}-hint`} className="text-xs text-fg-3">
+                  {t('activateNewHint')}
+                </p>
+              </div>
             </div>
-          </div>
+          ) : null}
           <Button
-            onClick={() => run(() => apiFetch(ENDPOINT, { method: 'POST', json: { activateNew } }))}
+            onClick={() =>
+              run(() =>
+                apiFetch(ENDPOINT, {
+                  method: 'POST',
+                  json: kind === 'MAPS' ? { activateNew } : { kind },
+                }),
+              )
+            }
             disabled={!extractor.online || active || pending}
           >
             <Download aria-hidden />
-            {t('start')}
+            {tk('start')}
           </Button>
           {error ? (
             <Callout tone="danger" role="alert">
@@ -234,8 +255,21 @@ export function ExtractionPanel({ initial }: { initial: MapExtractionOverview })
 
 function Summary({ job }: { job: MapExtractionJob }) {
   const t = useTranslations('adminMaps.extraction');
+  const te = useTranslations('adminEconomy.extraction');
   const count = (outcome: string) => job.results.filter((row) => row.outcome === outcome).length;
   if (job.results.length === 0) return <>—</>;
+  if (job.kind === 'ECONOMY') {
+    const row = job.results[0];
+    return row ? (
+      <>
+        {te(`summary.${row.outcome === 'created' ? 'created' : 'unchanged'}`, {
+          version: row.name,
+        })}
+      </>
+    ) : (
+      <>—</>
+    );
+  }
   return (
     <>
       {t('summary', {
@@ -352,7 +386,13 @@ function JobDetail({
         </Callout>
       ) : null}
 
-      {job.results.length > 0 ? (
+      {job.results.length > 0 && job.kind === 'ECONOMY' ? (
+        <p className="text-sm text-fg-2">
+          <Summary job={job} />
+        </p>
+      ) : null}
+
+      {job.results.length > 0 && job.kind !== 'ECONOMY' ? (
         <div className="space-y-2">
           <p className="text-sm text-fg-2">
             <Summary job={job} />

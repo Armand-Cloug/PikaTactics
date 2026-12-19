@@ -128,7 +128,23 @@ publique ou par lien des lineups. En 0.5, « publier » signifie rendre visible 
 ## 0.6.0 — Economy Manager
 
 Référentiel économique (sources et dates de vérification), moteur économique, achats, inventaires,
-drops, simulations collectives, prévisions multi-rounds, tests complets du moteur.
+drops, simulations collectives, prévisions multi-rounds, tests complets du moteur
+([ADR 0018](adr/0018-economy-manager.md)).
+
+- [x] Référentiel versionné extrait des fichiers officiels du jeu (prix, primes, camps, limites,
+      noms FR/EN) par le service d'extraction, avec build, manifeste, fichiers sources et écarts
+      entre versions.
+- [x] Paramètres absents des fichiers (loss bonus, prolongations, casque seul…) : valeurs
+      « à confirmer » avec source obligatoire avant toute activation.
+- [x] Moteur `@pika-tactics/economy-engine` indépendant de l'interface : achats, inventaires,
+      drops, limites, restrictions de camp, rounds, loss bonus, plafond, prévisions, catégories,
+      achat automatique par priorités, estimation adverse ; tests du moteur.
+- [x] Scénarios d'achat (personnels et d'équipe) : budgets, inventaires conservés, rôles,
+      priorités, jusqu'à quatre propositions comparées, achats impossibles signalés, prévisions,
+      économie adverse avec hypothèses, inconnues et niveau de confiance, liaison à une stratégie.
+- [ ] Paramètres documentés confirmés avec une source par l'administrateur et version activée
+      en préproduction (aucune vérification web n'a été possible pendant le développement).
+- [ ] Déployée et vérifiée en préproduction.
 
 ## 0.7.0 — Analytics
 

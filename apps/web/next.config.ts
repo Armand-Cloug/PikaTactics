@@ -37,6 +37,7 @@ const config: NextConfig = {
     '@pika-tactics/validation',
     '@pika-tactics/cs2-data',
     '@pika-tactics/tactical-engine',
+    '@pika-tactics/economy-engine',
   ],
   typedRoutes: false,
   // Les consignes agents du dépôt sont dans /AGENTS.md (racine), pas générées.

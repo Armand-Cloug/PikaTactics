@@ -1,4 +1,4 @@
-# Modèle de données (v0.5.0)
+# Modèle de données (v0.6.0)
 
 Source de vérité : `packages/database/prisma/schema.prisma`. Tables en `snake_case`, identifiants
 `cuid`, dates en UTC, jeu de caractères `utf8mb4`.
@@ -27,6 +27,8 @@ Source de vérité : `packages/database/prisma/schema.prisma`. Tables en `snake_
 | `LineupFavorite`      | `lineup_favorites`       | Favori d'un utilisateur (0.5)                                        |
 | `PlaybookLineup`      | `playbook_lineups`       | Lineup d'un playbook : position et note (0.5)                        |
 | `StrategyLineup`      | `strategy_lineups`       | Lineups utilisées par une stratégie, dérivées du document (0.5)      |
+| `EconomyRuleSet`      | `economy_rule_sets`      | Version du référentiel économique extraite du jeu (0.6)              |
+| `EconomyScenario`     | `economy_scenarios`      | Scénario d'achat d'un espace : document JSON, révision (0.6)         |
 
 ## Points clés
 
@@ -120,6 +122,17 @@ Source de vérité : `packages/database/prisma/schema.prisma`. Tables en `snake_
   Export personnel : lineups personnelles (métadonnées des captures, sans fichier), lineups
   d'équipe écrites, favoris, lineups des playbooks.
 
+- **Economy Manager** (0.6.0, [ADR 0018](../adr/0018-economy-manager.md)) :
+  `map_extraction_jobs.kind` (`MAPS` par défaut, `ECONOMY`). `economy_rule_sets` : `version`
+  unique, `status` (`DRAFT`, `ACTIVE`, `ARCHIVED` ; une seule active, garanti par l'API),
+  `game_build`, `manifest_id`, `extracted_at`, `data` (règles validées par le moteur), `data_hash`
+  (SHA-256), `sources` (fichiers lus et objets écartés), `changes` (écarts avec la version active à
+  l'import), `extraction_id` et `activated_by_id` (`NULL` si supprimés). `economy_scenarios` :
+  `teamId` ou `ownerId` (supprimé avec l'espace), `authorId` / `updatedById` (`NULL` si le compte
+  est supprimé), `rule_set_id` (**suppression refusée** tant qu'un scénario l'utilise),
+  `strategy_id` (`NULL` si la stratégie est supprimée), titre, description, `document` (JSON
+  versionné), `revision`. Export personnel : scénarios personnels et scénarios d'équipe écrits.
+
 ## Migrations
 
 | Migration                                  | Contenu                                                      |
@@ -132,6 +145,7 @@ Source de vérité : `packages/database/prisma/schema.prisma`. Tables en `snake_
 | `20261218143339_teams_rosters_playbooks`   | Invitations, rosters, playbooks, 0.4.0-alpha.1               |
 | `20261218153850_collaboration`             | Époque, état collaboratif, commentaires, 0.4.0 (additive)    |
 | `20261218192816_utility_lab`               | Lineups, captures, favoris, liens, version des cartes, 0.5.0 |
+| `20261218204635_economy_manager`           | Référentiel économique, scénarios, type d'extraction, 0.6.0  |
 
 Règles :
 
@@ -143,5 +157,4 @@ Règles :
 
 ## Données à venir (non créées)
 
-Référentiel économique (v0.6), entraînements et matchs (v0.8), publications
-communautaires (v0.9). Les données Leetify (v0.7) **ne seront jamais stockées en base**.
+Entraînements et matchs (v0.8), publications communautaires (v0.9). Les données Leetify (v0.7) **ne seront jamais stockées en base**.

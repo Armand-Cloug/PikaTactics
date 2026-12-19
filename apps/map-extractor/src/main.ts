@@ -63,7 +63,7 @@ async function main(): Promise<void> {
       if (!apiReachable) logger.info('API de nouveau joignable');
       apiReachable = true;
       if (job) {
-        logger.info({ jobId: job.id }, 'extraction démarrée');
+        logger.info({ jobId: job.id, kind: job.kind }, 'extraction démarrée');
         const status = await runExtraction(job, {
           depot: new SteamDepot(logger),
           decoder,

@@ -1,10 +1,21 @@
 import fastifySwagger from '@fastify/swagger';
 import fastifySwaggerUi from '@fastify/swagger-ui';
+import { economyRulesSchema, scenarioDocumentSchema } from '@pika-tactics/economy-engine';
 import type { FastifyInstance } from 'fastify';
-import { jsonSchemaTransform } from 'fastify-type-provider-zod';
+import { jsonSchemaTransform, jsonSchemaTransformObject } from 'fastify-type-provider-zod';
+import { z } from 'zod';
+
+/** Schémas volumineux publiés une fois dans `components.schemas` et référencés (`$ref`). */
+const NAMED_SCHEMAS = [
+  [economyRulesSchema, 'EconomyRules'],
+  [scenarioDocumentSchema, 'EconomyScenarioDocument'],
+] as const;
 
 /** Spécification OpenAPI générée depuis les schémas Zod des routes. */
 export async function registerApiDocs(app: FastifyInstance, withUi = true): Promise<void> {
+  for (const [schema, id] of NAMED_SCHEMAS) {
+    if (!z.globalRegistry.has(schema)) z.globalRegistry.add(schema, { id });
+  }
   await app.register(fastifySwagger, {
     openapi: {
       openapi: '3.1.0',
@@ -23,6 +34,7 @@ export async function registerApiDocs(app: FastifyInstance, withUi = true): Prom
       },
     },
     transform: jsonSchemaTransform,
+    transformObject: jsonSchemaTransformObject,
     hideUntagged: false,
   });
   if (withUi) {

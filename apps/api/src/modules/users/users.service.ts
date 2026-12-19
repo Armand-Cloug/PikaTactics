@@ -202,6 +202,23 @@ export async function exportUserData(db: Database, userId: string) {
         select: { id: true, title: true, createdAt: true, team: { select: { slug: true } } },
       },
       lineupFavorites: { select: { lineupId: true, createdAt: true } },
+      // Scénarios économiques personnels (v0.6) complets ; ceux d'équipe par titre.
+      personalScenarios: {
+        select: {
+          id: true,
+          title: true,
+          description: true,
+          strategyId: true,
+          document: true,
+          createdAt: true,
+          updatedAt: true,
+          ruleSet: { select: { version: true } },
+        },
+      },
+      authoredScenarios: {
+        where: { teamId: { not: null } },
+        select: { id: true, title: true, createdAt: true, team: { select: { slug: true } } },
+      },
       // Commentaires écrits (v0.4) : texte et repères.
       strategyComments: {
         select: {
