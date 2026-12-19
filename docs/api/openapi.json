@@ -3,7 +3,7 @@
   "info": {
     "title": "Pika Tactics API",
     "description": "API REST de Pika Tactics. Authentification par cookie de session (Steam OpenID). Les mutations exigent l’en-tête `x-pika-csrf: 1`.",
-    "version": "0.8.0"
+    "version": "0.9.0"
   },
   "components": {
     "securitySchemes": {
