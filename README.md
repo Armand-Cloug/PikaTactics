@@ -56,14 +56,15 @@ Guide complet : [docs/deployment/local-development.md](docs/deployment/local-dev
 | `npm run test:integration`                    | API réelle + MariaDB + Redis (base `pika_tactics_test`)  |
 | `npm run test:e2e`                            | Playwright contre une pile démarrée (`PUBLIC_URL`)       |
 | `npm run db:migrate:dev`                      | Créer/appliquer une migration (développement uniquement) |
-| `npm run cli -w @pika-tactics/api -- <cmd>`   | CLI d'exploitation (rôles, purge des sessions)           |
+| `npm run cli -w @pika-tactics/api -- <cmd>`   | CLI d'exploitation (rôles, purge des sessions/captures)  |
 
 ## Structure
 
 ```
 apps/
   web/            Next.js : pages publiques, espace connecté, administration
-  api/            Fastify : auth Steam, équipes, stratégies, lineups, économie, Leetify, admin, CLI
+  api/            Fastify : auth Steam, équipes, stratégies, lineups, économie, Leetify, séances
+                  et matchs, communauté, Academy, modération, admin, CLI
   collaboration/  Hocuspocus : édition à plusieurs authentifiée (Yjs)
   map-extractor/  Extraction des radars et de l'économie depuis les fichiers de CS2 (ADR 0012)
 packages/

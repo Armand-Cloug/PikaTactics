@@ -2,6 +2,10 @@ import { existsSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { DELETE_ACCOUNT_CONFIRMATION } from '@pika-tactics/validation';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import {
+  lineupMediaStore,
+  purgeOrphanMedia,
+} from '../../apps/api/src/modules/lineups/lineups.service';
 import { testScreenshotPng } from '../e2e/support/png';
 import { CSRF, createHarness, createUser, resetData, type Harness } from './harness';
 
@@ -478,6 +482,18 @@ describe('Community Hub (v0.9)', () => {
         )
       ).json().provenance,
     ).toBeNull();
+
+    // Le nettoyage des fichiers orphelins conserve les captures des
+    // publications (dossier partagé avec les lineups) et retire le reste.
+    const store = lineupMediaStore(h.assetsDir);
+    const everything = { olderThan: new Date(Date.now() + 60_000) };
+    expect(await purgeOrphanMedia(h.db, store, { ...everything, dryRun: true })).toBe(0);
+    const orphan = await store.putUnique(testScreenshotPng(), 'png');
+    expect(mediaFiles(h)).toHaveLength(6);
+    expect(await purgeOrphanMedia(h.db, store, { olderThan: new Date(0) })).toBe(0);
+    expect(await purgeOrphanMedia(h.db, store, everything)).toBe(1);
+    expect(await store.exists(orphan)).toBe(false);
+    expect(mediaFiles(h)).toHaveLength(5);
 
     // La copie survit à la suppression de la publication.
     expect((await call(author, 'DELETE', base)).statusCode).toBe(204);

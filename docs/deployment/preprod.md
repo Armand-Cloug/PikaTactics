@@ -1,8 +1,9 @@
 # Préproduction (Utilla)
 
-> Préproduction en service : version 0.2.0 constatée le 17/12/2026 (conteneurs sains). Chaque
-> déploiement reste déclenché par le propriétaire. **Passage en 0.2.1 : une variable à ajouter
-> d'abord** ([ci-dessous](#passer-en-021-extraction-des-radars)).
+> Préproduction en service : **0.8.0** (commit `6508faf`), déployée le 19/12/2026, conteneurs
+> sains, `/api/version` et `/api/health/ready` vérifiés le même jour ; vérification fonctionnelle
+> (connexion Steam réelle, radars, économie, Leetify) non faite. Chaque déploiement reste déclenché
+> par le propriétaire. Prochaine étape : [« Passer en 0.9.0 »](#passer-en-090).
 
 Hôte : `utilla.cloug.fr` (fixe dans `.github/scripts/deploy.sh`). Répertoire : `/opt/pika-tactics`.
 Projet Compose : `pika-tactics`. Traefik existant (réseau externe `traefik_proxy`, entrypoint
@@ -99,6 +100,28 @@ le module Analytics s'affiche « non configuré » et n'appelle jamais Leetify.
    [ADR 0019](../adr/0019-leetify-analytics.md)).
 
 Accès sortant HTTPS vers `api-public.cs-prod.leetify.com` nécessaire depuis le conteneur `api`.
+
+## Passer en 0.9.0
+
+Depuis la 0.8.0 : aucune nouvelle variable ; une migration additive
+(`20261219145054_community_academy`), appliquée automatiquement après la sauvegarde ; le rollback
+vers la 0.8.0 reste possible ([modèle de données](../architecture/data-model.md#migrations)).
+
+Après le déploiement, dans l'application (les étapes 2 et 3 seulement si elles n'ont pas déjà été
+faites sur cette préproduction) :
+
+1. Se connecter une première fois avec Steam, puis attribuer les rôles par la CLI :
+   `docker compose exec api node dist/cli.js grant-role <steamId64> ADMIN` (et `MODERATOR` pour
+   au moins une personne de confiance : la file des signalements n'a pas de traitement
+   automatique).
+2. **Administration → Cartes** : extraction des radars (0.2.1), activation, pool Active Duty
+   (0.8), callouts des cartes utilisées par l'Academy.
+3. **Administration → Économie** : « Extraire les règles », vérifier les 9 paramètres dans une
+   source fiable, confirmer puis activer (sans version active : ni scénario d'achat ni exercice
+   d'économie).
+4. Contrôle fonctionnel : publier une stratégie d'essai, la signaler depuis un autre compte, la
+   traiter dans **Administration → Modération** ; lancer un exercice généré.
+5. `purge-media --dry-run` doit annoncer 0 capture orpheline.
 
 ## Vérifier
 

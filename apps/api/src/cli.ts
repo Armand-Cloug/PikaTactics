@@ -14,7 +14,7 @@ import { createDatabaseClient, type PlatformRole } from '@pika-tactics/database'
 import { PLATFORM_ROLES } from '@pika-tactics/types';
 import { isSteamId64 } from '@pika-tactics/validation';
 import { writeAudit } from './lib/audit';
-import { lineupMediaStore } from './modules/lineups/lineups.service';
+import { lineupMediaStore, purgeOrphanMedia } from './modules/lineups/lineups.service';
 
 function fail(message: string): never {
   console.error(message);
@@ -73,20 +73,14 @@ async function main(): Promise<void> {
         break;
       }
       case 'purge-media': {
-        // Captures de lineups présentes sur le disque sans ligne en base (par
-        // exemple après une coupure entre l'écriture du fichier et la base).
-        // Seuls les fichiers de plus d'une heure sont concernés.
+        // Captures (lineups et publications de la communauté) présentes sur le
+        // disque sans ligne en base. Seuls les fichiers de plus d'une heure.
         const dryRun = args.includes('--dry-run');
-        const store = lineupMediaStore(process.env.ASSETS_DIR ?? 'var/assets');
-        const threshold = Date.now() - 60 * 60 * 1000;
-        let removed = 0;
-        for await (const file of store.keys()) {
-          if (file.modifiedAt.getTime() > threshold) continue;
-          const used = await db.lineupMedia.count({ where: { key: file.key } });
-          if (used > 0) continue;
-          removed += 1;
-          if (!dryRun) await store.remove(file.key);
-        }
+        const removed = await purgeOrphanMedia(
+          db,
+          lineupMediaStore(process.env.ASSETS_DIR ?? 'var/assets'),
+          { olderThan: new Date(Date.now() - 60 * 60 * 1000), dryRun },
+        );
         console.warn(
           `${removed} capture(s) orpheline(s) ${dryRun ? 'à supprimer (simulation)' : 'supprimée(s)'}.`,
         );

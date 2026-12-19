@@ -28,7 +28,9 @@
   logique d'autorisation ne vit uniquement dans le web : il reflète ce que l'API autorise.
 - **api** (`apps/api`) — Fastify 5. Seule autorité pour les données et les permissions. Modules :
   `auth` (Steam OpenID, sessions), `users`, `teams`, `admin`, `system` (santé, version, métriques),
-  `internal` (appels service à service, jamais routés publiquement). CLI : `src/cli.ts`.
+  `maps`, `strategies`, `playbooks`, `lineups`, `economy`, `analytics`, `training`, `matches`,
+  `events`, `community`, `academy`, `internal` (appels service à service, jamais routés
+  publiquement). CLI : `src/cli.ts` (rôles, purge des sessions et des captures orphelines).
 - **collaboration** (`apps/collaboration`, 0.4.0) — Hocuspocus/Yjs, **une seule instance**,
   autorité sur l'état courant des stratégies ouvertes (`strategy:<id>:<époque>`). Vérifie `Origin`
   lors de l'upgrade WebSocket, lit le cookie de session, puis demande à l'API

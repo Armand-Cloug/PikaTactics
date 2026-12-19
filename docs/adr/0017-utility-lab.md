@@ -128,6 +128,11 @@ brouillon / publiée **dans l'équipe**, comme pour les stratégies, et la visib
 ou d'équipe. Ce n'est pas une réduction du périmètre : ces fonctions sont inscrites à la 0.9 dans
 la feuille de route.
 
+**Livré en 0.9.0** ([ADR 0021](0021-community-and-academy.md)) : une lineup se publie dans la
+communauté comme instantané figé (captures recopiées), public ou par lien privé, avec notes,
+signalements et copie. Le dossier des captures est partagé avec les publications : `purge-media`
+vérifie les deux tables avant de retirer un fichier.
+
 ## Conséquences
 
 - Aucune nouvelle variable d'environnement ni nouveau service ; une migration additive

@@ -1,10 +1,11 @@
 # État du projet
 
-Dernière mise à jour : 2026-12-19 (session 4). Version : **0.9.0** (`VERSION`).
-Préproduction vérifiée en **0.2.1** (commit `a7c4def`). 0.3.0 (`9d85017`), 0.4.0-alpha.1
-(`43e3184`), 0.4.0 (`39a4ca5`), 0.5.0 (`eb98641`), 0.6.0 (`ed08334`), 0.7.0 et 0.8.0 (`6508faf`)
-commitées ; leur déploiement en préproduction n'a pas été vérifié ici. 0.9.0 : non commitée, non
-déployée.
+Dernière mise à jour : 2026-12-19 (session 5). Version : **0.9.0** (`VERSION`), commitée
+(`5620884`) ; la CI a échoué sur le contrôle d'OpenAPI (version 0.8.0 restée dans
+`openapi.json`), corrigé par `6b05f8d` (résultat de la CI relancée non vérifié ici).
+Préproduction : **0.8.0** en service (`6508faf`, déployée le 19/12/2026, conteneurs sains,
+`/api/health/ready` 200) ; vérification fonctionnelle non faite. Ce qui reste :
+[Reste à faire](#reste-à-faire).
 
 ## 0.9.0 — Community & Academy (vérifié le 19/12/2026)
 
@@ -40,6 +41,10 @@ Publications figées, interactions, modération, quiz et exercices générés
   radar ; actions et gestion d'une publication reléguées après les commentaires sur mobile ;
   texte de connexion redondant ; build web sans `.env` pointant le proxy `/api` vers l'hôte
   Docker `api` (à reconstruire avec l'environnement local pour les E2E).
+- Trouvé pendant la revue de la documentation : `purge-media` ne consultait que les captures des
+  lineups, alors que les captures des publications partagent le même dossier ; il aurait supprimé
+  ces dernières au bout d'une heure. Corrigé (`purgeOrphanMedia` vérifie les deux tables) et
+  couvert par `community.test.ts` (le test échoue sans la correction).
 - Tests : Prettier ; turbo lint/typecheck/test/build 38/38 ; unitaires 317/317 (validation 75
   dont 21 pour la communauté et l'Academy ; api 63 dont 9 pour les générateurs) ; intégration
   109/109 dont `community.test.ts` 8 (confirmation, catalogue sans compte, instantané figé et
@@ -450,7 +455,9 @@ collaboration en temps réel (Yjs, présence, commentaires, présentation synchr
 - À faire par le propriétaire : `MAP_EXTRACTOR_TOKEN` dans le `.env` serveur avant de déployer
   ([preprod.md](deployment/preprod.md#passer-en-021-extraction-des-radars)).
 
-## Terminé et vérifié
+## Socle 0.1–0.2 : terminé et vérifié (17/12/2026)
+
+Les versions suivantes ont chacune leur section ci-dessus.
 
 | Domaine                       | Contenu                                                                                                                                                                                                   | Vérification                                                                                                                            |
 | ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
@@ -476,51 +483,49 @@ collaboration en temps réel (Yjs, présence, commentaires, présentation synchr
 | Stratégies et Playbook (v0.2) | Modèle `Strategy` + migration `tactical_board` ; API équipe/personnel, duplication, publication ; bibliothèque filtrable ; stratégies récentes au tableau de bord ; export RGPD                           | 7 unitaires (validation) ; 5 tests d'intégration (permissions, conflits, documents invalides, suppression du compte, carte utilisée)    |
 | Documentation                 | README, AGENTS, ROADMAP, architecture, données, design, sécurité, déploiement, API, 11 ADR, spec Tactical Board (implémentée, écarts)                                                                     | —                                                                                                                                       |
 
-## Écrit mais non exécuté
+## Reste à faire
 
-- **Déploiement de la v0.2** : nouvelle migration (`tactical_board`, appliquée par l'image
-  `migrate` après sauvegarde) et nouveau volume `pika-tactics_assets` (créé par Compose ;
-  propriétaire `node` hérité de l'image). Images v0.2 non construites, pile Docker v0.2 non
-  testée (E2E exécutés contre le build de production lancé hors Docker).
-- **Workflows** : la CI et le build ont tourné sur GitHub ; le déploiement préproduction a été
-  corrigé (secrets transmis au workflow réutilisable, tag par défaut = `VERSION`), relance réussie
-  non confirmée.
+Synthèse au 19/12/2026. Critères détaillés : [ROADMAP](ROADMAP.md#100--public-release).
 
-## Partiel
+### 1. Fermer la 0.9.0 (propriétaire)
 
-- **Connexion Steam réelle** : le retour signé de Steam n'a pas été testé avec un vrai compte
-  (connexion humaine nécessaire). Tout le reste du flux est couvert.
-- **Équipes** : pas d'invitations, de rosters, de gestion des rôles ni de transfert (v0.4).
-- **Page de confidentialité** : brouillon technique, non validé juridiquement.
-- **Cartes réelles** : mécanisme d'import complet, **aucun radar réel importé** (extraction depuis
-  `pak01_dir.vpk` puis import via `/admin/maps` sur chaque environnement). Callouts saisis à la
-  main sur le radar.
-- **Tactile** : un doigt dessine ou déplace ; pas de pincement (zoom par boutons). Non testé sur
-  un appareil réel. Pas de brouillon local ni d'alignement (voir la spécification).
+1. Commiter et pousser la correction de `purge-media` et cette mise à jour de la documentation
+   (la correction d'OpenAPI est déjà poussée : `6b05f8d`) ; laisser passer la CI et le build des
+   images 0.9.0.
+2. Déployer en préproduction et suivre [« Passer en 0.9.0 »](deployment/preprod.md#passer-en-090)
+   (une migration additive, aucune nouvelle variable).
 
-## Non commencé
-
-Version publique 1.0 (audit de sécurité, accessibilité, performances, conformité). Voir
-[ROADMAP.md](ROADMAP.md).
-
-## Blocages (décisions du propriétaire)
+### 2. Décisions et actions du propriétaire
 
 1. **DNS production** : `pikatactics.cloug.fr` et `www.` pointent à la fois vers Utilla et Allitu ;
    retirer l'entrée Utilla avant la production.
 2. **Empreinte SSH d'Allitu** à vérifier (Utilla vérifiée).
-3. **Préproduction** : relancer « Deploy preprod » (tag vide = `VERSION`), puis première connexion
-   Steam et attribution du rôle administrateur par la CLI (`grant-role`).
-4. **Radars réels** : après déploiement 0.2.1, bouton « Lancer l'extraction » (`/admin/maps`).
-5. **Leetify** : créer une clé développeur (https://leetify.com/app/developer), la placer dans
-   le `.env` du serveur (`LEETIFY_API_KEY`), la vérifier dans Administration → Leetify, puis
-   comparer l'affichage de quelques métriques avec les pages Leetify.
-6. **Référentiel économique** : après déploiement 0.6.0, « Extraire les règles »
-   (`/admin/economy`), vérifier les 9 paramètres documentés dans une source fiable, les confirmer
-   avec cette source, puis activer la version. Sans cela, aucun scénario ne peut être créé.
-7. Licence du projet : non choisie.
+3. **Préproduction** : première connexion Steam avec un vrai compte, puis rôles par la CLI
+   (`grant-role` : `ADMIN`, et `MODERATOR` pour au moins une personne de confiance).
+4. **Radars réels** : « Lancer l'extraction » (`/admin/maps`), activer les cartes, pool Active
+   Duty, saisir les callouts (nécessaires aux exercices de callouts de l'Academy).
+5. **Leetify** : créer une clé développeur (https://leetify.com/app/developer), la placer dans le
+   `.env` du serveur (`LEETIFY_API_KEY`), la vérifier dans Administration → Leetify, puis comparer
+   quelques métriques avec les pages Leetify.
+6. **Référentiel économique** : « Extraire les règles » (`/admin/economy`), vérifier les 9
+   paramètres documentés dans une source fiable, les confirmer avec cette source, puis activer la
+   version. Sans cela, ni scénario d'achat ni exercice d'économie.
+7. **Licence** du projet : non choisie.
 8. Fichier d'échange `..env.swp` à supprimer dans `/opt/pika-tactics` (sur le serveur).
 
-## Dette technique
+### 3. Version 1.0.0 (publique)
+
+- Audit de sécurité : revue des droits sur chaque ressource, en-têtes, dépendances, Trivy,
+  Gitleaks.
+- Accessibilité : tests automatisés (axe) dans les E2E, parcours clavier, lecteurs d'écran
+  (jamais testés).
+- Performances : tests de charge de l'API et de la collaboration (jamais faits).
+- Conformité aux conditions Steam et Leetify ; page de confidentialité à valider juridiquement
+  (brouillon technique).
+- Sauvegarde et restauration exercées sur un serveur.
+- Production (Allitu) : premier déploiement après les points 1 et 2 ci-dessus.
+
+### 4. Dette technique
 
 - ESLint 9 (fin de support annoncée) en attendant la compatibilité ESLint 10 de `eslint-plugin-react`.
 - Override `effect@3.22.6` (vulnérabilité transitive de Prisma) à retirer dès que possible.
@@ -528,58 +533,79 @@ Version publique 1.0 (audit de sécurité, accessibilité, performances, conform
 - Image `migrate` volumineuse (852 Mo : dépendances de développement du package database) ;
   réductible en n'installant que le CLI Prisma.
 - `next.config.ts` lit `API_INTERNAL_URL`/`PUBLIC_URL`/`COLLAB_PUBLIC_URL` du `.env` racine en
-  développement (Next ne lit que `apps/web/.env*`).
-- Pas encore de tests d'accessibilité automatisés (axe) ni de tests de charge.
+  développement (Next ne lit que `apps/web/.env*`) ; la cible du proxy `/api` est figée au build :
+  un `turbo run build` sans `.env` produit un web inutilisable hors Docker (E2E locaux).
 - E2E du Tactical Board en desktop uniquement (le projet mobile n'exécute que les tests
-  `@responsive`).
-- Les radars sont servis par l'API (Node) : un CDN ou un service statique sera préférable si le
-  trafic augmente.
+  `@responsive`) ; pas de pincement tactile (zoom par boutons).
+- Les radars et captures sont servis par l'API (Node) : un CDN ou un service statique sera
+  préférable si le trafic augmente.
+- `purge-media` est manuel (aucune tâche planifiée).
 
-## Tests exécutés (2026-12-17, session 2)
+### 5. Reporté (jamais affiché comme disponible)
 
-| Suite                                                                                                   | Résultat                     |
-| ------------------------------------------------------------------------------------------------------- | ---------------------------- |
-| Unitaires (api 36, tactical-engine 12, validation 14, types 8, cs2-data 7, collaboration 4)             | 81/81                        |
-| Intégration (`npm run test:integration`, MariaDB/Redis réels)                                           | 31/31                        |
-| E2E Playwright contre le build de production (API `NODE_ENV=test`, web standalone, comme la CI)         | 16/16 (+ 1 visuel optionnel) |
-| Captures 1440/820/390 px (`E2E_VISUAL=1`) : tableau de bord, Board, éditeur, Playbook, admin des cartes | Revues                       |
-| Console du navigateur (Playbook, Board, éditeur, admin carte, tableau de bord)                          | Aucune erreur                |
-| `turbo run lint typecheck test build`, Prettier, OpenAPI régénéré                                       | OK                           |
+Notifications, récurrence des séances, synchronisation bidirectionnelle de calendrier, veto
+partagé en temps réel avec l'adversaire, masquage automatique des contenus signalés, filtre de
+mots, classement des auteurs, vignettes de radar dans les cartes du catalogue.
 
-Contrôle de dérive des migrations (`migrate:check`) : OK. Non exécutés cette session : images
-Docker v0.2, pile `--profile stack`, Trivy, Gitleaks. `npm audit --omit=dev` : 0 vulnérabilité.
+## Partiel
+
+- **Connexion Steam réelle** : le retour signé de Steam n'a pas été testé avec un vrai compte
+  (connexion humaine nécessaire). Tout le reste du flux est couvert.
+- **Cartes réelles** : extraction vérifiée en développement (18 radars) ; ni extraction ni
+  callouts sur la préproduction à notre connaissance.
+- **Leetify** : client testé contre une API simulée ; aucune clé réelle utilisée.
+- **Référentiel économique** : extraction et moteur testés ; aucune version vérifiée et activée
+  sur un serveur.
+- **Page de confidentialité** : brouillon technique, non validé juridiquement.
+- **Tactile** : un doigt dessine ou déplace ; pas de pincement. Non testé sur un appareil réel.
+
+## Écrit mais non exécuté
+
+- **Déploiement 0.9.0** : procédure écrite ([preprod.md](deployment/preprod.md#passer-en-090)),
+  images 0.9.0 pas encore constatées (CI en échec sur `5620884`, relancée par `6b05f8d`).
+- **`purge-media` sur un serveur** : couvert par l'intégration seulement.
+- **Sauvegarde et restauration** : testées en local, jamais sur un serveur.
+
+## Derniers tests exécutés (19/12/2026, 0.9.0)
+
+| Suite                                                                     | Résultat                     |
+| ------------------------------------------------------------------------- | ---------------------------- |
+| Prettier ; `turbo run lint typecheck test build`                          | OK ; 38/38                   |
+| Unitaires (Vitest, 8 packages)                                            | 317/317                      |
+| Intégration (`npm run test:integration`, MariaDB/Redis réels)             | 109/109                      |
+| Intégration après la correction de `purge-media` (`community`, `lineups`) | 12/12                        |
+| E2E Playwright contre le build de production (desktop + mobile)           | 38/38 (+ 1 visuel optionnel) |
+| Captures 1440/820/390 px des pages 0.9                                    | Revues                       |
+| `migrate:check` (base `pika_tactics_test`) ; OpenAPI régénéré (0.9.0)     | OK                           |
+| Préproduction : `/api/version` (0.8.0) et `/api/health/ready` (200)       | OK                           |
+
+Non exécutés : images Docker 0.9.0, pile `--profile stack`, Trivy, Gitleaks, axe, tests de charge.
 
 ## Dernières décisions
 
-- ADR 0010 : ressources du jeu autorisées (provenance enregistrée, carte fictive pour les tests).
-- ADR 0011 : document tactique JSON versionné validé à l'écriture et à la lecture ; concurrence
-  optimiste par révision (409 + choix explicite) ; radars importés par l'administration, stockés
-  par contenu dans le volume `assets`, ni dans Git ni dans les images.
-- Tokens de couleur `t`/`ct` renommés `side-t`/`side-ct` : `border-t` (largeur) entrait en
-  collision avec la couleur T et colorait en orange les bordures supérieures de toute l'interface.
-- Les éditeurs ne rafraîchissent plus la page après un enregistrement partiel (perte de saisie
-  constatée sur les callouts) ; l'état local est mis à jour depuis la réponse de l'API.
-- Antérieures : ADR 0001 à 0009 (`docs/adr/`).
+- ADR 0021 : publications = instantanés figés publiés volontairement, lien privé dont seule
+  l'empreinte HMAC est stockée, aucun masquage automatique, quiz notés par l'API avec questions
+  figées dans la tentative, exercices générés uniquement à partir de données réelles.
+- ADR 0020 : veto configurable (aucune règle imposée), évaluations visibles du seul joueur et de
+  l'encadrement, valeurs Leetify jamais stockées dans les objectifs.
+- ADR 0019 : Leetify interrogé côté serveur, cache Redis ≤ 8 h, consentement de partage par membre.
+- Le dossier des captures est partagé entre lineups et publications : tout nettoyage doit
+  consulter les deux tables.
+- Antérieures : ADR 0001 à 0018 (`docs/adr/`).
 
 ## Environnement local laissé en place
 
 - Conteneurs `pika-tactics-dev-db-1` et `pika-tactics-dev-redis-1` (loopback 3307/6380) ; bases
   `pika_tactics`, `pika_tactics_test`, `pika_tactics_e2e`, `pika_tactics_shadow`.
-- Images locales `pika-tactics-dev-{web,api,collaboration,migrate}` (~1,7 Go) :
+- Images locales `pika-tactics-dev-{web,api,collaboration,migrate,map-extractor}` (~2,3 Go) :
   `docker image rm` si inutiles.
+- Images GHCR 0.1.0 à 0.8.0 tirées par les déploiements de préproduction (cette machine est
+  Utilla) : les anciennes peuvent être retirées par le propriétaire, jamais celles en service.
 - Navigateur Playwright Chromium dans `~/.cache/ms-playwright`.
 
 ## Prochaine étape recommandée
 
-1. Le propriétaire relit et commite la 0.9.0, pousse, laisse passer la CI puis le build des
-   images, et déploie en préproduction (trois migrations additives depuis la 0.6.0 :
-   `20261219011204_analytics_sharing`, `20261219042715_training_match_center`,
-   `20261219145054_community_academy`).
-2. Sur la préproduction : renseigner `LEETIFY_API_KEY`, vérifier la clé dans l'administration,
-   comparer les métriques avec Leetify, activer le partage sur deux comptes d'une même équipe.
-3. Définir le pool Active Duty dans Administration → Cartes, puis créer une séance et un match
-   d'essai (convocation, disponibilité, veto, résultat, lien Leetify, import `.ics`).
-4. Attribuer le rôle `MODERATOR` à au moins une personne de confiance (CLI `grant-role`), publier
-   une stratégie d'essai, la signaler depuis un autre compte et la traiter dans l'onglet
-   Modération ; lancer un exercice généré sur une carte réelle dont les callouts sont saisis.
-5. Puis 1.0.0 : version publique.
+1. Fermer la 0.9.0 ([Reste à faire §1](#1-fermer-la-090-propriétaire)).
+2. Vérification fonctionnelle de la préproduction (§2, points 3 à 6).
+3. En parallèle, travaux 1.0 sans dépendance au propriétaire : tests axe dans les E2E, revue des
+   droits ressource par ressource, premiers tests de charge.

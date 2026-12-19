@@ -1,4 +1,4 @@
-# Modèle de menaces (v0.1.0)
+# Modèle de menaces (v0.9.0)
 
 Périmètre : web, API, collaboration, map-extractor (0.2.1), MariaDB, Redis, pipeline CI/CD, serveurs Utilla (préprod) et
 Allitu (production) partagés avec d'autres projets derrière un Traefik commun.

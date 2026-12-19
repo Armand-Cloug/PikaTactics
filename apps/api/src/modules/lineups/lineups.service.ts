@@ -330,6 +330,32 @@ export async function removeMediaFiles(
   }
 }
 
+/**
+ * Supprime les fichiers du dossier des captures qui ne sont référencés ni par
+ * une lineup ni par une publication de la communauté (le dossier est partagé),
+ * par exemple après une coupure entre l'écriture du fichier et la base. Seuls
+ * les fichiers modifiés avant `olderThan` sont examinés, pour ne jamais toucher
+ * à une écriture en cours. Renvoie le nombre de fichiers orphelins.
+ */
+export async function purgeOrphanMedia(
+  db: Pick<Database, 'lineupMedia' | 'communityMedia'>,
+  store: AssetStore,
+  options: { olderThan: Date; dryRun?: boolean },
+): Promise<number> {
+  let orphans = 0;
+  for await (const file of store.keys()) {
+    if (file.modifiedAt.getTime() > options.olderThan.getTime()) continue;
+    const [lineupUses, communityUses] = await Promise.all([
+      db.lineupMedia.count({ where: { key: file.key } }),
+      db.communityMedia.count({ where: { key: file.key } }),
+    ]);
+    if (lineupUses + communityUses > 0) continue;
+    orphans += 1;
+    if (!options.dryRun) await store.remove(file.key);
+  }
+  return orphans;
+}
+
 /** Clés des captures d'un ensemble de lineups (avant une suppression en cascade). */
 export async function mediaKeysOf(
   db: Pick<Database, 'lineupMedia'>,

@@ -4,6 +4,10 @@ Livraison progressive : une version n'est cochée que si elle fonctionne réelle
 critères sont vérifiés. Les écarts sont documentés (ADR 0009). État courant :
 [PROJECT_STATUS.md](PROJECT_STATUS.md).
 
+Préproduction : 0.8.0 en service depuis le 19/12/2026 (conteneurs sains). Les cases « Déployée et
+vérifiée en préproduction » restent décochées tant que la vérification fonctionnelle de chaque
+version n'a pas été faite sur place ([preprod.md](deployment/preprod.md#passer-en-090)).
+
 ## 0.1.0 — Foundations · _en cours de validation_
 
 Monorepo, stack, MariaDB + Prisma, API Fastify, frontend Next.js, design system, navigation,
@@ -122,8 +126,9 @@ Bibliothèque de lineups, création, médias, recherche, filtres, association au
       « lineups de la phase » dans le Briefing ; lineups dans les playbooks.
 - [ ] Déployée et vérifiée en préproduction.
 
-Reporté à la 0.9.0 (catalogue public et modération) : notation, signalement et visibilité
-publique ou par lien des lineups. En 0.5, « publier » signifie rendre visible dans l'équipe.
+Reporté à la 0.9.0 (catalogue public et modération), **livré en 0.9.0** : notation, signalement
+et visibilité publique ou par lien des lineups. En 0.5, « publier » signifie rendre visible dans
+l'équipe.
 
 ## 0.6.0 — Economy Manager
 
@@ -238,3 +243,20 @@ Fonctionnalités stabilisées, audit de sécurité, tests complets, vérificatio
 ressources, conformité aux conditions Steam et Leetify, performances, validation responsive,
 accessibilité, documentation, sauvegardes et restaurations éprouvées, préparation au déploiement
 public.
+
+- [ ] 0.1.0 à 0.9.0 déployées et vérifiées en préproduction, dont une connexion Steam réelle.
+- [ ] Données réelles en place : radars extraits et callouts saisis, référentiel économique
+      vérifié et activé, clé Leetify vérifiée (métriques comparées avec Leetify).
+- [ ] Audit de sécurité (revue des droits sur chaque ressource, en-têtes, dépendances, Trivy,
+      Gitleaks).
+- [ ] Accessibilité : tests automatisés (axe) dans les E2E, parcours clavier, lecteurs d'écran.
+- [ ] Performances : tests de charge (API, collaboration), budgets de pages web.
+- [ ] Conformité : conditions Steam et Leetify, page de confidentialité validée juridiquement,
+      licence du projet choisie.
+- [ ] Sauvegarde et restauration exercées sur un serveur.
+- [ ] Production (Allitu) : DNS corrigé, empreinte SSH vérifiée, premier déploiement.
+
+Reporté au-delà de la 1.0 (non planifié, jamais affiché comme disponible) : notifications,
+récurrence des séances, synchronisation bidirectionnelle de calendrier, veto partagé en temps réel
+avec l'adversaire, masquage automatique des contenus signalés, filtre de mots, classement des
+auteurs, vignettes de radar dans le catalogue, pincement tactile sur le plateau.

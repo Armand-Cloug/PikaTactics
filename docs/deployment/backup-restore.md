@@ -6,13 +6,13 @@
 
 ## Ce qui est sauvegardé
 
-| Donnée         | Sauvegarde                                                              |
-| -------------- | ----------------------------------------------------------------------- |
-| MariaDB        | Dump logique `mariadb-dump` (volume `pika-tactics_dbdata`)              |
-| Fonds de carte | Archive du volume `pika-tactics_assets` (radars importés, v0.2)         |
-| Redis          | Rien : cache et état éphémère (et données Leetify, jamais sauvegardées) |
-| `.env` serveur | Par le propriétaire, hors du serveur, chiffré (contient les secrets)    |
-| Images         | GHCR (tags immuables)                                                   |
+| Donnée         | Sauvegarde                                                                                                                                |
+| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| MariaDB        | Dump logique `mariadb-dump` (volume `pika-tactics_dbdata`)                                                                                |
+| Fichiers       | Archive du volume `pika-tactics_assets` : radars importés (v0.2), captures des lineups (v0.5) et des publications de la communauté (v0.9) |
+| Redis          | Rien : cache et état éphémère (et données Leetify, jamais sauvegardées)                                                                   |
+| `.env` serveur | Par le propriétaire, hors du serveur, chiffré (contient les secrets)                                                                      |
+| Images         | GHCR (tags immuables)                                                                                                                     |
 
 ## Automatique : avant chaque déploiement
 

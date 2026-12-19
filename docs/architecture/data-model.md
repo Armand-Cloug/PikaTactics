@@ -231,7 +231,8 @@ Règles :
 - Évolution compatible (expand/contract) : une migration doit rester compatible avec la version
   précédente de l'API, car le rollback ne défait pas une migration appliquée.
 
-## Données à venir (non créées)
+## Données jamais stockées
 
-Publications communautaires et académie (v0.9). Les données Leetify (v0.7) **ne seront jamais
-stockées en base** ; seul l'identifiant d'un match lié par un membre l'est (v0.8).
+Les données Leetify (v0.7) **ne sont jamais stockées en base** ; seul l'identifiant d'un match lié
+par un membre l'est (v0.8). Aucune table n'est prévue pour les fonctions reportées
+(notifications, récurrence des séances) tant qu'elles ne sont pas conçues.

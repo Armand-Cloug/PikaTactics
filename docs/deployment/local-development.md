@@ -89,6 +89,16 @@ Les E2E créent leurs sessions directement dans la base de test (fixture
 aucune porte dérobée n'existe dans l'application. `E2E_BASE_URL` permet de cibler une autre pile
 (ex. `http://localhost:3001`).
 
+E2E contre des builds lancés hors Docker : la cible du proxy `/api` de Next est figée au build
+(défaut `http://api:4000`, l'hôte Docker). Reconstruire le web avec l'environnement local avant
+de le démarrer, sinon tout appel du navigateur échoue (`ENOTFOUND api` dans le journal du web) :
+
+```bash
+cd apps/web && set -a && . ../../.env && set +a && npx next build && npx next start -H 127.0.0.1
+```
+
+Un `npx turbo run build` lancé ensuite écrase ce build.
+
 Analytics (0.7) : Playwright démarre une API Leetify **simulée** sur `127.0.0.1:4555`
 (`tests/e2e/support/leetify-mock.ts`, données fictives de `tests/fixtures/leetify-fictive.ts`).
 Lancer l'API des E2E avec `LEETIFY_API_KEY=e2e-leetify-key-fictive` et
@@ -99,11 +109,11 @@ dépasser) ; la limite elle-même est vérifiée par `tests/integration/rate-lim
 
 ## Base de données
 
-| Action             | Commande                                                                                                                     |
-| ------------------ | ---------------------------------------------------------------------------------------------------------------------------- |
-| Nouvelle migration | modifier `schema.prisma` puis `npm run db:migrate:dev -- --name <nom>`                                                       |
-| Contrôle de dérive | `DATABASE_URL=…/pika_tactics_test SHADOW_DATABASE_URL=…/pika_tactics_shadow npm run migrate:check -w @pika-tactics/database` |
-| Client Prisma      | `npm run db:generate`                                                                                                        |
-| Contrat OpenAPI    | `npm run openapi -w @pika-tactics/api` → `docs/api/openapi.json`                                                             |
+| Action             | Commande                                                                                                                                         |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Nouvelle migration | modifier `schema.prisma` puis `npm run db:migrate:dev -- --name <nom>`                                                                           |
+| Contrôle de dérive | `DATABASE_URL=…/pika_tactics_test SHADOW_DATABASE_URL=…/pika_tactics_shadow npm run migrate:check -w @pika-tactics/database`                     |
+| Client Prisma      | `npm run db:generate`                                                                                                                            |
+| Contrat OpenAPI    | `npm run openapi -w @pika-tactics/api` → `docs/api/openapi.json`, après tout changement de route **ou de `VERSION`** (la CI régénère et compare) |
 
 Ne jamais utiliser `prisma db push` sur une base partagée.

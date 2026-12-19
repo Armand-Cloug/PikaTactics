@@ -45,7 +45,7 @@ décision du propriétaire uniquement.
 - Journaux : `docker compose logs --since 1h api` (JSON, sans secret ni cookie).
 - Métriques : `GET /api/metrics` avec `Authorization: Bearer $METRICS_TOKEN` (si défini).
 - Sessions : `docker compose exec api node dist/cli.js purge-sessions` (automatique toutes les 6 h).
-- Captures orphelines (Utility Lab) : `docker compose exec api node dist/cli.js purge-media --dry-run`
+- Captures orphelines (lineups et publications) : `docker compose exec api node dist/cli.js purge-media --dry-run`
   (liste), puis sans `--dry-run` (supprime les fichiers de `ASSETS_DIR/media` absents de la base
   et vieux de plus d'une heure). À lancer après une restauration ou un incident de stockage.
 - Nettoyage d'images : option `prune_images` du workflow (images Pika Tactics inutilisées depuis
