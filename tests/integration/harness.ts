@@ -20,6 +20,8 @@ export interface Harness {
   db: Database;
   redis: Redis;
   steam: ReturnType<typeof vi.fn<FetchLike>>;
+  /** API Leetify simulée (transport HTTP) : données fictives propres aux tests. */
+  leetify: ReturnType<typeof vi.fn<FetchLike>>;
   /** Avertissements envoyés au service collaboratif (espion). */
   collab: { revalidate: ReturnType<typeof vi.fn<CollabNotifier['revalidate']>> };
   /** Dossier des fichiers (radars, captures) propre à ce harnais. */
@@ -32,10 +34,18 @@ export interface Harness {
  * du transport HTTP (fetch injecté) : la logique de vérification est réelle.
  * Aucun mécanisme de contournement n'existe dans l'application elle-même.
  */
+export const LEETIFY_TEST_KEY = 'integration-leetify-key-fictive';
+export const LEETIFY_TEST_URL = 'https://leetify.test';
 export const MAP_EXTRACTOR_TOKEN = 'integration-map-extractor-token-0123456789abcdef';
 
 export async function createHarness(
-  options: { mapExtractorToken?: string | null } = {},
+  options: {
+    mapExtractorToken?: string | null;
+    globalRateLimit?: number;
+    /** Clé Leetify fictive ; `null` = intégration non configurée. */
+    leetifyKey?: string | null;
+    env?: Record<string, string>;
+  } = {},
 ): Promise<Harness> {
   const assetsDir = mkdtempSync(path.join(tmpdir(), 'pika-assets-it-'));
   const env = loadEnv({
@@ -50,21 +60,28 @@ export async function createHarness(
       : { MAP_EXTRACTOR_TOKEN: options.mapExtractorToken ?? MAP_EXTRACTOR_TOKEN }),
     METRICS_TOKEN: 'integration-metrics-token-0123456789abcdef',
     LOG_LEVEL: 'silent',
-    RATE_LIMIT_GLOBAL_PER_MINUTE: '10000',
+    RATE_LIMIT_GLOBAL_PER_MINUTE: String(options.globalRateLimit ?? 10000),
     ASSETS_DIR: assetsDir,
+    ...(options.leetifyKey === null
+      ? {}
+      : { LEETIFY_API_KEY: options.leetifyKey ?? LEETIFY_TEST_KEY }),
+    LEETIFY_API_BASE_URL: LEETIFY_TEST_URL,
+    ...options.env,
   });
   const db = createDatabaseClient({ url: TEST_DATABASE_URL, connectionLimit: 5 });
   const redis = new Redis(TEST_REDIS_URL, { lazyConnect: true });
   await redis.connect();
   const steam = vi.fn<FetchLike>();
+  const leetify = vi.fn<FetchLike>();
   const collab = { revalidate: vi.fn<CollabNotifier['revalidate']>() };
-  const app = await buildApp({ env, db, redis, fetchImpl: steam, collab });
+  const app = await buildApp({ env, db, redis, fetchImpl: steam, collab, leetifyFetch: leetify });
   await app.ready();
   return {
     app,
     db,
     redis,
     steam,
+    leetify,
     collab,
     assetsDir,
     async close() {
@@ -79,6 +96,18 @@ export async function createHarness(
 export async function resetData(h: Harness): Promise<void> {
   await h.db.$transaction([
     h.db.auditLog.deleteMany(),
+    h.db.eventComment.deleteMany(),
+    h.db.eventChecklistItem.deleteMany(),
+    h.db.objectiveCheckpoint.deleteMany(),
+    h.db.teamObjective.deleteMany(),
+    h.db.trainingItem.deleteMany(),
+    h.db.trainingParticipant.deleteMany(),
+    h.db.trainingSession.deleteMany(),
+    h.db.trainingExercise.deleteMany(),
+    h.db.matchPrepItem.deleteMany(),
+    h.db.matchParticipant.deleteMany(),
+    h.db.matchMap.deleteMany(),
+    h.db.match.deleteMany(),
     h.db.economyScenario.deleteMany(),
     h.db.economyRuleSet.deleteMany(),
     h.db.mapExtractionJob.deleteMany(),
@@ -105,6 +134,7 @@ export async function resetData(h: Harness): Promise<void> {
   ]);
   await h.redis.flushdb();
   h.collab.revalidate.mockClear();
+  h.leetify.mockReset();
 }
 
 let steamCounter = 1000;

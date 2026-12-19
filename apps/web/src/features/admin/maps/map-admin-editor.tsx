@@ -148,6 +148,31 @@ export function MapAdminEditor({ initial }: { initial: AdminMap }) {
                   {map.active ? t('adminMaps.deactivate') : t('adminMaps.activate')}
                 </Button>
               </div>
+              <div className="space-y-2 border-t border-line pt-3">
+                <p className="text-sm text-fg-2">{t('adminMaps.activeDutyHint')}</p>
+                <div className="flex items-center justify-between gap-3">
+                  <Badge tone={map.activeDuty ? 'accent' : 'neutral'}>
+                    {map.activeDuty ? t('adminMaps.inActiveDuty') : t('adminMaps.notActiveDuty')}
+                  </Badge>
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    disabled={pending}
+                    onClick={() =>
+                      run(() =>
+                        apiFetch<AdminMap>(url, {
+                          method: 'PATCH',
+                          json: { activeDuty: !map.activeDuty },
+                        }),
+                      )
+                    }
+                  >
+                    {map.activeDuty
+                      ? t('adminMaps.removeActiveDuty')
+                      : t('adminMaps.addActiveDuty')}
+                  </Button>
+                </div>
+              </div>
               <p className="text-xs text-fg-3">
                 {t('adminMaps.strategies', { count: map.strategyCount })} ·{' '}
                 {t('adminMaps.lineups', { count: map.lineupCount })}

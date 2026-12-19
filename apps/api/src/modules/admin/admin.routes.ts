@@ -258,7 +258,7 @@ export async function adminRoutes(fastify: FastifyInstance): Promise<void> {
           database,
           cache,
           steamProfileApi: app.env.STEAM_WEB_API_KEY ? 'configured' : 'public_profile',
-          leetify: 'not_implemented',
+          leetify: app.leetify.configured ? 'configured' : 'not_configured',
         },
         counts: { users, activeSessions, teams },
         metrics: app.metrics.snapshot(),

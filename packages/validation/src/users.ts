@@ -1,6 +1,7 @@
 import { LOCALES } from '@pika-tactics/types';
 import { z } from 'zod';
 import { safeText } from './common';
+import { timeZoneSchema } from './time';
 
 export const profileVisibilitySchema = z.enum(['PUBLIC', 'TEAMS', 'PRIVATE']);
 export type ProfileVisibility = z.infer<typeof profileVisibilitySchema>;
@@ -10,6 +11,10 @@ export const updatePreferencesSchema = z
     locale: z.enum(LOCALES).optional(),
     profileVisibility: profileVisibilitySchema.optional(),
     reducedMotion: z.boolean().optional(),
+    /** Partage des statistiques Leetify avec les membres de ses équipes (consentement). */
+    shareLeetifyWithTeams: z.boolean().optional(),
+    /** Fuseau horaire IANA d'affichage et de saisie des dates (v0.8). */
+    timeZone: timeZoneSchema.optional(),
   })
   .strict()
   .refine((value) => Object.keys(value).length > 0, { message: 'Aucune modification' });

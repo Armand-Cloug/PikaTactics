@@ -56,41 +56,57 @@ model User {
   createdAt    DateTime     @default(now()) @map("created_at")
   updatedAt    DateTime     @updatedAt @map("updated_at")
 
-  preference         UserPreference?
-  sessions           Session[]
-  memberships        TeamMember[]
-  auditLogs          AuditLog[]         @relation("AuditActor")
-  personalStrategies Strategy[]         @relation("StrategyOwner")
-  authoredStrategies Strategy[]         @relation("StrategyAuthor")
-  editedStrategies   Strategy[]         @relation("StrategyEditor")
-  strategyVersions   StrategyVersion[]  @relation("StrategyVersionAuthor")
-  mapExtractions     MapExtractionJob[] @relation("MapExtractionRequester")
-  teamInvitations    TeamInvitation[]   @relation("TeamInvitationCreator")
-  playbooks          Playbook[]         @relation("PlaybookOwner")
-  strategyComments   StrategyComment[]  @relation("StrategyCommentAuthor")
-  resolvedComments   StrategyComment[]  @relation("StrategyCommentResolver")
-  createdPlaybooks   Playbook[]         @relation("PlaybookCreator")
-  personalLineups    Lineup[]           @relation("LineupOwner")
-  authoredLineups    Lineup[]           @relation("LineupAuthor")
-  editedLineups      Lineup[]           @relation("LineupEditor")
-  verifiedLineups    Lineup[]           @relation("LineupVerifier")
-  lineupMedia        LineupMedia[]      @relation("LineupMediaUploader")
-  lineupFavorites    LineupFavorite[]
-  activatedRuleSets  EconomyRuleSet[]   @relation("EconomyRuleSetActivator")
-  personalScenarios  EconomyScenario[]  @relation("EconomyScenarioOwner")
-  authoredScenarios  EconomyScenario[]  @relation("EconomyScenarioAuthor")
-  editedScenarios    EconomyScenario[]  @relation("EconomyScenarioEditor")
+  preference          UserPreference?
+  sessions            Session[]
+  memberships         TeamMember[]
+  auditLogs           AuditLog[]            @relation("AuditActor")
+  personalStrategies  Strategy[]            @relation("StrategyOwner")
+  authoredStrategies  Strategy[]            @relation("StrategyAuthor")
+  editedStrategies    Strategy[]            @relation("StrategyEditor")
+  strategyVersions    StrategyVersion[]     @relation("StrategyVersionAuthor")
+  mapExtractions      MapExtractionJob[]    @relation("MapExtractionRequester")
+  teamInvitations     TeamInvitation[]      @relation("TeamInvitationCreator")
+  playbooks           Playbook[]            @relation("PlaybookOwner")
+  strategyComments    StrategyComment[]     @relation("StrategyCommentAuthor")
+  resolvedComments    StrategyComment[]     @relation("StrategyCommentResolver")
+  createdPlaybooks    Playbook[]            @relation("PlaybookCreator")
+  personalLineups     Lineup[]              @relation("LineupOwner")
+  authoredLineups     Lineup[]              @relation("LineupAuthor")
+  editedLineups       Lineup[]              @relation("LineupEditor")
+  verifiedLineups     Lineup[]              @relation("LineupVerifier")
+  lineupMedia         LineupMedia[]         @relation("LineupMediaUploader")
+  lineupFavorites     LineupFavorite[]
+  activatedRuleSets   EconomyRuleSet[]      @relation("EconomyRuleSetActivator")
+  personalScenarios   EconomyScenario[]     @relation("EconomyScenarioOwner")
+  authoredScenarios   EconomyScenario[]     @relation("EconomyScenarioAuthor")
+  editedScenarios     EconomyScenario[]     @relation("EconomyScenarioEditor")
+  createdTrainings    TrainingSession[]     @relation("TrainingSessionCreator")
+  editedTrainings     TrainingSession[]     @relation("TrainingSessionEditor")
+  trainingEvaluations TrainingParticipant[] @relation("TrainingEvaluator")
+  createdExercises    TrainingExercise[]    @relation("TrainingExerciseCreator")
+  createdObjectives   TeamObjective[]       @relation("TeamObjectiveCreator")
+  checkpoints         ObjectiveCheckpoint[] @relation("ObjectiveCheckpointRecorder")
+  createdMatches      Match[]               @relation("MatchCreator")
+  editedMatches       Match[]               @relation("MatchEditor")
+  leetifyLinks        MatchMap[]            @relation("MatchMapLeetifyLinker")
+  checkedItems        EventChecklistItem[]  @relation("EventChecklistChecker")
+  eventComments       EventComment[]        @relation("EventCommentAuthor")
 
   @@index([platformRole])
   @@map("users")
 }
 
 model UserPreference {
-  userId            String            @id @map("user_id")
-  locale            Locale            @default(fr)
-  profileVisibility ProfileVisibility @default(TEAMS) @map("profile_visibility")
-  reducedMotion     Boolean           @default(false) @map("reduced_motion")
-  updatedAt         DateTime          @updatedAt @map("updated_at")
+  userId                String            @id @map("user_id")
+  locale                Locale            @default(fr)
+  profileVisibility     ProfileVisibility @default(TEAMS) @map("profile_visibility")
+  reducedMotion         Boolean           @default(false) @map("reduced_motion")
+  /// Consentement (donnée Pika Tactics) : les membres des équipes de
+  /// l'utilisateur peuvent voir ses statistiques Leetify. Désactivé par défaut.
+  shareLeetifyWithTeams Boolean           @default(false) @map("share_leetify_with_teams")
+  /// Fuseau horaire IANA d'affichage et de saisie des dates (v0.8).
+  timeZone              String            @default("Europe/Paris") @map("time_zone") @db.VarChar(64)
+  updatedAt             DateTime          @updatedAt @map("updated_at")
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -170,6 +186,10 @@ model Team {
   playbooks   Playbook[]
   lineups     Lineup[]
   scenarios   EconomyScenario[]
+  trainings   TrainingSession[]
+  exercises   TrainingExercise[]
+  objectives  TeamObjective[]
+  matches     Match[]
 
   @@map("teams")
 }
@@ -186,9 +206,12 @@ model TeamMember {
   joinedAt    DateTime @default(now()) @map("joined_at")
   updatedAt   DateTime @updatedAt @map("updated_at")
 
-  team    Team           @relation(fields: [teamId], references: [id], onDelete: Cascade)
-  user    User           @relation(fields: [userId], references: [id], onDelete: Cascade)
-  rosters RosterMember[]
+  team                   Team                  @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  user                   User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  rosters                RosterMember[]
+  trainingParticipations TrainingParticipant[]
+  matchParticipations    MatchParticipant[]
+  objectives             TeamObjective[]
 
   @@unique([teamId, userId])
   @@index([userId])
@@ -237,6 +260,7 @@ model Roster {
 
   team    Team           @relation(fields: [teamId], references: [id], onDelete: Cascade)
   members RosterMember[]
+  matches Match[]
 
   @@unique([teamId, name])
   @@map("rosters")
@@ -269,6 +293,9 @@ model GameMap {
   slug             String    @unique @db.VarChar(48)
   name             String    @db.VarChar(48)
   active           Boolean   @default(false)
+  /// Pool Active Duty (v0.8) : pool de veto proposé par défaut. Défini par
+  /// l'administration, jamais déduit d'une liste codée en dur.
+  activeDuty       Boolean   @default(false) @map("active_duty")
   /// Fond : fichier adressé par son contenu (sha256.ext) dans ASSETS_DIR.
   backgroundKey    String?   @map("background_key") @db.VarChar(80)
   backgroundMime   String?   @map("background_mime") @db.VarChar(16)
@@ -388,16 +415,18 @@ model Strategy {
   createdAt   DateTime       @default(now()) @map("created_at")
   updatedAt   DateTime       @updatedAt @map("updated_at")
 
-  team      Team?                @relation(fields: [teamId], references: [id], onDelete: Cascade)
-  owner     User?                @relation("StrategyOwner", fields: [ownerId], references: [id], onDelete: Cascade)
-  author    User?                @relation("StrategyAuthor", fields: [authorId], references: [id], onDelete: SetNull)
-  updatedBy User?                @relation("StrategyEditor", fields: [updatedById], references: [id], onDelete: SetNull)
-  versions  StrategyVersion[]
-  playbooks PlaybookItem[]
-  collab    StrategyCollabState?
-  comments  StrategyComment[]
-  lineups   StrategyLineup[]
-  scenarios EconomyScenario[]
+  team          Team?                @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  owner         User?                @relation("StrategyOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  author        User?                @relation("StrategyAuthor", fields: [authorId], references: [id], onDelete: SetNull)
+  updatedBy     User?                @relation("StrategyEditor", fields: [updatedById], references: [id], onDelete: SetNull)
+  versions      StrategyVersion[]
+  playbooks     PlaybookItem[]
+  collab        StrategyCollabState?
+  comments      StrategyComment[]
+  lineups       StrategyLineup[]
+  scenarios     EconomyScenario[]
+  trainingItems TrainingItem[]
+  matchPrep     MatchPrepItem[]
 
   @@index([teamId, updatedAt])
   @@index([ownerId, updatedAt])
@@ -479,11 +508,13 @@ model Playbook {
   createdAt   DateTime @default(now()) @map("created_at")
   updatedAt   DateTime @updatedAt @map("updated_at")
 
-  team      Team?            @relation(fields: [teamId], references: [id], onDelete: Cascade)
-  owner     User?            @relation("PlaybookOwner", fields: [ownerId], references: [id], onDelete: Cascade)
-  createdBy User?            @relation("PlaybookCreator", fields: [createdById], references: [id], onDelete: SetNull)
-  items     PlaybookItem[]
-  lineups   PlaybookLineup[]
+  team          Team?            @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  owner         User?            @relation("PlaybookOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  createdBy     User?            @relation("PlaybookCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  items         PlaybookItem[]
+  lineups       PlaybookLineup[]
+  trainingItems TrainingItem[]
+  matchPrep     MatchPrepItem[]
 
   @@index([teamId, updatedAt])
   @@index([ownerId, updatedAt])
@@ -599,17 +630,19 @@ model Lineup {
   createdAt        DateTime           @default(now()) @map("created_at")
   updatedAt        DateTime           @updatedAt @map("updated_at")
 
-  team       Team?            @relation(fields: [teamId], references: [id], onDelete: Cascade)
-  owner      User?            @relation("LineupOwner", fields: [ownerId], references: [id], onDelete: Cascade)
-  author     User?            @relation("LineupAuthor", fields: [authorId], references: [id], onDelete: SetNull)
-  updatedBy  User?            @relation("LineupEditor", fields: [updatedById], references: [id], onDelete: SetNull)
-  verifiedBy User?            @relation("LineupVerifier", fields: [verifiedById], references: [id], onDelete: SetNull)
-  source     Lineup?          @relation("LineupCopies", fields: [sourceId], references: [id], onDelete: SetNull)
-  copies     Lineup[]         @relation("LineupCopies")
-  media      LineupMedia[]
-  favorites  LineupFavorite[]
-  playbooks  PlaybookLineup[]
-  strategies StrategyLineup[]
+  team          Team?            @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  owner         User?            @relation("LineupOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  author        User?            @relation("LineupAuthor", fields: [authorId], references: [id], onDelete: SetNull)
+  updatedBy     User?            @relation("LineupEditor", fields: [updatedById], references: [id], onDelete: SetNull)
+  verifiedBy    User?            @relation("LineupVerifier", fields: [verifiedById], references: [id], onDelete: SetNull)
+  source        Lineup?          @relation("LineupCopies", fields: [sourceId], references: [id], onDelete: SetNull)
+  copies        Lineup[]         @relation("LineupCopies")
+  media         LineupMedia[]
+  favorites     LineupFavorite[]
+  playbooks     PlaybookLineup[]
+  strategies    StrategyLineup[]
+  trainingItems TrainingItem[]
+  matchPrep     MatchPrepItem[]
 
   @@index([teamId, mapSlug])
   @@index([ownerId, mapSlug])
@@ -745,16 +778,439 @@ model EconomyScenario {
   createdAt   DateTime @default(now()) @map("created_at")
   updatedAt   DateTime @updatedAt @map("updated_at")
 
-  team      Team?          @relation(fields: [teamId], references: [id], onDelete: Cascade)
-  owner     User?          @relation("EconomyScenarioOwner", fields: [ownerId], references: [id], onDelete: Cascade)
-  author    User?          @relation("EconomyScenarioAuthor", fields: [authorId], references: [id], onDelete: SetNull)
-  updatedBy User?          @relation("EconomyScenarioEditor", fields: [updatedById], references: [id], onDelete: SetNull)
-  ruleSet   EconomyRuleSet @relation(fields: [ruleSetId], references: [id], onDelete: Restrict)
-  strategy  Strategy?      @relation(fields: [strategyId], references: [id], onDelete: SetNull)
+  team      Team?           @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  owner     User?           @relation("EconomyScenarioOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  author    User?           @relation("EconomyScenarioAuthor", fields: [authorId], references: [id], onDelete: SetNull)
+  updatedBy User?           @relation("EconomyScenarioEditor", fields: [updatedById], references: [id], onDelete: SetNull)
+  ruleSet   EconomyRuleSet  @relation(fields: [ruleSetId], references: [id], onDelete: Restrict)
+  strategy  Strategy?       @relation(fields: [strategyId], references: [id], onDelete: SetNull)
+  matchPrep MatchPrepItem[]
 
   @@index([teamId, updatedAt])
   @@index([ownerId, updatedAt])
   @@index([strategyId])
   @@index([ruleSetId])
   @@map("economy_scenarios")
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Training & Match Center (v0.8, ADR 0020) : données propres à Pika Tactics,
+// saisies par les utilisateurs. Aucune donnée Leetify, hormis l'identifiant
+// d'un match Leetify choisi par un utilisateur (MatchMap.leetifyGameId).
+// ─────────────────────────────────────────────────────────────────────────────
+
+enum TrainingKind {
+  PRACTICE
+  SCRIM
+}
+
+enum TrainingStatus {
+  PLANNED
+  DONE
+  CANCELLED
+}
+
+enum Availability {
+  UNKNOWN
+  AVAILABLE
+  MAYBE
+  UNAVAILABLE
+}
+
+enum Attendance {
+  PRESENT
+  LATE
+  ABSENT
+}
+
+enum TrainingItemKind {
+  STRATEGY
+  LINEUP
+  PLAYBOOK
+  EXERCISE
+  FREE
+}
+
+enum TrainingItemStatus {
+  TODO
+  DONE
+  SKIPPED
+}
+
+enum ExerciseCategory {
+  AIM
+  UTILITY
+  EXECUTE
+  RETAKE
+  DEFENSE
+  COMMUNICATION
+  ECONOMY
+  OTHER
+}
+
+enum ObjectiveMeasure {
+  CHECK
+  NUMERIC
+}
+
+enum ObjectiveStatus {
+  ACTIVE
+  ACHIEVED
+  ABANDONED
+}
+
+enum MatchFormat {
+  BO1
+  BO3
+  BO5
+}
+
+enum MatchStatus {
+  SCHEDULED
+  PLAYED
+  CANCELLED
+}
+
+enum MatchPick {
+  US
+  THEM
+  DECIDER
+}
+
+enum MatchPrepKind {
+  STRATEGY
+  PLAYBOOK
+  LINEUP
+  SCENARIO
+}
+
+/// Séance d'entraînement ou scrim d'une équipe.
+model TrainingSession {
+  id              String         @id @default(cuid())
+  teamId          String         @map("team_id")
+  kind            TrainingKind   @default(PRACTICE)
+  title           String         @db.VarChar(80)
+  /// Instant UTC (affiché dans le fuseau de chaque utilisateur).
+  startsAt        DateTime       @map("starts_at")
+  durationMinutes Int            @map("duration_minutes")
+  /// Adversaire d'un scrim (texte libre).
+  opponent        String?        @db.VarChar(64)
+  location        String?        @db.VarChar(120)
+  status          TrainingStatus @default(PLANNED)
+  goals           String?        @db.Text
+  notes           String?        @db.Text
+  /// Compte rendu après la séance.
+  report          String?        @db.Text
+  reportedAt      DateTime?      @map("reported_at")
+  /// Match préparé par la séance (même équipe).
+  matchId         String?        @map("match_id")
+  createdById     String?        @map("created_by_id")
+  updatedById     String?        @map("updated_by_id")
+  createdAt       DateTime       @default(now()) @map("created_at")
+  updatedAt       DateTime       @updatedAt @map("updated_at")
+
+  team         Team                  @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  match        Match?                @relation(fields: [matchId], references: [id], onDelete: SetNull)
+  createdBy    User?                 @relation("TrainingSessionCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  updatedBy    User?                 @relation("TrainingSessionEditor", fields: [updatedById], references: [id], onDelete: SetNull)
+  items        TrainingItem[]
+  participants TrainingParticipant[]
+  checklist    EventChecklistItem[]
+  comments     EventComment[]
+  checkpoints  ObjectiveCheckpoint[]
+
+  @@index([teamId, startsAt])
+  @@index([matchId])
+  @@index([createdById])
+  @@index([updatedById])
+  @@map("training_sessions")
+}
+
+/// Élément du plan d'une séance : ressource de l'équipe (stratégie, lineup,
+/// playbook, exercice) ou élément libre. Le titre est copié à l'ajout : il
+/// reste lisible si la ressource est supprimée (référence mise à NULL).
+model TrainingItem {
+  id              String             @id @default(cuid())
+  sessionId       String             @map("session_id")
+  position        Int
+  kind            TrainingItemKind
+  title           String             @db.VarChar(80)
+  strategyId      String?            @map("strategy_id")
+  lineupId        String?            @map("lineup_id")
+  playbookId      String?            @map("playbook_id")
+  exerciseId      String?            @map("exercise_id")
+  durationMinutes Int?               @map("duration_minutes")
+  instructions    String?            @db.VarChar(1000)
+  status          TrainingItemStatus @default(TODO)
+  /// Évaluation manuelle (1 à 5) de l'élément travaillé.
+  rating          Int?
+  ratingNote      String?            @map("rating_note") @db.VarChar(500)
+  createdAt       DateTime           @default(now()) @map("created_at")
+  updatedAt       DateTime           @updatedAt @map("updated_at")
+
+  session  TrainingSession   @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  strategy Strategy?         @relation(fields: [strategyId], references: [id], onDelete: SetNull)
+  lineup   Lineup?           @relation(fields: [lineupId], references: [id], onDelete: SetNull)
+  playbook Playbook?         @relation(fields: [playbookId], references: [id], onDelete: SetNull)
+  exercise TrainingExercise? @relation(fields: [exerciseId], references: [id], onDelete: SetNull)
+
+  @@index([sessionId, position])
+  @@index([strategyId])
+  @@index([lineupId])
+  @@index([playbookId])
+  @@index([exerciseId])
+  @@map("training_items")
+}
+
+/// Participant convoqué : disponibilité (sa réponse), présence et évaluation
+/// (saisies par l'encadrement, visibles du participant et de l'encadrement).
+model TrainingParticipant {
+  sessionId        String       @map("session_id")
+  memberId         String       @map("member_id")
+  availability     Availability @default(UNKNOWN)
+  availabilityNote String?      @map("availability_note") @db.VarChar(200)
+  respondedAt      DateTime?    @map("responded_at")
+  attendance       Attendance?
+  rating           Int?
+  feedback         String?      @db.VarChar(1000)
+  evaluatedById    String?      @map("evaluated_by_id")
+  evaluatedAt      DateTime?    @map("evaluated_at")
+
+  session     TrainingSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  member      TeamMember      @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  evaluatedBy User?           @relation("TrainingEvaluator", fields: [evaluatedById], references: [id], onDelete: SetNull)
+
+  @@id([sessionId, memberId])
+  @@index([memberId])
+  @@index([evaluatedById])
+  @@map("training_participants")
+}
+
+/// Exercice réutilisable de la bibliothèque d'une équipe.
+model TrainingExercise {
+  id              String           @id @default(cuid())
+  teamId          String           @map("team_id")
+  title           String           @db.VarChar(80)
+  description     String?          @db.Text
+  category        ExerciseCategory @default(OTHER)
+  durationMinutes Int?             @map("duration_minutes")
+  mapSlug         String?          @map("map_slug") @db.VarChar(48)
+  createdById     String?          @map("created_by_id")
+  createdAt       DateTime         @default(now()) @map("created_at")
+  updatedAt       DateTime         @updatedAt @map("updated_at")
+
+  team      Team           @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  createdBy User?          @relation("TrainingExerciseCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  items     TrainingItem[]
+
+  @@index([teamId, title])
+  @@index([createdById])
+  @@map("training_exercises")
+}
+
+/// Objectif mesurable : collectif (memberId NULL) ou individuel. Une métrique
+/// Leetify peut être citée pour en afficher la valeur actuelle (cache
+/// temporaire) ; elle n'est jamais enregistrée.
+model TeamObjective {
+  id            String           @id @default(cuid())
+  teamId        String           @map("team_id")
+  memberId      String?          @map("member_id")
+  title         String           @db.VarChar(120)
+  description   String?          @db.VarChar(1000)
+  measure       ObjectiveMeasure @default(CHECK)
+  unit          String?          @db.VarChar(24)
+  baseline      Float?
+  target        Float?
+  dueDate       DateTime?        @map("due_date") @db.Date
+  status        ObjectiveStatus  @default(ACTIVE)
+  achievedAt    DateTime?        @map("achieved_at")
+  leetifyMetric String?          @map("leetify_metric") @db.VarChar(32)
+  createdById   String?          @map("created_by_id")
+  createdAt     DateTime         @default(now()) @map("created_at")
+  updatedAt     DateTime         @updatedAt @map("updated_at")
+
+  team        Team                  @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  member      TeamMember?           @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  createdBy   User?                 @relation("TeamObjectiveCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  checkpoints ObjectiveCheckpoint[]
+
+  @@index([teamId, status])
+  @@index([memberId])
+  @@index([createdById])
+  @@map("team_objectives")
+}
+
+/// Point de suivi saisi à la main.
+model ObjectiveCheckpoint {
+  id           String   @id @default(cuid())
+  objectiveId  String   @map("objective_id")
+  value        Float?
+  note         String?  @db.VarChar(500)
+  recordedOn   DateTime @map("recorded_on") @db.Date
+  sessionId    String?  @map("session_id")
+  recordedById String?  @map("recorded_by_id")
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  objective  TeamObjective    @relation(fields: [objectiveId], references: [id], onDelete: Cascade)
+  session    TrainingSession? @relation(fields: [sessionId], references: [id], onDelete: SetNull)
+  recordedBy User?            @relation("ObjectiveCheckpointRecorder", fields: [recordedById], references: [id], onDelete: SetNull)
+
+  @@index([objectiveId, recordedOn])
+  @@index([sessionId])
+  @@index([recordedById])
+  @@map("objective_checkpoints")
+}
+
+/// Rencontre préparée par une équipe.
+model Match {
+  id           String      @id @default(cuid())
+  teamId       String      @map("team_id")
+  opponentName String      @map("opponent_name") @db.VarChar(64)
+  opponentTag  String?     @map("opponent_tag") @db.VarChar(8)
+  competition  String?     @db.VarChar(80)
+  scheduledAt  DateTime    @map("scheduled_at")
+  format       MatchFormat @default(BO1)
+  status       MatchStatus @default(SCHEDULED)
+  rosterId     String?     @map("roster_id")
+  /// Règle, pool, planification et veto réel (schéma versionné
+  /// `matchVetoSchema` de @pika-tactics/validation).
+  veto         Json
+  notes        String?     @db.Text
+  report       String?     @db.Text
+  reportedAt   DateTime?   @map("reported_at")
+  createdById  String?     @map("created_by_id")
+  updatedById  String?     @map("updated_by_id")
+  createdAt    DateTime    @default(now()) @map("created_at")
+  updatedAt    DateTime    @updatedAt @map("updated_at")
+
+  team         Team                 @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  roster       Roster?              @relation(fields: [rosterId], references: [id], onDelete: SetNull)
+  createdBy    User?                @relation("MatchCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  updatedBy    User?                @relation("MatchEditor", fields: [updatedById], references: [id], onDelete: SetNull)
+  maps         MatchMap[]
+  participants MatchParticipant[]
+  prepItems    MatchPrepItem[]
+  checklist    EventChecklistItem[]
+  comments     EventComment[]
+  trainings    TrainingSession[]
+
+  @@index([teamId, scheduledAt])
+  @@index([rosterId])
+  @@index([createdById])
+  @@index([updatedById])
+  @@map("matches")
+}
+
+/// Carte jouée : origine (veto), côté de départ, score saisi, lien facultatif
+/// vers un match Leetify (identifiant seulement, choisi par un utilisateur
+/// parmi ses propres matchs).
+model MatchMap {
+  id                String        @id @default(cuid())
+  matchId           String        @map("match_id")
+  position          Int
+  mapSlug           String        @map("map_slug") @db.VarChar(48)
+  pickedBy          MatchPick?    @map("picked_by")
+  startingSide      StrategySide? @map("starting_side")
+  scoreUs           Int?          @map("score_us")
+  scoreThem         Int?          @map("score_them")
+  notes             String?       @db.VarChar(1000)
+  leetifyGameId     String?       @map("leetify_game_id") @db.VarChar(64)
+  leetifyLinkedById String?       @map("leetify_linked_by_id")
+  createdAt         DateTime      @default(now()) @map("created_at")
+  updatedAt         DateTime      @updatedAt @map("updated_at")
+
+  match           Match @relation(fields: [matchId], references: [id], onDelete: Cascade)
+  leetifyLinkedBy User? @relation("MatchMapLeetifyLinker", fields: [leetifyLinkedById], references: [id], onDelete: SetNull)
+
+  @@unique([matchId, position])
+  @@index([leetifyLinkedById])
+  @@map("match_maps")
+}
+
+model MatchParticipant {
+  matchId          String       @map("match_id")
+  memberId         String       @map("member_id")
+  availability     Availability @default(UNKNOWN)
+  availabilityNote String?      @map("availability_note") @db.VarChar(200)
+  respondedAt      DateTime?    @map("responded_at")
+  /// Responsabilités confiées pour ce match (texte libre).
+  responsibility   String?      @db.VarChar(160)
+
+  match  Match      @relation(fields: [matchId], references: [id], onDelete: Cascade)
+  member TeamMember @relation(fields: [memberId], references: [id], onDelete: Cascade)
+
+  @@id([matchId, memberId])
+  @@index([memberId])
+  @@map("match_participants")
+}
+
+/// Préparation d'un match : stratégies, playbooks, lineups et scénarios
+/// économiques de l'équipe, par carte ou généraux.
+model MatchPrepItem {
+  id         String        @id @default(cuid())
+  matchId    String        @map("match_id")
+  position   Int
+  kind       MatchPrepKind
+  title      String        @db.VarChar(80)
+  mapSlug    String?       @map("map_slug") @db.VarChar(48)
+  strategyId String?       @map("strategy_id")
+  playbookId String?       @map("playbook_id")
+  lineupId   String?       @map("lineup_id")
+  scenarioId String?       @map("scenario_id")
+  note       String?       @db.VarChar(300)
+  createdAt  DateTime      @default(now()) @map("created_at")
+
+  match    Match            @relation(fields: [matchId], references: [id], onDelete: Cascade)
+  strategy Strategy?        @relation(fields: [strategyId], references: [id], onDelete: SetNull)
+  playbook Playbook?        @relation(fields: [playbookId], references: [id], onDelete: SetNull)
+  lineup   Lineup?          @relation(fields: [lineupId], references: [id], onDelete: SetNull)
+  scenario EconomyScenario? @relation(fields: [scenarioId], references: [id], onDelete: SetNull)
+
+  @@index([matchId, position])
+  @@index([strategyId])
+  @@index([playbookId])
+  @@index([lineupId])
+  @@index([scenarioId])
+  @@map("match_prep_items")
+}
+
+/// Checklist d'une séance ou d'un match (exactement un des deux, garanti par l'API).
+model EventChecklistItem {
+  id                String    @id @default(cuid())
+  trainingSessionId String?   @map("training_session_id")
+  matchId           String?   @map("match_id")
+  label             String    @db.VarChar(160)
+  position          Int
+  doneAt            DateTime? @map("done_at")
+  doneById          String?   @map("done_by_id")
+  createdAt         DateTime  @default(now()) @map("created_at")
+
+  trainingSession TrainingSession? @relation(fields: [trainingSessionId], references: [id], onDelete: Cascade)
+  match           Match?           @relation(fields: [matchId], references: [id], onDelete: Cascade)
+  doneBy          User?            @relation("EventChecklistChecker", fields: [doneById], references: [id], onDelete: SetNull)
+
+  @@index([trainingSessionId, position])
+  @@index([matchId, position])
+  @@index([doneById])
+  @@map("event_checklist_items")
+}
+
+/// Commentaire sur une séance ou un match (exactement un des deux, garanti par l'API).
+model EventComment {
+  id                String   @id @default(cuid())
+  trainingSessionId String?  @map("training_session_id")
+  matchId           String?  @map("match_id")
+  authorId          String   @map("author_id")
+  body              String   @db.VarChar(1000)
+  createdAt         DateTime @default(now()) @map("created_at")
+  updatedAt         DateTime @updatedAt @map("updated_at")
+
+  trainingSession TrainingSession? @relation(fields: [trainingSessionId], references: [id], onDelete: Cascade)
+  match           Match?           @relation(fields: [matchId], references: [id], onDelete: Cascade)
+  author          User             @relation("EventCommentAuthor", fields: [authorId], references: [id], onDelete: Cascade)
+
+  @@index([trainingSessionId, createdAt])
+  @@index([matchId, createdAt])
+  @@index([authorId])
+  @@map("event_comments")
 }

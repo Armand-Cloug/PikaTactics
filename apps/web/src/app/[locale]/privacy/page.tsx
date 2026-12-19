@@ -7,7 +7,15 @@ import { PublicHeader } from '@/components/layout/public-header';
 import { getCurrentUser } from '@/lib/api-server';
 import { serverConfig } from '@/lib/config';
 
-const SECTIONS = ['data', 'purposes', 'notCollected', 'retention', 'rights'] as const;
+const SECTIONS = [
+  'data',
+  'purposes',
+  'training',
+  'leetify',
+  'notCollected',
+  'retention',
+  'rights',
+] as const;
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('privacy');

@@ -126,6 +126,15 @@ jobs:
       API_INTERNAL_URL: http://127.0.0.1:4000
       COLLAB_PUBLIC_URL: ws://localhost:4100/collab
       COLLAB_INTERNAL_URL: http://127.0.0.1:4100
+      # API Leetify simulée par la suite E2E (tests/e2e/support/leetify-mock.ts) :
+      # clé fictive, aucune donnée réelle ni appel au vrai service.
+      LEETIFY_API_KEY: e2e-leetify-key-fictive
+      LEETIFY_API_BASE_URL: http://127.0.0.1:4555
+      # Toutes les requêtes de la suite (navigateur et rendu serveur) viennent de 127.0.0.1 : un
+      # seul compteur pour la limite globale par adresse, au lieu d'un par utilisateur derrière
+      # Traefik. Limite relevée pour ce job seulement ; son comportement (429, compteur par client,
+      # X-Forwarded-For non falsifiable) est vérifié par tests/integration/rate-limit.test.ts.
+      RATE_LIMIT_GLOBAL_PER_MINUTE: '3000'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

@@ -42,7 +42,10 @@ export default async function SettingsPage({ params }: { params: Promise<{ local
         <Panel>
           <PanelHeader title={t('preferencesTitle')} />
           <PanelBody>
-            <PreferencesForm initial={user.preferences} />
+            <PreferencesForm
+              initial={user.preferences}
+              timeZones={Intl.supportedValuesOf('timeZone')}
+            />
           </PanelBody>
         </Panel>
       </div>

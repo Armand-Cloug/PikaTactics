@@ -1,9 +1,10 @@
 import { Badge, Button, Panel, PanelBody, PanelHeader } from '@pika-tactics/ui';
-import { BookOpen } from 'lucide-react';
+import { BookOpen, CalendarCheck, ChartLine, Swords } from 'lucide-react';
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 import { PageContainer, PageHeader } from '@/components/layout/page-header';
+import { AgendaList } from '@/features/events/agenda-list';
 import { InvitationsPanel } from '@/features/teams/invitations-panel';
 import { MembersPanel } from '@/features/teams/members-panel';
 import { RostersPanel } from '@/features/teams/rosters-panel';
@@ -13,6 +14,7 @@ import { enterLocale } from '@/i18n/locale';
 import { Link } from '@/i18n/navigation';
 import { ApiRequestError, apiServerFetch, getCurrentUser } from '@/lib/api-server';
 import type { RosterView, TeamInvitationView, TeamMemberView, TeamSummary } from '@/lib/api-types';
+import { loadAgenda } from '@/lib/training-server';
 
 async function loadTeam(slug: string) {
   const base = `/api/v1/teams/${encodeURIComponent(slug)}`;
@@ -59,6 +61,10 @@ export default async function TeamPage({
     loadTeam(slug),
   ]);
   const me = members.find((member) => member.user.id === user?.id) ?? null;
+  const now = new Date();
+  const agenda = (await loadAgenda(now, new Date(now.getTime() + 30 * 86_400_000), team.slug))
+    .filter((event) => event.status !== 'CANCELLED')
+    .slice(0, 6);
 
   return (
     <PageContainer>
@@ -71,6 +77,12 @@ export default async function TeamPage({
             <Badge
               tone={team.myRole === 'OWNER' ? 'accent' : 'neutral'}
             >{`${t('yourRole')} : ${t(`roles.${team.myRole}`)}`}</Badge>
+            <Button asChild size="sm" variant="secondary">
+              <Link href={`/teams/${team.slug}/analytics`}>
+                <ChartLine aria-hidden />
+                {t('analytics')}
+              </Link>
+            </Button>
             {can('team.strategies.view') ? (
               <Button asChild size="sm" variant="secondary">
                 <Link href={`/playbook?space=team:${team.slug}`}>
@@ -82,6 +94,35 @@ export default async function TeamPage({
           </>
         }
       />
+
+      <Panel aria-label={t('agendaTitle')}>
+        <PanelHeader
+          title={t('agendaTitle')}
+          actions={
+            <div className="flex flex-wrap justify-end gap-2">
+              <Button asChild size="sm" variant="secondary">
+                <Link href={`/training?team=${team.slug}`}>
+                  <CalendarCheck aria-hidden />
+                  {t('trainingLink')}
+                </Link>
+              </Button>
+              <Button asChild size="sm" variant="secondary">
+                <Link href={`/matches?team=${team.slug}`}>
+                  <Swords aria-hidden />
+                  {t('matchesLink')}
+                </Link>
+              </Button>
+            </div>
+          }
+        />
+        <PanelBody className="pt-1">
+          {agenda.length === 0 ? (
+            <p className="py-3 text-sm text-fg-2">{t('agendaEmpty')}</p>
+          ) : (
+            <AgendaList events={agenda} showTeam={false} />
+          )}
+        </PanelBody>
+      </Panel>
 
       <MembersPanel
         slug={team.slug}

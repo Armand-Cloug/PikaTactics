@@ -83,6 +83,23 @@ dans .env ».
 
 Le service a besoin d'un accès sortant vers Steam (HTTPS) ; il n'ouvre aucun port.
 
+## Passer en 0.7.0 (Analytics Leetify)
+
+La migration `analytics_sharing` (une colonne, additive) est appliquée automatiquement. Sans clé,
+le module Analytics s'affiche « non configuré » et n'appelle jamais Leetify.
+
+1. Créer une clé développeur sur `https://leetify.com/app/developer` (compte du propriétaire).
+2. Sur la VM, l'ajouter au `.env` sans l'afficher ni la passer en argument de commande (elle
+   resterait dans l'historique du shell) : ouvrir le fichier avec un éditeur et renseigner
+   `LEETIFY_API_KEY=`. Ne jamais la mettre dans le dépôt, la CI ou un ticket.
+3. Relancer **Deploy preprod** (ou recréer seulement le conteneur `api`).
+4. **Administration → Leetify** : « Configurée », puis **Vérifier la clé**.
+5. Ouvrir **Analytics** avec un compte présent sur Leetify et comparer les valeurs affichées avec
+   la page Leetify du même joueur (format et unités : non vérifiables sans clé réelle,
+   [ADR 0019](../adr/0019-leetify-analytics.md)).
+
+Accès sortant HTTPS vers `api-public.cs-prod.leetify.com` nécessaire depuis le conteneur `api`.
+
 ## Vérifier
 
 ```bash

@@ -26,6 +26,7 @@ export async function loadMap(slug: string): Promise<MapDetail> {
         slug,
         name: { fr: slug, en: slug },
         kind: 'official',
+        activeDuty: false,
         background: null,
         lower: null,
         callouts: [],

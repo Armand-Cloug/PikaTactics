@@ -6,3 +6,7 @@ export * from './teams';
 export * from './users';
 export * from './lineups';
 export * from './economy';
+export * from './time';
+export * from './veto';
+export * from './training';
+export * from './matches';

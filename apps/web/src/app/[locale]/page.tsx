@@ -14,8 +14,8 @@ const ROADMAP = [
   { key: 'playbook', version: 'v0.2', available: true },
   { key: 'utilityLab', version: 'v0.5', available: true },
   { key: 'economy', version: 'v0.6', available: true },
-  { key: 'analytics', version: 'v0.7', available: false },
-  { key: 'training', version: 'v0.8', available: false },
+  { key: 'analytics', version: 'v0.7', available: true },
+  { key: 'training', version: 'v0.8', available: true },
   { key: 'community', version: 'v0.9', available: false },
 ] as const;
 

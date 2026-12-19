@@ -4,10 +4,14 @@ Plateforme web gratuite de préparation tactique pour les équipes **Counter-Str
 stuffs, économie, entraînements et suivi d'équipe, hors match. Aucune interaction avec le client du
 jeu, aucun avantage en partie.
 
-> **État : v0.1.0 « Foundations ».** Socle technique, authentification Steam, utilisateurs,
-> sessions, équipes et RBAC, design system, FR/EN, Docker, CI/CD. Les modules métier (Tactical
-> Board, Playbook, Utility Lab…) arrivent progressivement : voir [docs/ROADMAP.md](docs/ROADMAP.md)
-> et [docs/PROJECT_STATUS.md](docs/PROJECT_STATUS.md).
+> **État : v0.8.0.** Socle (authentification Steam, sessions, équipes et RBAC, FR/EN, Docker,
+> CI/CD), Tactical Board avec timeline, Briefing et collaboration en temps réel, Playbook, Utility
+> Lab, Economy Manager, Analytics (API publique Leetify), Training & Match Center (séances,
+> objectifs, matchs, veto configurable). À venir : Community & Academy (0.9). Voir [docs/ROADMAP.md](docs/ROADMAP.md) et
+> [docs/PROJECT_STATUS.md](docs/PROJECT_STATUS.md) (ce qui est réellement testé).
+>
+> Pika Tactics n'est ni affilié à Valve ni à Leetify. Données de statistiques fournies par
+> [Leetify](https://leetify.com/) via son API publique.
 
 ## Stack
 
@@ -17,7 +21,7 @@ jeu, aucun avantage en partie.
 | Web              | Next.js 16 (App Router, `proxy.ts`), React 19, Tailwind 4, Radix, next-intl |
 | API              | Fastify 5, Zod 4 (validation + OpenAPI 3.1), pino                           |
 | Données          | MariaDB 11.4, Prisma 7 (adaptateur MariaDB), Redis 8                        |
-| Collaboration    | Hocuspocus / Yjs (squelette sécurisé, documents à partir de v0.4)           |
+| Collaboration    | Hocuspocus / Yjs (édition à plusieurs, présence, Briefing piloté)           |
 | Authentification | Steam OpenID 2.0 uniquement, sessions serveur                               |
 | Tests            | Vitest (unitaires, intégration), Playwright (E2E)                           |
 | Livraison        | Docker multi-étapes, GHCR, GitHub Actions, Traefik existant                 |
@@ -57,11 +61,14 @@ Guide complet : [docs/deployment/local-development.md](docs/deployment/local-dev
 ```
 apps/
   web/            Next.js : pages publiques, espace connecté, administration
-  api/            Fastify : auth Steam, sessions, utilisateurs, équipes, admin, CLI
-  collaboration/  Hocuspocus : WebSocket authentifié (squelette v0.1)
-  map-extractor/  Extraction des radars depuis les fichiers de CS2 (Steam anonyme, ADR 0012)
+  api/            Fastify : auth Steam, équipes, stratégies, lineups, économie, Leetify, admin, CLI
+  collaboration/  Hocuspocus : édition à plusieurs authentifiée (Yjs)
+  map-extractor/  Extraction des radars et de l'économie depuis les fichiers de CS2 (ADR 0012)
 packages/
   database/       Schéma Prisma, migrations, client, image de migration
+  tactical-engine/ Document tactique, commandes, timeline, liaison Yjs
+  economy-engine/ Moteur économique CS2 (achats, rounds, prévisions)
+  cs2-data/       Carte fictive de test, référentiels partagés
   types/          Rôles, permissions (RBAC), constantes partagées
   validation/     Schémas Zod partagés web/API
   ui/             Design system (tokens, composants accessibles)

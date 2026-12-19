@@ -14,6 +14,24 @@ import type {
   TeamPermission,
   TeamRole,
 } from '@pika-tactics/types';
+import type {
+  Attendance,
+  Availability,
+  ExerciseCategory,
+  LeetifyObjectiveMetric,
+  MatchFormat,
+  MatchPick,
+  MatchPrepKind,
+  MatchSide,
+  MatchStatus,
+  MatchVeto,
+  ObjectiveMeasure,
+  ObjectiveStatus,
+  TrainingItemKind,
+  TrainingItemStatus,
+  TrainingKind,
+  TrainingStatus,
+} from '@pika-tactics/validation';
 
 /** Formes renvoyées par l'API (miroir des schémas de réponse Fastify). */
 export interface CurrentUser {
@@ -31,6 +49,8 @@ export interface CurrentUser {
     locale: Locale;
     profileVisibility: 'PUBLIC' | 'TEAMS' | 'PRIVATE';
     reducedMotion: boolean;
+    shareLeetifyWithTeams: boolean;
+    timeZone: string;
   };
 }
 
@@ -135,6 +155,7 @@ export interface MapSummary {
   slug: string;
   name: Localized;
   kind: 'fictional' | 'official';
+  activeDuty: boolean;
   background: { url: string; width: number; height: number } | null;
 }
 
@@ -210,6 +231,7 @@ export interface AdminMap {
   slug: string;
   name: string;
   active: boolean;
+  activeDuty: boolean;
   background: { url: string; mime: string; width: number; height: number; bytes: number } | null;
   sourcePath: string | null;
   lowerSourcePath: string | null;
@@ -386,3 +408,558 @@ export interface EconomyScenarioDetail extends EconomyScenarioSummary {
   document: ScenarioDocument;
   permissions: { edit: boolean; delete: boolean };
 }
+
+/* ------------------------------------------------------------------ */
+/* Analytics (Leetify, v0.7) : métriques telles que fournies par       */
+/* l'API publique Leetify, jamais renommées ni recalculées.             */
+/* ------------------------------------------------------------------ */
+
+export type Metric = number | null | undefined;
+
+export const LEETIFY_RATING_KEYS = [
+  'aim',
+  'positioning',
+  'utility',
+  'clutch',
+  'opening',
+  'ct_leetify',
+  't_leetify',
+] as const;
+export type LeetifyRatingKey = (typeof LEETIFY_RATING_KEYS)[number];
+
+export const LEETIFY_RANK_KEYS = [
+  'premier',
+  'leetify',
+  'faceit',
+  'faceit_elo',
+  'wingman',
+  'renown',
+] as const;
+export type LeetifyRankKey = (typeof LEETIFY_RANK_KEYS)[number];
+
+export type LeetifyProfileStatKey =
+  | 'accuracy_enemy_spotted'
+  | 'accuracy_head'
+  | 'counter_strafing_good_shots_ratio'
+  | 'ct_opening_aggression_success_rate'
+  | 'ct_opening_duel_success_percentage'
+  | 'flashbang_hit_foe_avg_duration'
+  | 'flashbang_hit_foe_per_flashbang'
+  | 'flashbang_hit_friend_per_flashbang'
+  | 'flashbang_leading_to_kill'
+  | 'flashbang_thrown'
+  | 'he_foes_damage_avg'
+  | 'he_friends_damage_avg'
+  | 'preaim'
+  | 'reaction_time_ms'
+  | 'spray_accuracy'
+  | 't_opening_aggression_success_rate'
+  | 't_opening_duel_success_percentage'
+  | 'traded_deaths_success_percentage'
+  | 'trade_kill_opportunities_per_round'
+  | 'trade_kills_success_percentage'
+  | 'utility_on_death_avg';
+
+export type LeetifyPlayerStatKey =
+  | 'mvps'
+  | 'preaim'
+  | 'reaction_time'
+  | 'accuracy'
+  | 'accuracy_enemy_spotted'
+  | 'accuracy_head'
+  | 'shots_fired_enemy_spotted'
+  | 'shots_fired'
+  | 'shots_hit_enemy_spotted'
+  | 'shots_hit_friend'
+  | 'shots_hit_friend_head'
+  | 'shots_hit_foe'
+  | 'shots_hit_foe_head'
+  | 'utility_on_death_avg'
+  | 'he_foes_damage_avg'
+  | 'he_friends_damage_avg'
+  | 'he_thrown'
+  | 'molotov_thrown'
+  | 'smoke_thrown'
+  | 'counter_strafing_shots_all'
+  | 'counter_strafing_shots_bad'
+  | 'counter_strafing_shots_good'
+  | 'counter_strafing_shots_good_ratio'
+  | 'flashbang_hit_foe'
+  | 'flashbang_leading_to_kill'
+  | 'flashbang_hit_foe_avg_duration'
+  | 'flashbang_hit_friend'
+  | 'flashbang_thrown'
+  | 'flash_assist'
+  | 'score'
+  | 'initial_team_number'
+  | 'spray_accuracy'
+  | 'total_kills'
+  | 'total_deaths'
+  | 'kd_ratio'
+  | 'rounds_survived'
+  | 'rounds_survived_percentage'
+  | 'dpr'
+  | 'total_assists'
+  | 'total_damage'
+  | 'leetify_rating'
+  | 'ct_leetify_rating'
+  | 't_leetify_rating'
+  | 'multi1k'
+  | 'multi2k'
+  | 'multi3k'
+  | 'multi4k'
+  | 'multi5k'
+  | 'rounds_count'
+  | 'rounds_won'
+  | 'rounds_lost'
+  | 'total_hs_kills'
+  | 'trade_kill_opportunities'
+  | 'trade_kill_attempts'
+  | 'trade_kills_succeed'
+  | 'trade_kill_attempts_percentage'
+  | 'trade_kills_success_percentage'
+  | 'trade_kill_opportunities_per_round'
+  | 'traded_death_opportunities'
+  | 'traded_death_attempts'
+  | 'traded_deaths_succeed'
+  | 'traded_death_attempts_percentage'
+  | 'traded_deaths_success_percentage'
+  | 'traded_deaths_opportunities_per_round';
+
+export interface LeetifyRecentMatch {
+  id: string;
+  finished_at?: string | null;
+  data_source?: string | null;
+  outcome?: string | null;
+  rank?: Metric;
+  rank_type?: string | null;
+  map_name?: string | null;
+  leetify_rating?: Metric;
+  score?: Metric[];
+  preaim?: Metric;
+  reaction_time_ms?: Metric;
+  accuracy_enemy_spotted?: Metric;
+  accuracy_head?: Metric;
+  spray_accuracy?: Metric;
+}
+
+export interface LeetifyProfile {
+  privacy_mode?: string | null;
+  winrate?: Metric;
+  total_matches?: Metric;
+  first_match_date?: string | null;
+  name?: string | null;
+  steam64_id: string;
+  id?: string | null;
+  ranks?:
+    | ({ [K in LeetifyRankKey]?: Metric } & {
+        competitive?: { map_name: string; rank?: Metric }[];
+      })
+    | null;
+  rating?: { [K in LeetifyRatingKey]?: Metric } | null;
+  stats?: { [K in LeetifyProfileStatKey]?: Metric } | null;
+  recent_matches?: LeetifyRecentMatch[];
+}
+
+export type LeetifyPlayerStats = { [K in LeetifyPlayerStatKey]?: Metric } & {
+  steam64_id: string;
+  name?: string | null;
+};
+
+export interface LeetifyTeamScore {
+  team_number?: Metric;
+  score?: Metric;
+}
+
+export interface LeetifyMatch {
+  id: string;
+  finished_at?: string | null;
+  data_source?: string | null;
+  map_name?: string | null;
+  has_banned_player?: boolean | null;
+  team_scores?: LeetifyTeamScore[];
+  stats?: LeetifyPlayerStats[];
+}
+
+export type LeetifyCompactMatch = Omit<LeetifyMatch, 'stats'> & {
+  player: LeetifyPlayerStats | null;
+};
+
+export interface AnalyticsSubject {
+  userId: string;
+  steamId64: string;
+  name: string;
+  avatarUrl: string | null;
+  self: boolean;
+}
+
+export interface LeetifySource {
+  provider: 'leetify';
+  fetchedAt: string;
+  expiresAt: string;
+}
+
+export interface AnalyticsProfileResponse {
+  subject: AnalyticsSubject;
+  source: LeetifySource;
+  profile: LeetifyProfile;
+}
+
+export interface AnalyticsMatchesResponse {
+  subject: AnalyticsSubject;
+  source: LeetifySource;
+  matches: LeetifyCompactMatch[];
+}
+
+export interface AnalyticsMatchResponse {
+  subject: AnalyticsSubject;
+  source: LeetifySource;
+  match: LeetifyMatch;
+}
+
+export interface TeamMemberAnalytics {
+  user: { id: string; name: string; avatarUrl: string | null };
+  self: boolean;
+  status: 'ok' | 'not_shared' | 'no_data' | 'unavailable';
+  summary: {
+    name?: string | null;
+    steam64Id: string;
+    winrate?: Metric;
+    totalMatches?: Metric;
+    ranks: { [K in LeetifyRankKey]?: Metric } | null;
+    rating: { [K in LeetifyRatingKey]?: Metric } | null;
+    fetchedAt: string;
+    expiresAt: string;
+  } | null;
+}
+
+export interface TeamAnalyticsResponse {
+  configured: boolean;
+  members: TeamMemberAnalytics[];
+  truncated: boolean;
+}
+
+export const LEETIFY_USAGE_COUNTERS = [
+  'calls',
+  'cacheHits',
+  'success',
+  'notFound',
+  'rateLimited',
+  'budgetRefused',
+  'failures',
+  'invalid',
+] as const;
+export type LeetifyUsageCounter = (typeof LEETIFY_USAGE_COUNTERS)[number];
+
+export interface LeetifyAdminStatus {
+  configured: boolean;
+  limits: {
+    perMinute: number;
+    perDay: number;
+    profileTtlSeconds: number;
+    matchTtlSeconds: number;
+    timeoutMs: number;
+    host: string;
+  };
+  budget: { minuteUsed: number; dayUsed: number };
+  cooldownUntil: string | null;
+  breakerOpenUntil: string | null;
+  lastError: { reason: string; status: number | null; at: string } | null;
+  usage: ({ day: string } & Record<LeetifyUsageCounter, number>)[];
+  cachedEntries: number;
+}
+
+/* ---------- Training & Match Center (v0.8) ---------- */
+
+export interface PersonRef {
+  id: string;
+  name: string;
+  avatarUrl: string | null;
+}
+
+export interface TeamRef {
+  slug: string;
+  name: string;
+  tag: string | null;
+}
+
+export interface AvailabilityCounts {
+  participants: number;
+  available: number;
+  maybe: number;
+  unavailable: number;
+}
+
+export interface ChecklistItemView {
+  id: string;
+  label: string;
+  position: number;
+  done: boolean;
+  doneAt: string | null;
+  doneBy: PersonRef | null;
+}
+
+export interface EventCommentView {
+  id: string;
+  body: string;
+  author: PersonRef;
+  createdAt: string;
+  edited: boolean;
+  canEdit: boolean;
+  canDelete: boolean;
+}
+
+export interface TrainingSessionSummary {
+  id: string;
+  team: TeamRef;
+  kind: TrainingKind;
+  title: string;
+  startsAt: string;
+  endsAt: string;
+  durationMinutes: number;
+  opponent: string | null;
+  location: string | null;
+  status: TrainingStatus;
+  match: { id: string; opponentName: string; scheduledAt: string } | null;
+  availability: AvailabilityCounts;
+  items: { total: number; done: number };
+  myAvailability: Availability | null;
+  updatedAt: string;
+}
+
+export interface TrainingItemView {
+  id: string;
+  position: number;
+  kind: TrainingItemKind;
+  title: string;
+  strategy: { id: string; title: string; mapSlug: string; side: 'T' | 'CT' } | null;
+  lineup: { id: string; title: string; mapSlug: string; grenade: string } | null;
+  playbook: { id: string; title: string } | null;
+  exercise: { id: string; title: string; category: ExerciseCategory } | null;
+  restricted: boolean;
+  durationMinutes: number | null;
+  instructions: string | null;
+  status: TrainingItemStatus;
+  rating: number | null;
+  ratingNote: string | null;
+}
+
+export interface TrainingParticipantView {
+  member: TeamMemberView;
+  availability: Availability;
+  availabilityNote: string | null;
+  respondedAt: string | null;
+  evaluation: {
+    attendance: Attendance | null;
+    rating: number | null;
+    feedback: string | null;
+    evaluatedAt: string | null;
+    evaluatedBy: PersonRef | null;
+  } | null;
+}
+
+export interface TrainingSessionDetail extends TrainingSessionSummary {
+  goals: string | null;
+  notes: string | null;
+  report: string | null;
+  reportedAt: string | null;
+  createdBy: PersonRef | null;
+  updatedBy: PersonRef | null;
+  createdAt: string;
+  plan: TrainingItemView[];
+  participants: TrainingParticipantView[];
+  checklist: ChecklistItemView[];
+  comments: EventCommentView[];
+  canManage: boolean;
+  myMemberId: string;
+}
+
+export interface TrainingExerciseView {
+  id: string;
+  title: string;
+  description: string | null;
+  category: ExerciseCategory;
+  durationMinutes: number | null;
+  mapSlug: string | null;
+  usage: number;
+  createdBy: PersonRef | null;
+  updatedAt: string;
+}
+
+export interface ObjectiveView {
+  id: string;
+  scope: 'TEAM' | 'INDIVIDUAL';
+  member: TeamMemberView | null;
+  title: string;
+  description: string | null;
+  measure: ObjectiveMeasure;
+  unit: string | null;
+  baseline: number | null;
+  target: number | null;
+  dueDate: string | null;
+  status: ObjectiveStatus;
+  achievedAt: string | null;
+  leetifyMetric: LeetifyObjectiveMetric | null;
+  current: { value: number; recordedOn: string } | null;
+  progress: number | null;
+  checkpointCount: number;
+  createdBy: PersonRef | null;
+  updatedAt: string;
+  canEdit: boolean;
+}
+
+export interface ObjectiveCheckpointView {
+  id: string;
+  value: number | null;
+  note: string | null;
+  recordedOn: string;
+  session: { id: string; title: string } | null;
+  recordedBy: PersonRef | null;
+  createdAt: string;
+}
+
+export interface ObjectiveDetail extends ObjectiveView {
+  checkpoints: ObjectiveCheckpointView[];
+}
+
+export interface RatingAverage {
+  value: number | null;
+  count: number;
+}
+
+export interface TeamProgress {
+  window: { from: string; to: string };
+  sessions: { planned: number; done: number; cancelled: number };
+  months: { month: string; done: number }[];
+  plan: { total: number; done: number; skipped: number };
+  strategies: { strategyId: string | null; title: string; worked: number; rating: RatingAverage }[];
+  attendance: { recorded: number; present: number; late: number; absent: number } | null;
+  objectives: { active: number; achieved: number; abandoned: number };
+}
+
+export interface MemberProgress {
+  window: { from: string; to: string };
+  member: TeamMemberView;
+  attendance: {
+    invited: number;
+    present: number;
+    late: number;
+    absent: number;
+    unrecorded: number;
+  };
+  availability: {
+    answered: number;
+    available: number;
+    maybe: number;
+    unavailable: number;
+    unknown: number;
+  };
+  rating: RatingAverage;
+  evaluations: {
+    session: { id: string; title: string; startsAt: string; kind: TrainingKind };
+    attendance: Attendance | null;
+    rating: number | null;
+    feedback: string | null;
+  }[];
+  objectives: ObjectiveView[];
+}
+
+export interface MatchSummaryMap {
+  mapSlug: string;
+  pickedBy: MatchPick | null;
+  scoreUs: number | null;
+  scoreThem: number | null;
+}
+
+export interface MatchSummary {
+  id: string;
+  team: TeamRef;
+  opponentName: string;
+  opponentTag: string | null;
+  competition: string | null;
+  scheduledAt: string;
+  format: MatchFormat;
+  status: MatchStatus;
+  maps: MatchSummaryMap[];
+  series: { us: number; them: number };
+  availability: AvailabilityCounts;
+  myAvailability: Availability | null;
+  updatedAt: string;
+}
+
+export interface MatchMapView extends MatchSummaryMap {
+  id: string;
+  position: number;
+  startingSide: MatchSide | null;
+  notes: string | null;
+  leetify: { gameId: string; linkedBy: PersonRef | null; canUnlink: boolean } | null;
+}
+
+export interface MatchPrepItemView {
+  id: string;
+  position: number;
+  kind: MatchPrepKind;
+  title: string;
+  mapSlug: string | null;
+  refId: string | null;
+  restricted: boolean;
+  note: string | null;
+}
+
+export interface VetoIssueView {
+  code: string;
+  expected?: number;
+  actual?: number;
+  maps?: string[];
+  index?: number;
+  reason?: string;
+}
+
+export interface MatchDetail extends MatchSummary {
+  roster: { id: string; name: string } | null;
+  notes: string | null;
+  report: string | null;
+  reportedAt: string | null;
+  createdBy: PersonRef | null;
+  updatedBy: PersonRef | null;
+  createdAt: string;
+  veto: MatchVeto;
+  vetoIssues: VetoIssueView[];
+  maps: MatchMapView[];
+  participants: {
+    member: TeamMemberView;
+    availability: Availability;
+    availabilityNote: string | null;
+    respondedAt: string | null;
+    responsibility: string | null;
+  }[];
+  prep: MatchPrepItemView[];
+  checklist: ChecklistItemView[];
+  comments: EventCommentView[];
+  trainings: { id: string; title: string; startsAt: string; status: TrainingStatus }[];
+  canManage: boolean;
+  myMemberId: string;
+}
+
+export type AgendaEvent =
+  | {
+      type: 'TRAINING';
+      id: string;
+      team: TeamRef;
+      title: string;
+      kind: TrainingKind;
+      startsAt: string;
+      endsAt: string;
+      status: TrainingStatus;
+      myAvailability: Availability | null;
+    }
+  | {
+      type: 'MATCH';
+      id: string;
+      team: TeamRef;
+      title: string;
+      format: MatchFormat;
+      startsAt: string;
+      status: MatchStatus;
+      myAvailability: Availability | null;
+    };

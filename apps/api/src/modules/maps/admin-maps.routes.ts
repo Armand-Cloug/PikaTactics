@@ -24,6 +24,7 @@ export const adminMapSchema = z.object({
   slug: z.string(),
   name: z.string(),
   active: z.boolean(),
+  activeDuty: z.boolean(),
   background: z
     .object({
       url: z.string(),
@@ -62,6 +63,7 @@ function toAdminMap(map: GameMapRow, usage: MapUsage) {
     slug: map.slug,
     name: map.name,
     active: map.active,
+    activeDuty: map.activeDuty,
     background:
       url && map.backgroundMime && map.backgroundWidth && map.backgroundHeight
         ? {
@@ -250,6 +252,7 @@ export async function adminMapsRoutes(fastify: FastifyInstance): Promise<void> {
             ...(calibrationChanged ? nextLayout() : {}),
             ...(body.name !== undefined ? { name: body.name } : {}),
             ...(body.active !== undefined ? { active: body.active } : {}),
+            ...(body.activeDuty !== undefined ? { activeDuty: body.activeDuty } : {}),
             ...(body.callouts !== undefined ? { callouts: body.callouts } : {}),
             ...(body.sourcePath !== undefined ? { sourcePath: body.sourcePath } : {}),
             ...(body.gameBuild !== undefined ? { gameBuild: body.gameBuild || null } : {}),

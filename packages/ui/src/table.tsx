@@ -3,7 +3,8 @@ import { cn } from './cn';
 
 export function Table({ className, ...props }: ComponentProps<'table'>) {
   return (
-    <div className="w-full overflow-x-auto">
+    // `relative` : les descendants positionnés (textes sr-only) restent dans la zone défilante.
+    <div className="relative w-full overflow-x-auto">
       <table className={cn('w-full border-collapse text-left text-sm', className)} {...props} />
     </div>
   );

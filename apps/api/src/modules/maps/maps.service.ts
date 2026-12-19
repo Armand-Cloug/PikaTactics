@@ -22,6 +22,8 @@ export const mapSummarySchema = z.object({
   slug: z.string(),
   name: localized,
   kind: z.enum(['fictional', 'official']),
+  /** Pool Active Duty défini par l'administration (v0.8) ; toujours faux pour une carte fictive. */
+  activeDuty: z.boolean(),
   background: z
     .object({ url: z.string(), width: z.number().int(), height: z.number().int() })
     .nullable(),
@@ -96,6 +98,7 @@ function builtInDetail(map: MapDefinition): MapDetail {
     slug: map.id,
     name: map.name,
     kind: map.kind === 'fictional' ? 'fictional' : 'official',
+    activeDuty: false,
     background: null,
     lower: null,
     callouts: map.callouts.map((callout) => ({
@@ -130,6 +133,7 @@ function gameMapSummary(map: GameMap): MapSummary {
     slug: map.slug,
     name: { fr: map.name, en: map.name },
     kind: 'official',
+    activeDuty: map.activeDuty,
     background:
       url && map.backgroundWidth && map.backgroundHeight
         ? { url, width: map.backgroundWidth, height: map.backgroundHeight }
@@ -172,7 +176,13 @@ export async function listUsableMaps(db: Database): Promise<MapSummary[]> {
 }
 
 function toSummary(detail: MapDetail): MapSummary {
-  return { slug: detail.slug, name: detail.name, kind: detail.kind, background: detail.background };
+  return {
+    slug: detail.slug,
+    name: detail.name,
+    kind: detail.kind,
+    activeDuty: detail.activeDuty,
+    background: detail.background,
+  };
 }
 
 export async function findUsableMap(db: Database, slug: string): Promise<MapDetail | null> {

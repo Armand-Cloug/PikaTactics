@@ -62,7 +62,7 @@ export async function usersRoutes(fastify: FastifyInstance): Promise<void> {
     },
     async (request) => {
       const auth = requireAuth(request);
-      await updatePreferences(app.db, auth.user.id, request.body);
+      await updatePreferences(app.db, auth.user.id, request.body, request.id);
       return getCurrentUser(app.db, auth.user.id);
     },
   );
@@ -99,6 +99,8 @@ export async function usersRoutes(fastify: FastifyInstance): Promise<void> {
     async (request, reply) => {
       const auth = requireAuth(request);
       const mediaKeys = await deleteAccount(app.db, auth.user.id, request.id);
+      // Cache Leetify temporaire du compte supprimé : effacé immédiatement.
+      await app.leetify.forgetPlayer(auth.user.steamId64);
       await removeMediaFiles(lineupMediaStore(app.env.ASSETS_DIR), mediaKeys, request.log);
       clearSessionCookie(app, reply);
       app.collab.revalidate();

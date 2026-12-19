@@ -9,6 +9,8 @@ export class Metrics {
   rateLimited = 0;
   authFailures = 0;
   logins = 0;
+  /** Appels sortants vers Leetify (aucune donnée de réponse, seulement des compteurs). */
+  readonly leetify = { calls: 0, cacheHits: 0, failures: 0, rateLimited: 0 };
 
   record(statusCode: number, durationMs: number): void {
     const key = `${Math.floor(statusCode / 100)}xx`;
@@ -33,6 +35,7 @@ export class Metrics {
       rateLimited: this.rateLimited,
       authFailures: this.authFailures,
       logins: this.logins,
+      leetify: { ...this.leetify },
       memory: { rssBytes: memory.rss, heapUsedBytes: memory.heapUsed },
     };
   }

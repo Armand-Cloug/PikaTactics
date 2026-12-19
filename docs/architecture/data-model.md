@@ -1,4 +1,4 @@
-# Modèle de données (v0.6.0)
+# Modèle de données (v0.8.0)
 
 Source de vérité : `packages/database/prisma/schema.prisma`. Tables en `snake_case`, identifiants
 `cuid`, dates en UTC, jeu de caractères `utf8mb4`.
@@ -6,7 +6,7 @@ Source de vérité : `packages/database/prisma/schema.prisma`. Tables en `snake_
 | Modèle                | Table                    | Rôle                                                                 |
 | --------------------- | ------------------------ | -------------------------------------------------------------------- |
 | `User`                | `users`                  | Compte identifié par `steamId64` (chaîne unique, 17 chiffres)        |
-| `UserPreference`      | `user_preferences`       | Langue, visibilité du profil, réduction des animations               |
+| `UserPreference`      | `user_preferences`       | Langue, fuseau, visibilité, animations, partage Leetify              |
 | `Session`             | `sessions`               | Session serveur : **hachage** HMAC du jeton, jamais le jeton         |
 | `AuditLog`            | `audit_logs`             | Actions sensibles (acteur nullable : anonymisé à la suppression)     |
 | `Team`                | `teams`                  | Équipe (`slug` unique, nom, tag, description)                        |
@@ -29,6 +29,18 @@ Source de vérité : `packages/database/prisma/schema.prisma`. Tables en `snake_
 | `StrategyLineup`      | `strategy_lineups`       | Lineups utilisées par une stratégie, dérivées du document (0.5)      |
 | `EconomyRuleSet`      | `economy_rule_sets`      | Version du référentiel économique extraite du jeu (0.6)              |
 | `EconomyScenario`     | `economy_scenarios`      | Scénario d'achat d'un espace : document JSON, révision (0.6)         |
+| `TrainingSession`     | `training_sessions`      | Séance ou scrim d'une équipe : horaires, statut, compte rendu (0.8)  |
+| `TrainingItem`        | `training_items`         | Élément ordonné du plan : ressource, durée, statut, note 1–5 (0.8)   |
+| `TrainingParticipant` | `training_participants`  | Convocation : disponibilité, présence, note et retour (0.8)          |
+| `TrainingExercise`    | `training_exercises`     | Exercice réutilisable d'une équipe (0.8)                             |
+| `TeamObjective`       | `team_objectives`        | Objectif collectif ou individuel mesurable (0.8)                     |
+| `ObjectiveCheckpoint` | `objective_checkpoints`  | Point de suivi saisi à la main (0.8)                                 |
+| `Match`               | `matches`                | Match : adversaire, format, veto JSON, notes, compte rendu (0.8)     |
+| `MatchMap`            | `match_maps`             | Carte jouée : origine, côté, scores, identifiant Leetify lié (0.8)   |
+| `MatchParticipant`    | `match_participants`     | Roster du match : disponibilité, responsabilité (0.8)                |
+| `MatchPrepItem`       | `match_prep_items`       | Ressource de préparation, par carte ou générale (0.8)                |
+| `EventChecklistItem`  | `event_checklist_items`  | Point de checklist d'une séance ou d'un match (0.8)                  |
+| `EventComment`        | `event_comments`         | Message de discussion d'une séance ou d'un match (0.8)               |
 
 ## Points clés
 
@@ -133,19 +145,45 @@ Source de vérité : `packages/database/prisma/schema.prisma`. Tables en `snake_
   `strategy_id` (`NULL` si la stratégie est supprimée), titre, description, `document` (JSON
   versionné), `revision`. Export personnel : scénarios personnels et scénarios d'équipe écrits.
 
+- **Analytics** (0.7.0, [ADR 0019](../adr/0019-leetify-analytics.md)) :
+  `user_preferences.share_leetify_with_teams` (booléen, `false` par défaut) : consentement, donnée
+  Pika Tactics, changement journalisé (`user.analytics.sharing`), inclus dans l'export. **Aucune
+  donnée Leetify en base** : profils, matchs et statistiques ne vivent que dans le cache Redis
+  temporaire (≤ 8 h, sans persistance) ; aucune table d'historique ni de copie.
+
+- **Training & Match Center** (0.8.0, [ADR 0020](../adr/0020-training-and-match-center.md)) :
+  tout est rattaché à `teamId` et supprimé avec l'équipe ; `createdById` / `updatedById` /
+  `evaluatedById` / `recordedById` passent à `NULL` si le compte est supprimé. Instants en UTC ;
+  `user_preferences.time_zone` (IANA, `Europe/Paris` par défaut) ne sert qu'à l'affichage et à la
+  saisie. `training_sessions.match_id` : match préparé (`NULL` s'il est supprimé). Les éléments de
+  plan et de préparation référencent une stratégie, une lineup, un playbook, un exercice ou un
+  scénario **de la même équipe** (vérifié par l'API, `NULL` si la ressource est supprimée) et
+  copient son titre. Participants : clé `(sessionId|matchId, memberId)`, supprimés avec le membre
+  d'équipe ; présence, note (1–5) et retour ne sont renvoyés qu'au joueur concerné et à
+  l'encadrement. `team_objectives.member_id` (`NULL` : collectif) ; `leetify_metric` ne contient
+  que le **nom** d'une métrique de référence, jamais de valeur. `matches.veto` : JSON versionné
+  (`rule`, `pool`, `starter`, `plan`, `result`) validé par `@pika-tactics/validation`.
+  `match_maps.leetify_game_id` : identifiant du match Leetify lié par `leetify_linked_by_id`
+  (aucune statistique copiée). `event_checklist_items` et `event_comments` portent soit
+  `training_session_id`, soit `match_id`. `game_maps.active_duty` (booléen) : pool Active Duty
+  défini par l'administration. Export personnel : participations (séances et matchs), objectifs
+  individuels et leurs points, commentaires.
+
 ## Migrations
 
-| Migration                                  | Contenu                                                      |
-| ------------------------------------------ | ------------------------------------------------------------ |
-| `20261217144555_init_users_sessions_teams` | Utilisateurs, préférences, sessions, audit, équipes, membres |
-| `20261217192454_tactical_board`            | Cartes importées (`game_maps`), stratégies (`strategies`)    |
-| `20261217212827_map_extraction_jobs`       | Extractions des radars (`map_extraction_jobs`), 0.2.1        |
-| `20261218133715_strategy_versions`         | Versions nommées (`strategy_versions`), 0.3.0                |
-| `20261218134407_map_lower_level`           | Étage inférieur des cartes (`game_maps.lower_*`), 0.3.0      |
-| `20261218143339_teams_rosters_playbooks`   | Invitations, rosters, playbooks, 0.4.0-alpha.1               |
-| `20261218153850_collaboration`             | Époque, état collaboratif, commentaires, 0.4.0 (additive)    |
-| `20261218192816_utility_lab`               | Lineups, captures, favoris, liens, version des cartes, 0.5.0 |
-| `20261218204635_economy_manager`           | Référentiel économique, scénarios, type d'extraction, 0.6.0  |
+| Migration                                  | Contenu                                                            |
+| ------------------------------------------ | ------------------------------------------------------------------ |
+| `20261217144555_init_users_sessions_teams` | Utilisateurs, préférences, sessions, audit, équipes, membres       |
+| `20261217192454_tactical_board`            | Cartes importées (`game_maps`), stratégies (`strategies`)          |
+| `20261217212827_map_extraction_jobs`       | Extractions des radars (`map_extraction_jobs`), 0.2.1              |
+| `20261218133715_strategy_versions`         | Versions nommées (`strategy_versions`), 0.3.0                      |
+| `20261218134407_map_lower_level`           | Étage inférieur des cartes (`game_maps.lower_*`), 0.3.0            |
+| `20261218143339_teams_rosters_playbooks`   | Invitations, rosters, playbooks, 0.4.0-alpha.1                     |
+| `20261218153850_collaboration`             | Époque, état collaboratif, commentaires, 0.4.0 (additive)          |
+| `20261218192816_utility_lab`               | Lineups, captures, favoris, liens, version des cartes, 0.5.0       |
+| `20261218204635_economy_manager`           | Référentiel économique, scénarios, type d'extraction, 0.6.0        |
+| `20261219011204_analytics_sharing`         | Consentement de partage Leetify (`user_preferences`), 0.7.0        |
+| `20261219042715_training_match_center`     | Séances, objectifs, matchs, checklists, Active Duty, fuseau, 0.8.0 |
 
 Règles :
 
@@ -157,4 +195,5 @@ Règles :
 
 ## Données à venir (non créées)
 
-Entraînements et matchs (v0.8), publications communautaires (v0.9). Les données Leetify (v0.7) **ne seront jamais stockées en base**.
+Publications communautaires et académie (v0.9). Les données Leetify (v0.7) **ne seront jamais
+stockées en base** ; seul l'identifiant d'un match lié par un membre l'est (v0.8).

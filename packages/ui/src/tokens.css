@@ -31,6 +31,8 @@
   --color-danger: #ef4444;
   --color-violet: #8b5cf6;
   --color-info: #38bdf8;
+  /* Rose Leetify (#F84982), imposé par Leetify pour les liens « View on Leetify ». */
+  --color-leetify: #f84982;
 
   /* Typographies (fichiers locaux, licences OFL — voir docs/design) */
   --font-display: 'Barlow Condensed', 'Arial Narrow', Arial, sans-serif;

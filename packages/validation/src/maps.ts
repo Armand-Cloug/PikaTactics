@@ -80,6 +80,8 @@ export const updateGameMapSchema = z
   .object({
     name: safeText(2, 48).optional(),
     active: z.boolean().optional(),
+    /** Pool Active Duty (v0.8) : pool de veto proposé par défaut, défini par l'administration. */
+    activeDuty: z.boolean().optional(),
     callouts: mapCalloutsSchema.optional(),
     ...provenanceFields,
     ...calibrationFields,

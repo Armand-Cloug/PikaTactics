@@ -45,7 +45,7 @@ rôles ni bannissement), `ADMIN` (toutes les permissions de plateforme). Matrice
 | `METRICS_TOKEN`                   | `.env` serveur (facultatif)                             | Mettre à jour le collecteur                           |
 | `DB_PASSWORD`, `DB_ROOT_PASSWORD` | `.env` serveur                                          | Procédure manuelle MariaDB (`ALTER USER`) puis `.env` |
 | `STEAM_WEB_API_KEY`               | `.env` serveur (facultatif)                             | Régénérer sur steamcommunity.com/dev                  |
-| `LEETIFY_API_KEY`                 | `.env` serveur (v0.7)                                   | Selon Leetify                                         |
+| `LEETIFY_API_KEY`                 | `.env` serveur (v0.7, jamais côté navigateur)           | Selon Leetify                                         |
 | `SSH_DEPLOY_PRIVATE_KEY`          | Secret d'environnement GitHub (`preprod`, `production`) | Nouvelle paire, mise à jour `authorized_keys`         |
 
 Règles : `.env` serveur en `chmod 600`, jamais écrasé par la CI, jamais copié dans un chat, un
@@ -70,11 +70,16 @@ Collecte minimale (voir la page « Confidentialité », brouillon non validé ju
 public, nom et avatar Steam publics, pseudo et présentation saisis, préférences, appartenances,
 sessions, audit. Export JSON et suppression de compte en libre-service. Aucun traceur tiers.
 
-## Leetify (v0.7, rappel des engagements)
+## Leetify (v0.7.0)
 
-Clé uniquement côté serveur ; cache Redis ≤ 8 h ; aucune persistance en base, dans les journaux
-ou les sauvegardes ; attribution « Data Provided by Leetify » avec lien ; métriques ni renommées ni
-recalculées ; conditions d'utilisation à revérifier avant implémentation.
+Mise en œuvre détaillée dans l'[ADR 0019](../adr/0019-leetify-analytics.md) : clé uniquement
+côté serveur (`LEETIFY_API_KEY`, jamais renvoyée ni journalisée) ; réponses validées ; cache
+Redis sans persistance, TTL borné à 8 h par la configuration ; aucune donnée Leetify en base,
+dans les journaux (point d'accès, statut et durée seulement) ni dans les sauvegardes ; budget
+global sous les limites documentées, pause sur 429 ; attribution « Data provided by Leetify »
+reliée à leetify.com et liens « View on Leetify » ; métriques ni renommées ni recalculées ;
+statistiques d'un coéquipier visibles seulement avec son consentement explicite. Conditions
+relues le 2026-12-19, à revérifier à chaque évolution de l'intégration.
 
 ## Dépendances et chaîne d'approvisionnement
 

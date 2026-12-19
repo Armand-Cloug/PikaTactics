@@ -24,7 +24,7 @@ sed -i "s|^INTERNAL_API_TOKEN=.*|INTERNAL_API_TOKEN=$(openssl rand -hex 32)|" .e
 ```
 
 `STEAM_WEB_API_KEY` est facultative (sans elle, le nom affiché est le SteamID64 jusqu'à saisie d'un
-pseudo).
+pseudo). `LEETIFY_API_KEY` aussi : vide, le module Analytics affiche son état « non configuré ».
 
 ## Services de données
 
@@ -88,6 +88,14 @@ Les E2E créent leurs sessions directement dans la base de test (fixture
 `tests/e2e/support/sessions.ts`, refus si `DATABASE_URL` n'est pas une base locale de dev/test) :
 aucune porte dérobée n'existe dans l'application. `E2E_BASE_URL` permet de cibler une autre pile
 (ex. `http://localhost:3001`).
+
+Analytics (0.7) : Playwright démarre une API Leetify **simulée** sur `127.0.0.1:4555`
+(`tests/e2e/support/leetify-mock.ts`, données fictives de `tests/fixtures/leetify-fictive.ts`).
+Lancer l'API des E2E avec `LEETIFY_API_KEY=e2e-leetify-key-fictive` et
+`LEETIFY_API_BASE_URL=http://127.0.0.1:4555` (c'est ce que fait la CI) ; jamais avec une vraie
+clé. La CI lance aussi l'API des E2E avec `RATE_LIMIT_GLOBAL_PER_MINUTE=3000` : toute la suite
+partage l'adresse 127.0.0.1, donc un seul compteur de la limite globale (300/min suffit à le
+dépasser) ; la limite elle-même est vérifiée par `tests/integration/rate-limit.test.ts`.
 
 ## Base de données
 

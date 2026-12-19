@@ -2,6 +2,8 @@ import { createHash } from 'node:crypto';
 import { test } from '@playwright/test';
 import { DOCUMENTED_KEYS, createScenarioDocument, diffRules } from '@pika-tactics/economy-engine';
 import { CS2_BUILD_27459479, FIXTURE_RULES } from '@pika-tactics/economy-engine/fixture';
+import { initialMatchVeto } from '@pika-tactics/validation';
+import { fictiveGameId } from '../fixtures/leetify-fictive';
 import { closeE2eDatabase, e2eDatabase, seedSession } from './support/sessions';
 
 /**
@@ -249,6 +251,166 @@ test('captures des pages principales', async ({ browser, baseURL }, testInfo) =>
       document,
     },
   });
+  // v0.7 : le coéquipier partage ses statistiques (Leetify simulé, données fictives).
+  await db.userPreference.updateMany({
+    where: { userId: mate.userId },
+    data: { shareLeetifyWithTeams: true },
+  });
+  // v0.8 : séance à venir (plan, convocation), séance passée évaluée, match BO3, objectifs.
+  const [ownerMember, mateMember] = [
+    team.members.find((member) => member.userId === owner.userId),
+    team.members.find((member) => member.userId === mate.userId),
+  ];
+  if (!ownerMember || !mateMember) throw new Error('membres attendus');
+  const day = 86_400_000;
+  const at = (days: number, hour: number) => {
+    const date = new Date(Date.now() + days * day);
+    date.setUTCHours(hour, 0, 0, 0);
+    return date;
+  };
+  const exercise = await db.trainingExercise.create({
+    data: {
+      teamId: team.id,
+      title: 'Retakes B à 3 contre 2',
+      category: 'RETAKE',
+      durationMinutes: 20,
+      mapSlug: 'dev-training-grounds',
+      description: 'Bombe posée, 30 secondes, rotations depuis le mid.',
+      createdById: owner.userId,
+    },
+  });
+  const usableMaps = await db.gameMap.findMany({
+    where: { active: true, backgroundKey: { not: null }, slug: { startsWith: 'de_' } },
+    select: { slug: true },
+    orderBy: { slug: 'asc' },
+    take: 7,
+  });
+  const pool =
+    usableMaps.length >= 3 ? usableMaps.map((map) => map.slug) : ['dev-training-grounds'];
+  const match = await db.match.create({
+    data: {
+      teamId: team.id,
+      opponentName: 'Northern Lights',
+      opponentTag: 'NRL',
+      competition: 'Ligue amateur (exemple)',
+      scheduledAt: at(5, 19),
+      format: pool.length >= 3 ? 'BO3' : 'BO1',
+      veto: initialMatchVeto(pool.length >= 3 ? 'BO3' : 'BO1', pool),
+      notes: 'Jouer lentement les premiers rounds, ils forcent souvent le round 2.',
+      createdById: owner.userId,
+      participants: {
+        create: [
+          { memberId: ownerMember.id, availability: 'AVAILABLE', responsibility: 'IGL, appels B' },
+          { memberId: mateMember.id, availability: 'MAYBE', responsibility: 'AWP' },
+        ],
+      },
+    },
+  });
+  const upcomingSession = await db.trainingSession.create({
+    data: {
+      teamId: team.id,
+      kind: 'PRACTICE',
+      title: 'Exec B et retakes',
+      startsAt: at(2, 18),
+      durationMinutes: 120,
+      location: 'Serveur de l’équipe',
+      goals: 'Timings de l’exec B, communication en retake.',
+      matchId: match.id,
+      createdById: owner.userId,
+      items: {
+        create: [
+          { position: 0, kind: 'FREE', title: 'Échauffement', durationMinutes: 15 },
+          { position: 1, kind: 'STRATEGY', title: strategy.title, strategyId, durationMinutes: 40 },
+          {
+            position: 2,
+            kind: 'LINEUP',
+            title: lineup.title,
+            lineupId: lineup.id,
+            durationMinutes: 10,
+          },
+          {
+            position: 3,
+            kind: 'EXERCISE',
+            title: exercise.title,
+            exerciseId: exercise.id,
+            durationMinutes: 20,
+          },
+        ],
+      },
+      participants: {
+        create: [
+          { memberId: ownerMember.id, availability: 'AVAILABLE', respondedAt: new Date() },
+          { memberId: mateMember.id, availability: 'UNKNOWN' },
+        ],
+      },
+      checklist: {
+        create: [
+          { position: 0, label: 'Réserver le serveur', doneAt: new Date(), doneById: owner.userId },
+          { position: 1, label: 'Partager les configs' },
+        ],
+      },
+    },
+  });
+  await db.trainingSession.create({
+    data: {
+      teamId: team.id,
+      kind: 'SCRIM',
+      title: 'Scrim contre Northern Lights B',
+      opponent: 'Northern Lights B',
+      startsAt: at(-6, 19),
+      durationMinutes: 90,
+      status: 'DONE',
+      report: 'Exec B propre, retakes trop lentes côté A.',
+      reportedAt: new Date(),
+      createdById: owner.userId,
+      items: {
+        create: [
+          {
+            position: 0,
+            kind: 'STRATEGY',
+            title: strategy.title,
+            strategyId,
+            status: 'DONE',
+            rating: 4,
+            ratingNote: 'Timings tenus.',
+          },
+        ],
+      },
+      participants: {
+        create: [
+          { memberId: ownerMember.id, availability: 'AVAILABLE', attendance: 'PRESENT', rating: 4 },
+          { memberId: mateMember.id, availability: 'AVAILABLE', attendance: 'LATE', rating: 3 },
+        ],
+      },
+    },
+  });
+  await db.teamObjective.create({
+    data: {
+      teamId: team.id,
+      title: 'Gagner 60 % des retakes à l’entraînement',
+      measure: 'NUMERIC',
+      unit: '%',
+      baseline: 35,
+      target: 60,
+      dueDate: at(30, 0),
+      createdById: owner.userId,
+      checkpoints: {
+        create: [
+          { value: 42, recordedOn: at(-14, 0), recordedById: owner.userId },
+          { value: 48, recordedOn: at(-6, 0), recordedById: owner.userId },
+        ],
+      },
+    },
+  });
+  await db.teamObjective.create({
+    data: {
+      teamId: team.id,
+      memberId: mateMember.id,
+      title: 'Lineups de smoke B maîtrisées',
+      measure: 'CHECK',
+      createdById: owner.userId,
+    },
+  });
   const url = new URL(baseURL!);
   for (const viewport of VIEWPORTS) {
     const context = await browser.newContext({ viewport, locale: 'fr-FR' });
@@ -289,7 +451,26 @@ test('captures des pages principales', async ({ browser, baseURL }, testInfo) =>
       `/fr/economy/${scenario.id}`,
       '/fr/admin/economy',
       `/fr/admin/economy/${ruleSet.id}`,
+      '/fr/analytics',
+      '/fr/analytics/players/me/matches',
+      `/fr/analytics/players/me/matches/${fictiveGameId(1)}`,
+      `/fr/analytics/players/${mate.userId}`,
+      '/fr/teams/e2e-visual/analytics',
+      '/fr/admin/leetify',
+      '/fr/training',
+      `/fr/training/sessions/${upcomingSession.id}`,
+      '/fr/training/new?team=e2e-visual',
+      '/fr/training/objectives',
+      '/fr/training/exercises',
+      '/fr/training/progress?team=e2e-visual',
+      '/fr/matches',
+      `/fr/matches/${match.id}`,
+      `/fr/matches/${match.id}?tab=veto`,
+      `/fr/matches/${match.id}?tab=prep`,
+      `/fr/matches/${match.id}?tab=result`,
+      '/en/analytics',
       '/en/dashboard',
+      '/en/training',
     ]) {
       await page.goto(path);
       // Le canvas (Konva) est chargé après la page : attendre son rendu.

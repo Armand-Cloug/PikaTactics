@@ -19,6 +19,8 @@ export const currentUserSchema = userSummarySchema.extend({
     locale: z.enum(LOCALES),
     profileVisibility: z.enum(['PUBLIC', 'TEAMS', 'PRIVATE']),
     reducedMotion: z.boolean(),
+    shareLeetifyWithTeams: z.boolean(),
+    timeZone: z.string(),
   }),
 });
 export type CurrentUser = z.infer<typeof currentUserSchema>;

@@ -47,7 +47,8 @@
   radars. Détails : [map-extraction.md](map-extraction.md), [ADR 0012](../adr/0012-map-extraction-service.md).
 - **MariaDB 11.4** — données persistantes (Prisma 7, adaptateur `@prisma/adapter-mariadb`).
 - **Redis 8** — état éphémère : état/nonce Steam OpenID, limitation de débit, signal de vie de
-  l'extracteur ; plus tard cache Leetify (≤ 8 h). Aucune persistance (pas de RDB/AOF).
+  l'extracteur, cache temporaire et budget d'appels Leetify (TTL ≤ 8 h,
+  [ADR 0019](../adr/0019-leetify-analytics.md)). Aucune persistance (pas de RDB/AOF).
 
 ## Requête authentifiée
 
@@ -94,6 +95,14 @@ aucun mot de passe ne transite par Pika Tactics.
 | `apps/api/src/lib/image-sanitize.ts` | Vérification du type réel et retrait des métadonnées des images        |
 | `apps/web/src/features/economy`      | Economy Manager : bibliothèque, éditeur de scénario, analyses (0.6)    |
 | `apps/api/src/modules/economy`       | Référentiel économique (versions, activation), scénarios d'achat (0.6) |
+| `apps/web/src/features/analytics`    | Analytics : profil, matchs, équipe, attribution Leetify (0.7)          |
+| `apps/api/src/modules/analytics`     | Client Leetify (cache, budget, 429), accès et consentement (0.7)       |
+| `apps/web/src/features/training`     | Training Center : plan, participants, objectifs, exercices (0.8)       |
+| `apps/web/src/features/matches`      | Match Center : veto, préparation, résultat, roster (0.8)               |
+| `apps/web/src/features/events`       | Commun séances/matchs : calendrier, disponibilités, checklist (0.8)    |
+| `apps/api/src/modules/training`      | Séances, exercices, objectifs, progression (0.8)                       |
+| `apps/api/src/modules/matches`       | Matchs, veto, cartes jouées, lien Leetify, préparation (0.8)           |
+| `apps/api/src/modules/events`        | Socle commun, agenda personnel, export iCalendar (0.8)                 |
 | `apps/collaboration/src`             | Serveur Hocuspocus : authentification, documents, présence             |
 | `packages/tactical-engine`           | Modèle de document, commandes, timeline, réparation, liaison Yjs       |
 | `packages/economy-engine`            | Moteur économique CS2 : règles, achats, rounds, prévisions (0.6)       |

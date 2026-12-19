@@ -8,6 +8,7 @@ export type AuditAction =
   | 'auth.login.denied_banned'
   | 'user.profile.update'
   | 'user.preferences.update'
+  | 'user.analytics.sharing'
   | 'user.export'
   | 'user.delete'
   | 'team.create'
@@ -44,6 +45,8 @@ export type AuditAction =
   | 'admin.economy.copy'
   | 'admin.economy.activate'
   | 'admin.economy.delete'
+  | 'admin.leetify.validate'
+  | 'admin.leetify.purge'
   | 'economy.scenario.create'
   | 'economy.scenario.delete'
   | 'strategy.create'
@@ -61,7 +64,15 @@ export type AuditAction =
   | 'lineup.verify'
   | 'lineup.delete'
   | 'lineup.media.add'
-  | 'lineup.media.delete';
+  | 'lineup.media.delete'
+  | 'training.session.create'
+  | 'training.session.delete'
+  | 'training.evaluation'
+  | 'match.create'
+  | 'match.delete'
+  | 'match.result'
+  | 'match.veto.record'
+  | 'match.leetify.link';
 
 export interface AuditEntry {
   actorId: string | null;

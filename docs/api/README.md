@@ -21,7 +21,7 @@ interactive : `/api/docs` (activée par défaut hors production, `API_DOCS_ENABL
 - Pagination par curseur : `?cursor=<id>&limit=1..100` → `{ items…, nextCursor }`.
 - Ressource d'équipe inaccessible (non-membre) : 404, jamais 403.
 
-## Points d'accès (v0.6.0)
+## Points d'accès (v0.8.0)
 
 | Méthode et chemin                                                                                                                                                             | Accès                                             | Rôle                                              |
 | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- | ------------------------------------------------- |
@@ -58,12 +58,52 @@ interactive : `/api/docs` (activée par défaut hors production, `API_DOCS_ENABL
 | `GET/POST /api/v1/users/me/economy-scenarios` · `/teams/:slug/economy-scenarios` (`?strategyId=`)                                                                             | propriétaire · `team.strategies.view`/`edit`      | Scénarios d'achat                                 |
 | `GET/PATCH/DELETE /api/v1/economy-scenarios/:id`                                                                                                                              | lecteur · `team.strategies.edit`                  | Scénario (révision, changement de version)        |
 | `GET /api/v1/admin/economy/rule-sets` · `GET /:id` · `PATCH /:id/documented` · `POST /:id/copy` · `POST /:id/activate` · `DELETE /:id`                                        | `admin.referential.manage`                        | Versions, paramètres à confirmer, activation      |
+| `GET /api/v1/analytics/status`                                                                                                                                                | connecté                                          | Leetify configuré, consentement de partage        |
+| `GET /api/v1/analytics/players/:userId` · `/matches` · `/matches/:gameId` (`userId` = `me` ou identifiant)                                                                    | soi · coéquipier ayant activé le partage          | Profil, historique, détail d'un match (ADR 0019)  |
+| `POST /api/v1/analytics/me/refresh`                                                                                                                                           | connecté (délai minimal)                          | Rafraîchir son profil Leetify                     |
+| `GET /api/v1/teams/:slug/analytics`                                                                                                                                           | membre (`team.members.view`)                      | Statistiques des membres consentants              |
+| `GET /api/v1/users/me/agenda?from&to&team`                                                                                                                                    | connecté                                          | Séances et matchs de mes équipes (93 j max)       |
+| `GET/POST /api/v1/teams/:slug/training-sessions`                                                                                                                              | membre · `team.training.manage`                   | Lister, créer une séance (ADR 0020)               |
+| `GET/PATCH/DELETE /api/v1/training-sessions/:id`                                                                                                                              | membre · `team.training.manage`                   | Détail, modification, suppression                 |
+| `POST /api/v1/training-sessions/:id/items` · `/items/from-playbook` · `PATCH/DELETE /items/:itemId` · `PUT /items/order`                                                      | `team.training.manage`                            | Plan de séance, évaluation des éléments           |
+| `PATCH /api/v1/training-sessions/:id/participants/:memberId`                                                                                                                  | `team.training.manage`                            | Présence, note 1–5, retour (privés)               |
+| `PUT /api/v1/{training-sessions,matches}/:id/participants`                                                                                                                    | encadrement                                       | Convocation                                       |
+| `PUT /api/v1/{training-sessions,matches}/:id/availability`                                                                                                                    | participant convoqué                              | Ma disponibilité et sa précision                  |
+| `POST /api/v1/{training-sessions,matches}/:id/checklist` · `PATCH/DELETE /checklist/:itemId`                                                                                  | membre (création et retrait : encadrement)        | Checklist                                         |
+| `POST /api/v1/{training-sessions,matches}/:id/comments` · `PATCH/DELETE /comments/:commentId`                                                                                 | membre · auteur (suppression : aussi encadrement) | Discussion                                        |
+| `GET /api/v1/{training-sessions,matches}/:id/calendar.ics`                                                                                                                    | membre                                            | Export iCalendar (UTC)                            |
+| `GET/POST /api/v1/teams/:slug/exercises` · `PATCH/DELETE /:exerciseId`                                                                                                        | membre · `team.training.manage`                   | Bibliothèque d'exercices                          |
+| `GET/POST /api/v1/teams/:slug/objectives` · `GET/PATCH/DELETE /:objectiveId` · `POST/DELETE /:objectiveId/checkpoints[/:checkpointId]`                                        | membre (individuel : concerné ou encadrement)     | Objectifs et points de suivi                      |
+| `GET /api/v1/teams/:slug/progress` · `/members/:memberId`                                                                                                                     | membre (membre : soi ou encadrement)              | Décomptes et moyennes sur 180 jours               |
+| `GET/POST /api/v1/teams/:slug/matches`                                                                                                                                        | membre · `team.matches.manage`                    | Lister, créer un match                            |
+| `GET/PATCH/DELETE /api/v1/matches/:id` · `PATCH /participants/:memberId`                                                                                                      | membre · `team.matches.manage`                    | Détail, résultat, responsabilités                 |
+| `PUT /api/v1/matches/:id/veto` · `PUT /maps` · `PATCH /maps/:mapId`                                                                                                           | `team.matches.manage`                             | Veto, cartes jouées, scores                       |
+| `PUT/DELETE /api/v1/matches/:id/maps/:mapId/leetify`                                                                                                                          | membre (son historique) · auteur ou encadrement   | Lier un match Leetify (30 / 10 min)               |
+| `POST /api/v1/matches/:id/prep` · `PATCH/DELETE /prep/:itemId` · `PUT /prep/order`                                                                                            | `team.matches.manage`                             | Préparation par carte                             |
+| `GET /api/v1/admin/leetify` · `POST /validate` · `POST /cache/purge`                                                                                                          | `admin.integrations.manage`                       | Usage, vérification de clé, purge du cache        |
 | `POST /internal/map-extractor/claim` · `/jobs/:id/progress` · `PUT /jobs/:id/maps/:slug` · `PUT /jobs/:id/economy` · `POST /jobs/:id/finish`                                  | Bearer `MAP_EXTRACTOR_TOKEN`                      | Service map-extractor (masquées dans OpenAPI)     |
 | `POST /internal/collab/authorize`                                                                                                                                             | Bearer interne                                    | Autorisation d'un document collaboratif           |
 | `GET/PUT /internal/collab/documents/:name`                                                                                                                                    | Bearer interne                                    | Chargement / enregistrement (époque, ADR 0016)    |
 
-Leetify (v0.7) : endpoints et limites de l'API publique **non vérifiés** à ce jour (documentation
-Swagger non lisible sans navigateur) ; à confirmer avant implémentation.
+Analytics (0.7.0) : les données viennent de l'API publique Leetify, côté serveur uniquement
+(clé jamais exposée). Les échecs liés à Leetify renvoient `503` (ou `404` sans donnée) avec
+`details.reason` : `LEETIFY_NOT_CONFIGURED`, `LEETIFY_NO_DATA`, `LEETIFY_RATE_LIMITED`,
+`LEETIFY_BUDGET_EXHAUSTED`, `LEETIFY_UNAUTHORIZED`, `LEETIFY_UNAVAILABLE`,
+`LEETIFY_INVALID_RESPONSE`, et `details.retryAfterSeconds` (plus l'en-tête `Retry-After`) quand
+une reprise est prévisible. Chaque réponse porte `source.fetchedAt` et `source.expiresAt`
+(cache ≤ 8 h). Les métriques gardent les noms et valeurs de Leetify (schémas `LeetifyProfile`,
+`LeetifyMatch`, `LeetifyCompactMatch`, `LeetifyPlayerStats`). Un joueur non visible (pas
+d'équipe commune ou partage désactivé) renvoie 404.
+
+Training & Match Center (0.8.0) : un non-membre reçoit 404. Les dates sont des instants ISO
+UTC ; l'affichage suit `preferences.timeZone`. `PUT /api/v1/matches/:id/veto` renvoie 400 avec
+`details.issues` (codes `PLAYED_COUNT`, `POOL_SIZE`, `PLAN_OUTSIDE_POOL`, `RESULT_INVALID`,
+`RESULT_INCOMPLETE`, `RESULT_WITHOUT_STARTER`) pour un veto incohérent, et 409
+(`details.reason: MAPS_HAVE_RESULTS`) quand les cartes à remplacer portent des scores ou un lien
+Leetify, sauf `confirmReplace: true` (même règle pour `PUT /maps`). Le lien Leetify renvoie 404
+`LEETIFY_MATCH_NOT_IN_HISTORY` si le match n'est pas dans l'historique du demandeur et 400
+`LEETIFY_MAP_MISMATCH` si la carte diffère ; seul l'identifiant est stocké. La création d'un match
+sans `pool` utilise le pool Active Duty (`PATCH /api/v1/admin/maps/:slug` `{activeDuty}`).
 
 Collaboration (0.4.0) : `PATCH /api/v1/strategies/:id` n'exige `revision` que pour remplacer
 `document` (contrôle de concurrence, 409) ; un tel remplacement, comme une restauration de

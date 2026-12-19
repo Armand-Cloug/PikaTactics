@@ -149,12 +149,58 @@ drops, simulations collectives, prévisions multi-rounds, tests complets du mote
 ## 0.7.0 — Analytics
 
 Client API Leetify, cache (≤ 8 h), quotas, profils, historique de matchs accessible via l'API,
-statistiques, comparaisons autorisées, attribution conforme. Prérequis : relecture des conditions et
-de la documentation Leetify (endpoints non vérifiés à ce jour).
+statistiques, comparaisons autorisées, attribution conforme
+([ADR 0019](adr/0019-leetify-analytics.md)).
+
+- [x] Relecture de la spécification OpenAPI et des conditions développeurs Leetify
+      (2026-12-19) : quatre points d'accès, 60/min et 10 000/jour, cache 8 h, attribution.
+- [x] Client centralisé côté serveur : clé jamais exposée, réponses validées, délais, budget
+      global (minute et jour), pause sur 429 selon `Retry-After`, coupe-circuit, déduplication,
+      cache Redis temporaire sans persistance (TTL ≤ 8 h), rafraîchissement manuel limité.
+- [x] Profil (classements, ratings, statistiques Aim, Utility, Opening, Trades), matchs récents,
+      historique, détail d'un match, décompte par carte, liens « View on Leetify ».
+- [x] Partage avec les équipes par consentement explicite (désactivé par défaut) ; vue d'équipe
+      et comparaison côte à côte, sans métrique recalculée.
+- [x] Résumé sur le tableau de bord ; suivi de l'utilisation de l'API dans l'administration
+      (budget, 429, erreurs, vérification de clé, purge du cache).
+- [x] État « non configuré » sans statistique simulée ; données fictives isolées dans les tests.
+- [ ] Clé Leetify réelle configurée et affichage comparé aux pages Leetify (format et unités des
+      métriques non vérifiables sans clé).
+- [ ] Déployée et vérifiée en préproduction.
+
+Non réalisable (aucun endpoint) : statistiques d'équipe calculées par Leetify, historique au-delà
+de ce que renvoie l'API. Le lien vers le match Leetify depuis le Match Center est livré avec la
+0.8.0.
 
 ## 0.8.0 — Training & Match Center
 
-Calendrier, sessions, objectifs, exercices, scrims, préparation de matchs, veto, comptes rendus.
+Calendrier, sessions, objectifs, exercices, scrims, préparation de matchs, veto, comptes rendus
+([ADR 0020](adr/0020-training-and-match-center.md)).
+
+- [x] Séances et scrims : calendrier mensuel et agenda, convocation (équipe, roster ou liste),
+      disponibilités avec précision, plan construit à partir des stratégies, lineups, playbooks
+      (import complet) et exercices de l'équipe, checklist, discussion, compte rendu, export
+      iCalendar, séance liée au match qu'elle prépare.
+- [x] Évaluation manuelle 1–5 des éléments de plan et des participants (présence, note, retour
+      visibles du seul joueur concerné et de l'encadrement).
+- [x] Bibliothèque d'exercices par équipe.
+- [x] Objectifs collectifs et individuels mesurables, points de suivi saisis à la main, méthode de
+      progression affichée ; métrique Leetify de référence montrée en lecture seule au membre
+      concerné, jamais stockée.
+- [x] Progression collective et individuelle : décomptes et moyennes de données saisies, avec leur
+      effectif, sur 180 jours ; aucun indicateur composite.
+- [x] Matchs BO1/BO3/BO5 : adversaire, compétition, roster, disponibilités, responsabilités,
+      notes, checklist, discussion, compte rendu, export iCalendar.
+- [x] Veto configurable : étapes, côtés et carte décisive modifiables, exemples marqués comme tels,
+      contrôles de cohérence, planification, simulation, saisie du veto réel et cartes déduites.
+- [x] Préparation par carte (stratégies, playbooks, lineups, scénarios d'achat de l'équipe),
+      résultat saisi par l'équipe, lien vers un match de son propre historique Leetify.
+- [x] Pool Active Duty géré dans l'administration ; fuseau horaire dans les paramètres.
+- [x] Tableau de bord (14 prochains jours, objectifs actifs) et page d'équipe (30 jours).
+- [ ] Déployée et vérifiée en préproduction.
+
+Reporté (non affiché comme disponible) : notifications, récurrence des séances,
+synchronisation bidirectionnelle de calendrier, veto partagé en temps réel avec l'adversaire.
 
 ## 0.9.0 — Community & Academy
 

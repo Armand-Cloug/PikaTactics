@@ -1,5 +1,9 @@
 import { platformPermissionsFor } from '@pika-tactics/types';
-import type { UpdatePreferencesInput, UpdateProfileInput } from '@pika-tactics/validation';
+import {
+  DEFAULT_TIME_ZONE,
+  type UpdatePreferencesInput,
+  type UpdateProfileInput,
+} from '@pika-tactics/validation';
 import type { Database } from '@pika-tactics/database';
 import { conflict, notFound } from '../../lib/errors';
 import { writeAudit } from '../../lib/audit';
@@ -24,6 +28,8 @@ export async function getCurrentUser(db: Database, userId: string): Promise<Curr
       locale: user.preference?.locale ?? 'fr',
       profileVisibility: user.preference?.profileVisibility ?? 'TEAMS',
       reducedMotion: user.preference?.reducedMotion ?? false,
+      shareLeetifyWithTeams: user.preference?.shareLeetifyWithTeams ?? false,
+      timeZone: user.preference?.timeZone ?? DEFAULT_TIME_ZONE,
     },
   };
 }
@@ -57,11 +63,29 @@ export async function updatePreferences(
   db: Database,
   userId: string,
   input: UpdatePreferencesInput,
+  requestId?: string,
 ): Promise<void> {
-  await db.userPreference.upsert({
-    where: { userId },
-    create: { userId, ...input },
-    update: input,
+  await db.$transaction(async (tx) => {
+    const before = await tx.userPreference.findUnique({ where: { userId } });
+    await tx.userPreference.upsert({
+      where: { userId },
+      create: { userId, ...input },
+      update: input,
+    });
+    // Consentement au partage des statistiques Leetify : journalisé.
+    if (
+      input.shareLeetifyWithTeams !== undefined &&
+      input.shareLeetifyWithTeams !== (before?.shareLeetifyWithTeams ?? false)
+    ) {
+      await writeAudit(tx, {
+        actorId: userId,
+        action: 'user.analytics.sharing',
+        targetType: 'user',
+        targetId: userId,
+        metadata: { shareLeetifyWithTeams: input.shareLeetifyWithTeams },
+        requestId,
+      });
+    }
   });
 }
 
@@ -90,6 +114,43 @@ export async function exportUserData(db: Database, userId: string) {
           inGameRoles: true,
           joinedAt: true,
           team: { select: { slug: true, name: true } },
+          // Training & Match Center (v0.8) : réponses, présences, évaluations reçues, objectifs.
+          trainingParticipations: {
+            select: {
+              availability: true,
+              availabilityNote: true,
+              respondedAt: true,
+              attendance: true,
+              rating: true,
+              feedback: true,
+              evaluatedAt: true,
+              session: { select: { id: true, title: true, startsAt: true } },
+            },
+          },
+          matchParticipations: {
+            select: {
+              availability: true,
+              availabilityNote: true,
+              respondedAt: true,
+              responsibility: true,
+              match: { select: { id: true, opponentName: true, scheduledAt: true } },
+            },
+          },
+          objectives: {
+            select: {
+              title: true,
+              description: true,
+              measure: true,
+              unit: true,
+              baseline: true,
+              target: true,
+              dueDate: true,
+              status: true,
+              leetifyMetric: true,
+              createdAt: true,
+              checkpoints: { select: { value: true, note: true, recordedOn: true } },
+            },
+          },
         },
       },
       auditLogs: {
@@ -218,6 +279,16 @@ export async function exportUserData(db: Database, userId: string) {
       authoredScenarios: {
         where: { teamId: { not: null } },
         select: { id: true, title: true, createdAt: true, team: { select: { slug: true } } },
+      },
+      // Commentaires sur les séances et les matchs (v0.8).
+      eventComments: {
+        select: {
+          trainingSessionId: true,
+          matchId: true,
+          body: true,
+          createdAt: true,
+          updatedAt: true,
+        },
       },
       // Commentaires écrits (v0.4) : texte et repères.
       strategyComments: {

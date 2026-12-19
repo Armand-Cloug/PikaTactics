@@ -10,7 +10,7 @@ interface SystemStatus {
     database: 'ok' | 'error';
     cache: 'ok' | 'error';
     steamProfileApi: 'configured' | 'public_profile';
-    leetify: 'not_implemented';
+    leetify: 'configured' | 'not_configured';
   };
   counts: { users: number; activeSessions: number; teams: number };
   metrics: { uptimeSeconds: number };
@@ -22,7 +22,6 @@ const TONE = {
   error: 'danger',
   not_configured: 'neutral',
   public_profile: 'neutral',
-  not_implemented: 'neutral',
 } as const;
 
 export default async function AdminOverviewPage({

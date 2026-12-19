@@ -14,6 +14,8 @@ export const PLATFORM_PERMISSIONS = [
   'admin.roles.manage',
   'admin.audit.read',
   'admin.referential.manage',
+  /** Intégrations externes (Leetify) : état, vérification de clé, purge du cache. */
+  'admin.integrations.manage',
   'moderation.reports.manage',
   'moderation.content.manage',
 ] as const;

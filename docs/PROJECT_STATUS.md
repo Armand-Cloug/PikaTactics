@@ -1,9 +1,116 @@
 # État du projet
 
-Dernière mise à jour : 2026-12-19 (session 2, suite). Version : **0.6.0** (`VERSION`).
+Dernière mise à jour : 2026-12-19 (session 2, suite). Version : **0.8.0** (`VERSION`).
 Préproduction vérifiée en **0.2.1** (commit `a7c4def`). 0.3.0 (`9d85017`), 0.4.0-alpha.1
-(`43e3184`), 0.4.0 (`39a4ca5`) et 0.5.0 (`eb98641`) commitées ; leur déploiement en
-préproduction n'a pas été vérifié ici. 0.6.0 : non commitée, non déployée.
+(`43e3184`), 0.4.0 (`39a4ca5`), 0.5.0 (`eb98641`) et 0.6.0 (`ed08334`) commitées ; leur
+déploiement en préproduction n'a pas été vérifié ici. 0.7.0 et 0.8.0 : non commitées, non
+déployées (le dépôt de travail contient les deux).
+
+## 0.8.0 — Training & Match Center (vérifié le 19/12/2026)
+
+Séances, objectifs, matchs et veto configurable
+([ADR 0020](adr/0020-training-and-match-center.md)).
+
+- **Training Center** (`/training`) : calendrier mensuel et agenda 30 jours (toutes mes équipes
+  ou une seule), séances et scrims (convocation équipe / roster / liste, disponibilité avec
+  précision, plan ordonné à partir des stratégies, lineups, playbooks — import complet — et
+  exercices de l'équipe, statut et note 1–5 par élément, checklist, discussion, compte rendu,
+  export iCalendar, match préparé), évaluation des participants (présence, note, retour, visibles
+  du seul joueur et de l'encadrement), bibliothèque d'exercices, objectifs collectifs et
+  individuels (mesure atteint/chiffrée, points de suivi manuels, méthode de progression affichée,
+  métrique Leetify de référence montrée en lecture seule au membre concerné, jamais stockée),
+  progression collective et individuelle (décomptes et moyennes avec effectifs, 180 jours).
+- **Match Center** (`/matches`) : création BO1/BO3/BO5 (adversaire, tag, compétition, roster),
+  aperçu (notes, roster et responsabilités, séances de préparation, disponibilités, checklist,
+  discussion), veto (règle éditable étape par étape, exemples marqués « Exemple » et avertissement
+  permanent, pool, planification des préférences, simulation déterministe, saisie du veto réel
+  et cartes déduites, contrôles bloquants), préparation par carte (stratégies, playbooks,
+  lineups, scénarios d'achat), résultat (cartes jouées, scores, côté de départ, lien vers un match
+  de son propre historique Leetify, statut joué), compte rendu, export iCalendar.
+- **Ailleurs** : agenda 14 jours et objectifs actifs sur le tableau de bord ; agenda 30 jours sur
+  la page d'équipe ; pool Active Duty dans l'administration des cartes ; fuseau horaire dans les
+  paramètres (affichage et saisie) ; section « Entraînements et matchs » de la page de
+  confidentialité ; export RGPD et suppression de compte étendus.
+- API : 40 chemins (tags `training` et `matches`), agenda personnel (93 jours au plus), audit
+  (création et suppression, évaluation, résultat, veto, lien Leetify), quotas par équipe ;
+  migration additive `20261219042715_training_match_center`.
+- Défauts trouvés et corrigés pendant la revue : boutons de disponibilité tronqués dans la
+  colonne latérale ; compteurs à zéro colorés en rouge/ambre (désormais neutres) ; règle de veto
+  illisible à côté du pool en 1440 px (empilés sous 1536 px) ; barre d'enregistrement du veto
+  affichée en permanence (seulement en cas de modification) ; disponibilité reléguée après la
+  discussion sur mobile (désormais en tête) ; actions du plan empilées verticalement sur mobile ;
+  cartes de progression sans cadre ; chargements serveur dupliqués entre métadonnées et page
+  (`cache` de React), qui déclenchaient des 429 avec la limite locale de 300/min.
+- Tests : Prettier ; turbo lint/typecheck/test/build 38/38 (`--force`) ; unitaires 287/287
+  (validation 54 dont 24 pour le veto, les séances et les matchs ; api 54 dont 3 pour
+  l'iCalendar) ; intégration 97/97 dont `training-matches.test.ts` 18 (droits et 404, convocation
+  par roster, disponibilité et agenda, plan et ressources d'autres équipes refusées, import de
+  playbook, visibilité des évaluations, checklist et commentaires, iCalendar, objectifs et
+  progression sans valeur Leetify, exercices, création avec Active Duty, veto et cartes déduites,
+  409 de remplacement, résultat, lien Leetify et carte différente, préparation, cascade, export et
+  suppression du compte) ; E2E 35/35 (+1 visuel) dont `training-matches.spec.ts` (séance planifiée
+  par le coach puis disponibilité du joueur en desktop et mobile ; match BO1 sur la carte fictive,
+  veto réel, cartes, score) ; captures 1440/820/390 px revues pour les pages 0.8 ;
+  `migrate:check` aligné ; OpenAPI régénéré (1,27 Mo).
+- **Non testé** : lien Leetify contre la vraie API (simulée dans les tests, aucune clé réelle) ;
+  import du fichier iCalendar dans un vrai client d'agenda (format vérifié par tests unitaires
+  seulement) ; changement d'heure d'été/hiver dans un autre fuseau que celui du serveur (logique
+  couverte par les tests de validation, pas par un E2E) ; images Docker de la 0.8.0 ;
+  préproduction.
+
+## 0.7.0 — Analytics Leetify (vérifié le 19/12/2026, sans clé réelle)
+
+Statistiques de l'API publique Leetify ([ADR 0019](adr/0019-leetify-analytics.md)).
+
+- **Documentation relue** : spécification OpenAPI (`swagger.json`) et conditions développeurs du
+  20/07/2025. Endpoints, en-tête d'authentification, limites (60/min, 10 000/jour), cache 8 h,
+  attribution et règles d'affichage confirmés ; billet de la v0.6 « non vérifiés » levé.
+- **Client serveur** : clé jamais exposée ni journalisée, réponses validées (Zod), délai 5 s,
+  budget global 50/min et 9 000/jour (Redis, atomique), pause sur 429 selon `Retry-After`,
+  coupe-circuit, déduplication, cache Redis sans persistance (30 min profils, 6 h matchs,
+  **8 h maximum imposé par la validation de l'environnement**), purge du joueur sur 404 et à la
+  suppression du compte. Aucune table ni journal de réponses.
+- **Pages** : `/analytics` (classements, ratings, statistiques Aim/Utility/Opening/Trades avec les
+  noms de champs Leetify, matchs récents, décompte par carte, rafraîchissement limité à une fois
+  par 5 min), historique paginé, détail d'un match (tableau des deux équipes, ligne du joueur
+  mise en avant, statistiques détaillées), coéquipier et comparaison côte à côte, analytics
+  d'équipe (membres consentants, 15 au plus), carte « Performances » du tableau de bord,
+  administration (`/admin/leetify` : configuration, budget, pause, coupe-circuit, dernière
+  erreur, usage 7 jours, vérification de clé, purge).
+- **Consentement** : « Partager mes statistiques Leetify avec mes équipes » (paramètres,
+  désactivé par défaut, journalisé, exporté) ; sinon un coéquipier reçoit 404.
+- **Attribution** : logo officiel « Data provided by Leetify » (variante blanche, provenance et
+  SHA-256 dans l'ADR) relié à leetify.com, mention de non-affiliation, fraîcheur du cache, liens
+  « View on Leetify » (gras, souligné, `#F84982`) vers le profil et les matchs.
+- **Sans clé** : état « non configuré » propre (pages, tableau de bord, administration), aucun
+  appel, aucune valeur simulée.
+- Nouvelle permission `admin.integrations.manage` (ADMIN) ; migration additive
+  `20261219011204_analytics_sharing` (une colonne) ; variables `LEETIFY_*` (`.env.example`,
+  Compose, CI E2E avec clé fictive et API simulée).
+- Défauts trouvés et corrigés : pages plus larges que l'écran en 412 px (grilles sans
+  `grid-cols-1` autour des tableaux, et textes `sr-only` des tableaux positionnés hors du
+  conteneur défilant : `Table` reçoit `relative`, correction pour toute l'application) ; fixture
+  de match avec un SteamID non numérique ; détail de match rendu sans la ligne du joueur dans les
+  données simulées des E2E.
+- Tests : Prettier ; turbo lint/typecheck/test/build 38/38 (`--force`) ; unitaires 260/260 (api 51
+  dont 5 pour Leetify : budget, `Retry-After`, compactage, validation) ; intégration 79/79 dont
+  `analytics.test.ts` 14 (non configuré, cache et TTL, déduplication, 429 et pause, budget
+  épuisé, délai, réponse non conforme, 404 et purge, coupe-circuit, droits et consentement,
+  équipe, détail de match hors historique, rafraîchissement limité, administration et audit,
+  suppression du compte) et `rate-limit.test.ts` 2 ; E2E 32/32 (+1 visuel) dont
+  `analytics.spec.ts` (profil en desktop et mobile, partage d'équipe et comparaison,
+  administration) contre une API Leetify simulée ; captures revues (profil, match, équipe,
+  administration, tableau de bord en 1440/820/390 px) ; `migrate:check` aligné ; OpenAPI
+  régénéré (997 Ko).
+- CI : la suite E2E atteint la limite globale de 300 requêtes/min (toutes les requêtes viennent
+  de 127.0.0.1 : 3 réponses 429 constatées localement sur des pages ordinaires, sans échec mais
+  avec un risque d'instabilité ; les 2 autres sont le délai de rafraîchissement, attendu par le
+  test) ; limite relevée à 3 000 **pour le job E2E uniquement**, la limite étant testée par
+  `rate-limit.test.ts`.
+- **Non testé** : aucune clé Leetify réelle (aucun appel à la vraie API) ; **format et unités des
+  métriques à comparer avec l'application Leetify** (exemples incohérents dans la spécification :
+  `accuracy_head` 0.48 ou 18.02) ; comportement réel du `privacy_mode` ; `GET /api-key/validate`
+  (cité hors `paths` de la spécification) ; images Docker de la 0.7.0 ; préproduction.
 
 ## 0.6.0 — Economy Manager (vérifié le 19/12/2026)
 
@@ -343,7 +450,7 @@ collaboration en temps réel (Yjs, présence, commentaires, présentation synchr
 
 ## Non commencé
 
-Analytics Leetify, Training & Match Center, Community & Academy. Voir [ROADMAP.md](ROADMAP.md).
+Community & Academy (0.9). Voir [ROADMAP.md](ROADMAP.md).
 
 ## Blocages (décisions du propriétaire)
 
@@ -353,7 +460,9 @@ Analytics Leetify, Training & Match Center, Community & Academy. Voir [ROADMAP.m
 3. **Préproduction** : relancer « Deploy preprod » (tag vide = `VERSION`), puis première connexion
    Steam et attribution du rôle administrateur par la CLI (`grant-role`).
 4. **Radars réels** : après déploiement 0.2.1, bouton « Lancer l'extraction » (`/admin/maps`).
-5. **Leetify** : endpoints, quotas et conditions à confirmer avant v0.7.
+5. **Leetify** : créer une clé développeur (https://leetify.com/app/developer), la placer dans
+   le `.env` du serveur (`LEETIFY_API_KEY`), la vérifier dans Administration → Leetify, puis
+   comparer l'affichage de quelques métriques avec les pages Leetify.
 6. **Référentiel économique** : après déploiement 0.6.0, « Extraire les règles »
    (`/admin/economy`), vérifier les 9 paramètres documentés dans une source fiable, les confirmer
    avec cette source, puis activer la version. Sans cela, aucun scénario ne peut être créé.
@@ -411,9 +520,11 @@ Docker v0.2, pile `--profile stack`, Trivy, Gitleaks. `npm audit --omit=dev` : 0
 
 ## Prochaine étape recommandée
 
-1. Le propriétaire relit et commite la 0.6.0, pousse, laisse passer la CI puis le build des
-   images, et déploie en préproduction (une migration additive).
-2. Sur la préproduction : extraire le référentiel économique, confirmer les paramètres
-   documentés avec leurs sources, activer, créer un scénario d'équipe et le lier à une stratégie.
-3. Puis 0.7.0 : Analytics (Leetify), après relecture de la documentation et des conditions de
-   l'API.
+1. Le propriétaire relit et commite la 0.7.0 puis la 0.8.0 (ou les deux ensemble), pousse,
+   laisse passer la CI puis le build des images, et déploie en préproduction (deux migrations
+   additives : `20261219011204_analytics_sharing`, `20261219042715_training_match_center`).
+2. Sur la préproduction : renseigner `LEETIFY_API_KEY`, vérifier la clé dans l'administration,
+   comparer les métriques avec Leetify, activer le partage sur deux comptes d'une même équipe.
+3. Définir le pool Active Duty dans Administration → Cartes, puis créer une séance et un match
+   d'essai (convocation, disponibilité, veto, résultat, lien Leetify, import `.ics`).
+4. Puis 0.9.0 : Community & Academy.

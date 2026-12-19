@@ -4,11 +4,21 @@ import { economyRulesSchema, scenarioDocumentSchema } from '@pika-tactics/econom
 import type { FastifyInstance } from 'fastify';
 import { jsonSchemaTransform, jsonSchemaTransformObject } from 'fastify-type-provider-zod';
 import { z } from 'zod';
+import {
+  compactMatchSchema,
+  leetifyMatchSchema,
+  leetifyPlayerStatsSchema,
+  leetifyProfileSchema,
+} from '../modules/analytics/leetify.schemas';
 
 /** Schémas volumineux publiés une fois dans `components.schemas` et référencés (`$ref`). */
 const NAMED_SCHEMAS = [
   [economyRulesSchema, 'EconomyRules'],
   [scenarioDocumentSchema, 'EconomyScenarioDocument'],
+  [leetifyProfileSchema, 'LeetifyProfile'],
+  [leetifyPlayerStatsSchema, 'LeetifyPlayerStats'],
+  [leetifyMatchSchema, 'LeetifyMatch'],
+  [compactMatchSchema, 'LeetifyCompactMatch'],
 ] as const;
 
 /** Spécification OpenAPI générée depuis les schémas Zod des routes. */

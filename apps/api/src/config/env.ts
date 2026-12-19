@@ -66,6 +66,30 @@ const envSchema = z
       .optional()
       .transform((value) => (value ? value : undefined)),
 
+    /**
+     * Clé de l'API publique Leetify (https://leetify.com/app/developer), côté
+     * serveur uniquement. Vide = module Analytics affiché « non configuré ».
+     */
+    LEETIFY_API_KEY: z
+      .string()
+      .optional()
+      .transform((value) => (value ? value : undefined)),
+    /** URL de l'API publique Leetify (https obligatoire en production). */
+    LEETIFY_API_BASE_URL: z
+      .url()
+      .default('https://api-public.cs-prod.leetify.com')
+      .transform((value) => value.replace(/\/+$/, '')),
+    /** Sous le délai des appels serveur du web (8 s) : une page n'attend jamais Leetify plus longtemps. */
+    LEETIFY_TIMEOUT_MS: z.coerce.number().int().min(100).max(30_000).default(5000),
+    /** Budget d'appels sortants, sous les limites documentées (60/min, 10 000/jour). */
+    LEETIFY_RATE_PER_MINUTE: z.coerce.number().int().min(1).max(10_000).default(50),
+    LEETIFY_RATE_PER_DAY: z.coerce.number().int().min(1).max(1_000_000).default(9000),
+    /** Cache Redis temporaire : 8 h maximum (conditions développeurs Leetify). */
+    LEETIFY_CACHE_TTL_SECONDS: z.coerce.number().int().min(60).max(28_800).default(1800),
+    LEETIFY_MATCH_CACHE_TTL_SECONDS: z.coerce.number().int().min(60).max(28_800).default(21_600),
+    /** Délai minimal entre deux rafraîchissements manuels d'un même utilisateur. */
+    LEETIFY_MIN_REFRESH_SECONDS: z.coerce.number().int().min(10).max(3600).default(300),
+
     /** Jeton Bearer de l'endpoint /api/metrics (supervision Zabbix). Vide = endpoint désactivé. */
     METRICS_TOKEN: z
       .string()
@@ -108,6 +132,14 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
   }
   if (parsed.data.NODE_ENV === 'production' && !parsed.data.COOKIE_SECURE) {
     throw new Error('Configuration invalide : PUBLIC_URL doit être en https:// en production.');
+  }
+  if (
+    parsed.data.NODE_ENV === 'production' &&
+    !parsed.data.LEETIFY_API_BASE_URL.startsWith('https://')
+  ) {
+    throw new Error(
+      'Configuration invalide : LEETIFY_API_BASE_URL doit être en https:// en production.',
+    );
   }
   // Droits séparés (ADR 0012) : le jeton de l'extracteur n'ouvre pas les routes
   // du service collaboratif, et inversement.

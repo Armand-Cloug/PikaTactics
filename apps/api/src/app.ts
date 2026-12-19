@@ -48,7 +48,16 @@ import {
   teamLineupsRoutes,
 } from './modules/lineups/lineups.routes';
 import { Metrics } from './plugins/metrics';
+import { adminLeetifyRoutes } from './modules/analytics/admin-leetify.routes';
+import { analyticsRoutes, teamAnalyticsRoutes } from './modules/analytics/analytics.routes';
+import { LeetifyClient } from './modules/analytics/leetify.client';
 import { registerRequestSecurity, sessionCookieName } from './plugins/security';
+import { agendaRoutes } from './modules/events/agenda.routes';
+import { matchesRoutes, teamMatchesRoutes } from './modules/matches/matches.routes';
+import { exercisesRoutes } from './modules/training/exercises.routes';
+import { objectivesRoutes } from './modules/training/objectives.routes';
+import { progressRoutes } from './modules/training/progress.routes';
+import { teamTrainingRoutes, trainingRoutes } from './modules/training/training.routes';
 
 const REQUEST_ID_PATTERN = /^[A-Za-z0-9._-]{8,64}$/;
 
@@ -122,6 +131,16 @@ export async function buildApp(deps: AppDependencies): Promise<FastifyInstance> 
         token: env.INTERNAL_API_TOKEN,
         logger: app.log,
       }),
+  );
+  app.decorate(
+    'leetify',
+    new LeetifyClient({
+      env,
+      redis: deps.redis,
+      fetchImpl: deps.leetifyFetch ?? fetch,
+      logger: app.log,
+      metrics: app.metrics,
+    }),
   );
   app.decorate(
     'sessions',
@@ -213,11 +232,22 @@ export async function buildApp(deps: AppDependencies): Promise<FastifyInstance> 
   await app.register(personalScenariosRoutes, { prefix: '/api/v1/users/me/economy-scenarios' });
   await app.register(teamScenariosRoutes, { prefix: '/api/v1/teams/:slug/economy-scenarios' });
   await app.register(scenariosRoutes, { prefix: '/api/v1/economy-scenarios' });
+  await app.register(analyticsRoutes, { prefix: '/api/v1/analytics' });
+  await app.register(teamAnalyticsRoutes, { prefix: '/api/v1/teams/:slug/analytics' });
+  await app.register(agendaRoutes, { prefix: '/api/v1/users/me/agenda' });
+  await app.register(teamTrainingRoutes, { prefix: '/api/v1/teams/:slug/training-sessions' });
+  await app.register(trainingRoutes, { prefix: '/api/v1/training-sessions' });
+  await app.register(exercisesRoutes, { prefix: '/api/v1/teams/:slug/exercises' });
+  await app.register(objectivesRoutes, { prefix: '/api/v1/teams/:slug/objectives' });
+  await app.register(progressRoutes, { prefix: '/api/v1/teams/:slug/progress' });
+  await app.register(teamMatchesRoutes, { prefix: '/api/v1/teams/:slug/matches' });
+  await app.register(matchesRoutes, { prefix: '/api/v1/matches' });
   await app.register(mapsRoutes, { prefix: '/api/v1/maps' });
   await app.register(adminRoutes, { prefix: '/api/v1/admin' });
   await app.register(adminMapsRoutes, { prefix: '/api/v1/admin/maps' });
   await app.register(adminExtractionsRoutes, { prefix: '/api/v1/admin/map-extractions' });
   await app.register(adminEconomyRoutes, { prefix: '/api/v1/admin/economy' });
+  await app.register(adminLeetifyRoutes, { prefix: '/api/v1/admin/leetify' });
   // Routes internes : hors du préfixe /api routé publiquement par Traefik.
   await app.register(internalRoutes, { prefix: '/internal' });
   await app.register(extractorInternalRoutes, { prefix: '/internal/map-extractor' });

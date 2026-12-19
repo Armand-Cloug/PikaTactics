@@ -21,9 +21,11 @@ Tailwind 4 (`@import '@pika-tactics/ui/tokens.css'`, `@source` sur `packages/ui/
 | `accent`                                 | `#F59E0B`                         | Action principale, élément actif, surtitres                                          |
 | `side-ct` / `side-t`                     | `#3B82F6` / `#D97706`             | Camps CT / T (préfixe `side-` : un token `t` entrerait en collision avec `border-t`) |
 | `success` / `danger` / `info` / `violet` | —                                 | États, rôles in-game                                                                 |
+| `leetify`                                | `#F84982`                         | Liens « View on Leetify » et étiquette des données Leetify uniquement (ADR 0019)     |
 
 Contrastes vérifiés (WCAG 2.2) : `fg-2` ≥ 5.9:1 et `fg-3` ≥ 4.9:1 sur `bg`, `bg-2`, `raised` ;
-texte `accent-fg` sur `accent` 8.9:1. Ne pas poser de petit texte `fg-3` sur `overlay` (4.4:1).
+texte `accent-fg` sur `accent` 8.9:1 ; `leetify` 5.7:1 sur `bg`, 5.1:1 sur `bg-2`, 4.6:1 sur
+`raised`. Ne pas poser de petit texte `fg-3` sur `overlay` (4.4:1).
 
 Rayons volontairement faibles (2–6 px), ombres sombres, utilitaires : `bevel-br`/`bevel-tl`
 (angle coupé), `tactical-grid` (quadrillage discret), `eyebrow` (surtitre en capitales espacées),
@@ -72,3 +74,12 @@ Primitives Radix (`radix-ui`, MIT) pour le focus, le clavier et l'ARIA ; icônes
 Tactical Board (v0.2) : palette de calques et d'outils, poignées de sélection, tokens de joueurs
 CT/T, couleurs d'utilitaires (fumée, flash, molotov, HE) à définir dans ce document avant
 implémentation.
+
+## Données Leetify (0.7)
+
+Toute page affichant des données Leetify porte le logo officiel « Data provided by Leetify »
+(variante blanche pour fond sombre, `apps/web/public/brand/leetify/`), non modifié, relié à
+`https://leetify.com/`, jamais plus visible que la marque Pika Tactics ni utilisé comme icône
+(composants `LeetifyAttribution` et `LeetifyBadge`). Les liens « View on Leetify » sont en gras,
+soulignés, couleur `leetify`. Les noms de métriques restent ceux de Leetify (identiques en FR et
+en EN) ; les données propres à Pika Tactics sont étiquetées « Donnée Pika Tactics ».

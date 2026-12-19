@@ -11,6 +11,7 @@ const TABS = [
   { key: 'audit', href: '/admin/audit', requires: 'admin.audit.read' },
   { key: 'maps', href: '/admin/maps', requires: 'admin.referential.manage' },
   { key: 'economy', href: '/admin/economy', requires: 'admin.referential.manage' },
+  { key: 'leetify', href: '/admin/leetify', requires: 'admin.integrations.manage' },
 ] as const;
 
 export function AdminTabs({ permissions }: { permissions: PlatformPermission[] }) {

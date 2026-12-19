@@ -15,6 +15,8 @@ const baseURL = process.env.E2E_BASE_URL ?? process.env.PUBLIC_URL ?? 'http://lo
 export default defineConfig({
   testDir: '.',
   outputDir: '../../test-results/e2e',
+  // API Leetify simulée (données fictives) : voir support/leetify-mock.ts.
+  globalSetup: './support/global-setup.ts',
   fullyParallel: false,
   workers: 1,
   forbidOnly: Boolean(process.env.CI),
