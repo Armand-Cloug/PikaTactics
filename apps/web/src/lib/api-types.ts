@@ -537,8 +537,6 @@ export interface LeetifyRecentMatch {
   finished_at?: string | null;
   data_source?: string | null;
   outcome?: string | null;
-  rank?: Metric;
-  rank_type?: string | null;
   map_name?: string | null;
   leetify_rating?: Metric;
   score?: Metric[];

@@ -41,6 +41,13 @@ Publications figées, interactions, modération, quiz et exercices générés
   radar ; actions et gestion d'une publication reléguées après les commentaires sur mobile ;
   texte de connexion redondant ; build web sans `.env` pointant le proxy `/api` vers l'hôte
   Docker `api` (à reconstruire avec l'environnement local pour les E2E).
+- Trouvé en préproduction (0.8.0, clé Leetify réelle) : Analytics affichait « Leetify a renvoyé
+  une réponse inattendue » ; le journal (chemins seulement) montrait `recent_matches.*.rank_type`
+  d'un autre type que la chaîne documentée, ce qui faisait rejeter tout le profil. Corrigé :
+  validation champ par champ (`parseLeetify`, champ inattendu retiré, rejet seulement si
+  `steam64_id` ou la structure manque), `rank`/`rank_type` non conservés (non affichés),
+  journal enrichi du type reçu et du nombre d'occurrences (toujours sans valeur) ; unitaires
+  (`leetify.test.ts` 7) et intégration (`analytics.test.ts` 14). Correctif à déployer.
 - Trouvé pendant la revue de la documentation : `purge-media` ne consultait que les captures des
   lineups, alors que les captures des publications partagent le même dossier ; il aurait supprimé
   ces dernières au bout d'une heure. Corrigé (`purgeOrphanMedia` vérifie les deux tables) et
@@ -489,9 +496,9 @@ Synthèse au 19/12/2026. Critères détaillés : [ROADMAP](ROADMAP.md#100--publi
 
 ### 1. Fermer la 0.9.0 (propriétaire)
 
-1. Commiter et pousser la correction de `purge-media` et cette mise à jour de la documentation
-   (la correction d'OpenAPI est déjà poussée : `6b05f8d`) ; laisser passer la CI et le build des
-   images 0.9.0.
+1. Commiter et pousser la correction Leetify (validation champ par champ) ; les corrections
+   d'OpenAPI (`6b05f8d`) et de `purge-media` (`be6dfab`) sont déjà poussées. Laisser passer la CI
+   et le build des images 0.9.0 (tag flottant : il désigne le dernier build de `main`).
 2. Déployer en préproduction et suivre [« Passer en 0.9.0 »](deployment/preprod.md#passer-en-090)
    (une migration additive, aucune nouvelle variable).
 
@@ -504,9 +511,10 @@ Synthèse au 19/12/2026. Critères détaillés : [ROADMAP](ROADMAP.md#100--publi
    (`grant-role` : `ADMIN`, et `MODERATOR` pour au moins une personne de confiance).
 4. **Radars réels** : « Lancer l'extraction » (`/admin/maps`), activer les cartes, pool Active
    Duty, saisir les callouts (nécessaires aux exercices de callouts de l'Academy).
-5. **Leetify** : créer une clé développeur (https://leetify.com/app/developer), la placer dans le
-   `.env` du serveur (`LEETIFY_API_KEY`), la vérifier dans Administration → Leetify, puis comparer
-   quelques métriques avec les pages Leetify.
+5. **Leetify** : clé en place sur la préproduction. Après le déploiement du correctif 0.9.0 :
+   ouvrir Analytics et l'historique, chercher `réponse Leetify partiellement ignorée` dans le
+   journal de l'API (chemins et types des écarts restants), puis comparer quelques métriques avec
+   les pages Leetify.
 6. **Référentiel économique** : « Extraire les règles » (`/admin/economy`), vérifier les 9
    paramètres documentés dans une source fiable, les confirmer avec cette source, puis activer la
    version. Sans cela, ni scénario d'achat ni exercice d'économie.
@@ -553,7 +561,9 @@ mots, classement des auteurs, vignettes de radar dans les cartes du catalogue.
   (connexion humaine nécessaire). Tout le reste du flux est couvert.
 - **Cartes réelles** : extraction vérifiée en développement (18 radars) ; ni extraction ni
   callouts sur la préproduction à notre connaissance.
-- **Leetify** : client testé contre une API simulée ; aucune clé réelle utilisée.
+- **Leetify** : clé réelle configurée en préproduction (appels authentifiés, réponse 200) ;
+  profil rejeté en 0.8.0 à cause de `rank_type` (corrigé, non déployé) ; historique des matchs et
+  métriques jamais comparés avec les pages Leetify.
 - **Référentiel économique** : extraction et moteur testés ; aucune version vérifiée et activée
   sur un serveur.
 - **Page de confidentialité** : brouillon technique, non validé juridiquement.
@@ -568,16 +578,18 @@ mots, classement des auteurs, vignettes de radar dans les cartes du catalogue.
 
 ## Derniers tests exécutés (19/12/2026, 0.9.0)
 
-| Suite                                                                     | Résultat                     |
-| ------------------------------------------------------------------------- | ---------------------------- |
-| Prettier ; `turbo run lint typecheck test build`                          | OK ; 38/38                   |
-| Unitaires (Vitest, 8 packages)                                            | 317/317                      |
-| Intégration (`npm run test:integration`, MariaDB/Redis réels)             | 109/109                      |
-| Intégration après la correction de `purge-media` (`community`, `lineups`) | 12/12                        |
-| E2E Playwright contre le build de production (desktop + mobile)           | 38/38 (+ 1 visuel optionnel) |
-| Captures 1440/820/390 px des pages 0.9                                    | Revues                       |
-| `migrate:check` (base `pika_tactics_test`) ; OpenAPI régénéré (0.9.0)     | OK                           |
-| Préproduction : `/api/version` (0.8.0) et `/api/health/ready` (200)       | OK                           |
+| Suite                                                                                    | Résultat                       |
+| ---------------------------------------------------------------------------------------- | ------------------------------ |
+| Prettier ; `turbo run lint typecheck test build`                                         | OK ; 38/38                     |
+| Unitaires (Vitest, 8 packages)                                                           | 317/317                        |
+| Intégration (`npm run test:integration`, MariaDB/Redis réels)                            | 109/109                        |
+| Intégration après la correction de `purge-media` (`community`, `lineups`)                | 12/12                          |
+| Après la correction Leetify : `leetify.test.ts`, `analytics.test.ts`                     | 7/7, 14/14                     |
+| Après les deux corrections : turbo, intégration complète, E2E complets, OpenAPI régénéré | 38/38, 109/109, 38/38 (+1), OK |
+| E2E Playwright contre le build de production (desktop + mobile)                          | 38/38 (+ 1 visuel optionnel)   |
+| Captures 1440/820/390 px des pages 0.9                                                   | Revues                         |
+| `migrate:check` (base `pika_tactics_test`) ; OpenAPI régénéré (0.9.0)                    | OK                             |
+| Préproduction : `/api/version` (0.8.0) et `/api/health/ready` (200)                      | OK                             |
 
 Non exécutés : images Docker 0.9.0, pile `--profile stack`, Trivy, Gitleaks, axe, tests de charge.
 
@@ -591,6 +603,8 @@ Non exécutés : images Docker 0.9.0, pile `--profile stack`, Trivy, Gitleaks, a
 - ADR 0019 : Leetify interrogé côté serveur, cache Redis ≤ 8 h, consentement de partage par membre.
 - Le dossier des captures est partagé entre lineups et publications : tout nettoyage doit
   consulter les deux tables.
+- Réponses Leetify validées champ par champ : un champ d'un type inattendu est retiré, jamais
+  converti ; rejet complet seulement si l'identité ou la structure manque (ADR 0019).
 - Antérieures : ADR 0001 à 0018 (`docs/adr/`).
 
 ## Environnement local laissé en place

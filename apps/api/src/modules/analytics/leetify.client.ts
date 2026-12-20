@@ -11,6 +11,7 @@ import {
   leetifyMatchListSchema,
   leetifyMatchSchema,
   leetifyProfileSchema,
+  parseLeetify,
   type CompactMatch,
   type LeetifyMatch,
   type LeetifyProfile,
@@ -503,21 +504,22 @@ export class LeetifyClient {
         'invalid',
       );
     }
-    const parsed = schema.safeParse(json);
-    if (!parsed.success) {
-      // Chemins seulement : les valeurs reçues ne sont jamais journalisées.
+    const parsed = parseLeetify(schema, json);
+    if (parsed.issues.length > 0) {
+      // Chemins génériques et types seulement : aucune valeur reçue n'est journalisée.
       logger.warn(
         {
           leetify: {
             endpoint,
-            issues: parsed.error.issues.slice(0, 10).map((issue) => ({
-              path: issue.path.join('.'),
-              code: issue.code,
-            })),
+            accepted: parsed.success,
+            issues: parsed.issues.slice(0, 20),
+            ...(parsed.success ? {} : { blocking: parsed.blocking.slice(0, 20) }),
           },
         },
-        'réponse Leetify non conforme',
+        parsed.success ? 'réponse Leetify partiellement ignorée' : 'réponse Leetify non conforme',
       );
+    }
+    if (!parsed.success) {
       return this.failure(
         endpoint,
         'LEETIFY_INVALID_RESPONSE',

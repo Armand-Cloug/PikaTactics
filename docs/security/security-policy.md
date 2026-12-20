@@ -75,7 +75,8 @@ sessions, audit. Export JSON et suppression de compte en libre-service. Aucun tr
 Mise en œuvre détaillée dans l'[ADR 0019](../adr/0019-leetify-analytics.md) : clé uniquement
 côté serveur (`LEETIFY_API_KEY`, jamais renvoyée ni journalisée) ; réponses validées ; cache
 Redis sans persistance, TTL borné à 8 h par la configuration ; aucune donnée Leetify en base,
-dans les journaux (point d'accès, statut et durée seulement) ni dans les sauvegardes ; budget
+dans les journaux (point d'accès, statut et durée ; pour une réponse non conforme, chemins et
+types des champs, jamais leurs valeurs) ni dans les sauvegardes ; budget
 global sous les limites documentées, pause sur 429 ; attribution « Data provided by Leetify »
 reliée à leetify.com et liens « View on Leetify » ; métriques ni renommées ni recalculées ;
 statistiques d'un coéquipier visibles seulement avec son consentement explicite. Conditions

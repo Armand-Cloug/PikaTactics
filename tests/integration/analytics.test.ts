@@ -154,11 +154,28 @@ describe('Analytics Leetify (v0.7)', () => {
     expect(h.leetify).toHaveBeenCalledTimes(1);
   });
 
-  it('réponse non conforme rejetée et non mise en cache ; 404 = aucune donnée, cache effacé', async () => {
+  it('champ non conforme retiré seul ; réponse sans identifiant rejetée et non mise en cache ; 404 = aucune donnée, cache effacé', async () => {
     const user = await createUser(h);
+    const profile = fictiveProfile(user.steamId64);
+    // Type différent de la spécification (constaté avec l'API réelle sur
+    // `rank_type`) : le champ est retiré, le reste du profil est servi.
     h.leetify.mockResolvedValueOnce(
-      json({ ...fictiveProfile(user.steamId64), rating: { aim: 'élevé' } }),
+      json({
+        ...profile,
+        rating: { ...profile.rating, aim: 'élevé' },
+        recent_matches: profile.recent_matches.map((match) => ({ ...match, rank_type: 11 })),
+      }),
     );
+    const partial = await get(user, '/api/v1/analytics/players/me');
+    expect(partial.statusCode).toBe(200);
+    expect(partial.json().profile.rating).toMatchObject({ positioning: 55.2 });
+    expect(partial.json().profile.rating.aim).toBeUndefined();
+    expect(partial.json().profile.recent_matches).toHaveLength(3);
+    expect(partial.json().profile.recent_matches[0].rank_type).toBeUndefined();
+    await h.redis.del(`pika:leetify:c:profile:${user.steamId64}`);
+
+    const { steam64_id: _omitted, ...withoutId } = profile;
+    h.leetify.mockResolvedValueOnce(json(withoutId));
     const invalid = await get(user, '/api/v1/analytics/players/me');
     expect(invalid.statusCode).toBe(503);
     expect(invalid.json().error.details.reason).toBe('LEETIFY_INVALID_RESPONSE');

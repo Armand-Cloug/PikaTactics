@@ -48,9 +48,19 @@ mélangent `accuracy_head: 0.48` et `18.02`).
 - **Validation** : schémas Zod des seules structures documentées (`leetify.schemas.ts`). Types
   stricts, nombres acceptés `null`/absents (une métrique manquante s'affiche « — »), champs
   inconnus retirés. Les champs `bans` (sanctions sur d'autres plateformes) et
-  `recent_teammates` ne sont pas conservés : aucune fonctionnalité ne les utilise. Réponse non
-  conforme : `LEETIFY_INVALID_RESPONSE`, jamais mise en cache, chemins des écarts journalisés
-  sans les valeurs.
+  `recent_teammates` ne sont pas conservés : aucune fonctionnalité ne les utilise ; `rank` et
+  `rank_type` des matchs récents non plus (non affichés). Réponse non conforme :
+  `LEETIFY_INVALID_RESPONSE`, jamais mise en cache, chemins des écarts journalisés sans les
+  valeurs.
+- **Tolérance champ par champ** (ajoutée le 19/12/2026, 0.9.0) : avec la clé réelle de la
+  préproduction, `recent_matches[].rank_type` n'avait pas le type documenté (chaîne) et tout le
+  profil était rejeté. Désormais (`parseLeetify`), un champ d'un type inattendu est **retiré**
+  (affiché « — ») et la réponse revalidée ; elle n'est rejetée que si elle reste invalide
+  (structure différente, `steam64_id` ou identifiant de match absent). Aucune valeur d'un autre
+  type n'est transmise, convertie ni recalculée. Chaque anomalie est journalisée une fois par
+  chemin générique (`recent_matches.*.rank_type`) avec le code, le type attendu, le type reçu et
+  le nombre d'occurrences, jamais la valeur : `réponse Leetify partiellement ignorée` (servie)
+  ou `réponse Leetify non conforme` (rejetée, avec les écarts bloquants).
 - **Délai** : `LEETIFY_TIMEOUT_MS` (5 s par défaut, sous le délai de 8 s des appels serveur du
   web), redirections refusées.
 - **Budget global** (Redis, script Lua atomique) : `LEETIFY_RATE_PER_MINUTE` (50) et

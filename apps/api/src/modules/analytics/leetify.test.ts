@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { parseRetryAfter } from './leetify.client';
-import { compactMatches, leetifyGameIdSchema, leetifyProfileSchema } from './leetify.schemas';
+import {
+  compactMatches,
+  leetifyGameIdSchema,
+  leetifyMatchListSchema,
+  leetifyProfileSchema,
+  parseLeetify,
+} from './leetify.schemas';
 
 describe('Retry-After', () => {
   it('secondes, date HTTP, bornes et défaut', () => {
@@ -35,6 +41,67 @@ describe('schémas Leetify', () => {
       leetifyProfileSchema.safeParse({ steam64_id: '1', rating: { aim: 'élevé' } }).success,
     ).toBe(false);
     expect(leetifyProfileSchema.safeParse({ steam64_id: 'abc' }).success).toBe(false);
+  });
+
+  it('champ d’un type inattendu : retiré seul, anomalies sans valeur', () => {
+    const match = (id: string) => ({
+      id,
+      map_name: 'dev-training-grounds',
+      rank: 987654,
+      rank_type: 987654,
+      leetify_rating: 0.04,
+      score: [13, 'onze'],
+    });
+    const result = parseLeetify(leetifyProfileSchema, {
+      steam64_id: '76561197960265001',
+      rating: { aim: 'élevé', positioning: 55.2 },
+      recent_matches: [match('a'), match('b')],
+    });
+    expect(result.success).toBe(true);
+    if (!result.success) throw new Error('profil rejeté');
+    // `rank` et `rank_type` ne sont pas conservés ; les autres valeurs sont intactes.
+    expect(result.data).toEqual({
+      steam64_id: '76561197960265001',
+      rating: { positioning: 55.2 },
+      recent_matches: [
+        { id: 'a', map_name: 'dev-training-grounds', leetify_rating: 0.04, score: [13, null] },
+        { id: 'b', map_name: 'dev-training-grounds', leetify_rating: 0.04, score: [13, null] },
+      ],
+    });
+    expect(result.issues).toEqual([
+      {
+        path: 'rating.aim',
+        code: 'invalid_type',
+        expected: 'number',
+        received: 'string',
+        count: 1,
+      },
+      {
+        path: 'recent_matches.*.score.*',
+        code: 'invalid_type',
+        expected: 'number',
+        received: 'string',
+        count: 2,
+      },
+    ]);
+    // Aucune valeur reçue ne figure dans ce qui est journalisé.
+    expect(JSON.stringify(result.issues)).not.toMatch(/élevé|onze|987654/);
+  });
+
+  it('structure différente ou identifiant absent : réponse rejetée', () => {
+    const missingId = parseLeetify(leetifyProfileSchema, { name: 'Joueur fictif' });
+    expect(missingId).toMatchObject({
+      success: false,
+      blocking: [{ path: 'steam64_id', code: 'invalid_type', received: 'undefined' }],
+    });
+    expect(parseLeetify(leetifyProfileSchema, 'texte').success).toBe(false);
+    expect(parseLeetify(leetifyMatchListSchema, [{ map_name: 'x' }]).success).toBe(false);
+    // Un historique conforme passe sans anomalie.
+    expect(parseLeetify(leetifyMatchListSchema, [{ id: 'm1' }])).toEqual({
+      success: true,
+      data: [{ id: 'm1' }],
+      issues: [],
+    });
   });
 
   it('identifiant de match : pas de séparateur de chemin', () => {

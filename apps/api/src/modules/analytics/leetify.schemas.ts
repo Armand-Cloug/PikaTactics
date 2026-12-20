@@ -9,7 +9,8 @@ import { z } from 'zod';
  *
  * Les nombres sont acceptés `null` ou absents : la spécification ne marque
  * aucun champ obligatoire, et une métrique manquante s'affiche « — » plutôt
- * que de rejeter tout le profil. Les types, eux, sont stricts.
+ * que de rejeter tout le profil. Les types, eux, sont stricts : une valeur
+ * d'un autre type n'est jamais transmise, elle est retirée (`parseLeetify`).
  */
 const metric = z.number().finite().nullable().optional();
 const text = z.string().max(256);
@@ -155,8 +156,9 @@ export const leetifyRecentMatchSchema = metrics(RECENT_MATCH_METRIC_KEYS).extend
   finished_at: isoDate.nullable().optional(),
   data_source: text.nullable().optional(),
   outcome: text.nullable().optional(),
-  rank: metric,
-  rank_type: text.nullable().optional(),
+  // `rank` et `rank_type` ne sont pas conservés : aucune fonctionnalité ne les
+  // affiche, et l'API réelle envoie `rank_type` sous un autre type que la
+  // chaîne documentée (constaté en préproduction le 19/12/2026).
   map_name: text.nullable().optional(),
   score: z.array(metric).max(2).optional(),
 });
@@ -215,6 +217,80 @@ export function compactMatches(matches: LeetifyMatch[], steamId: string): Compac
       player: stats?.find((row) => row.steam64_id === steamId) ?? null,
     }))
     .sort((a, b) => (b.finished_at ?? '').localeCompare(a.finished_at ?? ''));
+}
+
+/** Anomalie d'une réponse Leetify : chemin générique et types, jamais la valeur reçue. */
+export interface LeetifyIssue {
+  path: string;
+  code: string;
+  expected?: string;
+  received: string;
+  count: number;
+}
+
+export type LeetifyParseResult<T> =
+  | { success: true; data: T; issues: LeetifyIssue[] }
+  | { success: false; issues: LeetifyIssue[]; blocking: LeetifyIssue[] };
+
+function jsonType(value: unknown): string {
+  if (value === null) return 'null';
+  if (Array.isArray(value)) return 'array';
+  return typeof value;
+}
+
+function valueAt(root: unknown, path: readonly PropertyKey[]): unknown {
+  let current = root;
+  for (const key of path) {
+    if (current === null || typeof current !== 'object') return undefined;
+    current = (current as Record<PropertyKey, unknown>)[key];
+  }
+  return current;
+}
+
+function summarize(issues: readonly z.core.$ZodIssue[], input: unknown): LeetifyIssue[] {
+  const summary = new Map<string, LeetifyIssue>();
+  for (const issue of issues) {
+    const path = issue.path.map((key) => (typeof key === 'number' ? '*' : String(key))).join('.');
+    const received = jsonType(valueAt(input, issue.path));
+    const expected = 'expected' in issue ? String(issue.expected) : undefined;
+    const id = `${path}|${issue.code}|${received}`;
+    const existing = summary.get(id);
+    if (existing) existing.count += 1;
+    else summary.set(id, { path, code: issue.code, expected, received, count: 1 });
+  }
+  return [...summary.values()];
+}
+
+/** Retire un champ d'objet ou remplace un élément de liste par `null`. */
+function discard(root: unknown, path: readonly PropertyKey[]): void {
+  const key = path.at(-1);
+  if (key === undefined) return;
+  const parent = valueAt(root, path.slice(0, -1));
+  if (Array.isArray(parent) && typeof key === 'number') parent[key] = null;
+  else if (parent !== null && typeof parent === 'object') Reflect.deleteProperty(parent, key);
+}
+
+/**
+ * Validation champ par champ d'une réponse Leetify. Un champ dont le type
+ * diffère de la spécification est retiré (il s'affiche « — ») au lieu de
+ * faire rejeter toute la réponse ; la réponse est alors revalidée. Elle n'est
+ * rejetée que si elle reste invalide : structure différente ou champ requis
+ * absent (identifiant du joueur ou du match). Les anomalies sont regroupées
+ * par chemin générique (`recent_matches.*.rank_type`) avec le type reçu :
+ * aucune valeur Leetify n'en sort, elles peuvent être journalisées.
+ */
+export function parseLeetify<S extends z.ZodType>(
+  schema: S,
+  input: unknown,
+): LeetifyParseResult<z.infer<S>> {
+  const first = schema.safeParse(input);
+  if (first.success) return { success: true, data: first.data, issues: [] };
+  const issues = summarize(first.error.issues, input);
+  const repaired: unknown = structuredClone(input);
+  for (const issue of first.error.issues) discard(repaired, issue.path);
+  const second = schema.safeParse(repaired);
+  if (second.success) return { success: true, data: second.data, issues };
+  return { success: false, issues, blocking: summarize(second.error.issues, repaired) };
 }
 
 /** Identifiant de match Leetify (UUID dans la pratique), validé avant tout appel. */

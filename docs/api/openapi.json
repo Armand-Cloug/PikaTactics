@@ -1436,23 +1436,6 @@
                     }
                   ]
                 },
-                "rank": {
-                  "type": [
-                    "number",
-                    "null"
-                  ]
-                },
-                "rank_type": {
-                  "anyOf": [
-                    {
-                      "type": "string",
-                      "maxLength": 256
-                    },
-                    {
-                      "type": "null"
-                    }
-                  ]
-                },
                 "map_name": {
                   "anyOf": [
                     {
@@ -3470,23 +3453,6 @@
                   ]
                 },
                 "outcome": {
-                  "anyOf": [
-                    {
-                      "type": "string",
-                      "maxLength": 256
-                    },
-                    {
-                      "type": "null"
-                    }
-                  ]
-                },
-                "rank": {
-                  "type": [
-                    "number",
-                    "null"
-                  ]
-                },
-                "rank_type": {
                   "anyOf": [
                     {
                       "type": "string",
