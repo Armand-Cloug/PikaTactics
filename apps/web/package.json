@@ -23,9 +23,9 @@
     "@pika-tactics/ui": "*",
     "@pika-tactics/validation": "*",
     "konva": "10.14.0",
-    "lucide-react": "1.94.0",
+    "lucide-react": "1.96.0",
     "next": "16.5.3",
-    "next-intl": "4.17.4",
+    "next-intl": "4.17.5",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "react-konva": "19.3.2",
@@ -33,7 +33,7 @@
     "y-protocols": "1.0.7",
     "yjs": "13.6.33",
     "zod": "4.6.7",
-    "zustand": "5.1.0"
+    "zustand": "5.1.1"
   },
   "devDependencies": {
     "@pika-tactics/eslint-config": "*",
